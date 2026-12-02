@@ -13,5 +13,6 @@ data class AppItem(
     val reopeningSeconds: Int = 0,
     val timeWindows: TimeWindows = TimeWindows.NONE,
     val isSuspended: Boolean = false,
-    val hasExplicitContent: Boolean = false
+    val hasExplicitContent: Boolean = false,
+    val isQuickHidden: Boolean = false
 )

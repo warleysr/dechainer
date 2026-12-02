@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -304,6 +305,23 @@ fun ConfigTab(
                     supportingContent = { Text(stringResource(R.string.language_description)) },
                     leadingContent = { Icon(Icons.Outlined.Language, "") },
                     modifier = Modifier.clickable { showLanguageDialog = true }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.hide_apps)) },
+                    supportingContent = { Text(stringResource(R.string.hide_apps_desc)) },
+                    leadingContent = { Icon(Icons.Outlined.VisibilityOff, "") },
+                    modifier = Modifier.clickable {
+                        if (!viewModel.isDeviceOwner()) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
+                            }
+                            return@clickable
+                        }
+                        navViewModel.navigateTo("hide_apps")
+                    }
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }

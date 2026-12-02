@@ -743,6 +743,19 @@
     <string name="calendar_previous_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_no_events">No events</string>
+    <string name="hide_apps">Hide apps</string>
+    <string name="hide_apps_desc">Select apps (such as banking apps) to quickly hide and show from the home screen without a code or biometrics.</string>
+    <string name="hide_apps_explanation">Choose apps you want to hide quickly via Device Policy Controller (e.g. banking apps). No recovery code is required to add, remove, hide, or show apps here, and a quick button is available on the home screen without biometrics.\n\nExisting restrictions (blocked or suspended apps, whether manual or automatic) always take precedence and will never be bypassed.</string>
+    <string name="hide_apps_status_hidden">Apps are hidden</string>
+    <string name="hide_apps_status_visible">Apps are visible</string>
+    <string name="hide_apps_selected_count">%1$d app(s) selected</string>
+    <string name="hide_apps_hide_action">Hide apps</string>
+    <string name="hide_apps_show_action">Show apps</string>
+    <string name="hide_apps_list_title">Selected apps</string>
+    <string name="hide_apps_empty">No apps selected yet. Tap "Select apps" to choose which apps to hide.</string>
+    <string name="hide_apps_empty_dialog_text">No apps have been selected to hide yet. Access the app and go to Config &gt; Hide apps to choose your list.</string>
+    <string name="hide_apps_restriction_active">Restriction active: %1$s (takes precedence)</string>
+    <string name="hidden_label">Hidden</string>
 </resources>
 
 
