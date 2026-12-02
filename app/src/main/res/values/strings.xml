@@ -733,6 +733,16 @@
     <string name="stats_relapse_no_note">No note</string>
     <string name="embedded_browser_blocked">Embedded browser detected</string>
     <string name="embedded_browser_blocked_description">An embedded browser was detected in this app, so it will be suspended as an unsupported browser. If you want to use it, manually remove the suspension in Dechainer.</string>
+    <string name="calendar_app_name_en" translatable="false">Calendar</string>
+    <string name="calendar_app_name_pt" translatable="false">Calendário</string>
+    <string name="calendar_disguise">Calendar disguise</string>
+    <string name="calendar_disguise_desc">Appear as a generic Calendar app. Press and hold the year at the top for 3 seconds to open Déchaîner.</string>
+    <string name="calendar_disguise_enable_title">Enable calendar disguise?</string>
+    <string name="calendar_disguise_enable_text">The app icon and name will change to a generic Calendar. When opened, it will display a normal calendar. To access Déchaîner, press and hold the year at the top for 3 seconds.\n\nYour launcher may take a few seconds to update the icon.</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_no_events">No events</string>
 </resources>
 
 

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.Adb
 import androidx.compose.material.icons.outlined.BatterySaver
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.ImageSearch
@@ -40,6 +41,7 @@ import io.github.warleysr.dechainer.BuildConfig
 import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.BatteryOptimization
+import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
 import io.github.warleysr.dechainer.screens.common.PermanentBadge
@@ -76,6 +78,7 @@ fun ConfigTab(
     var showFinishForcedRemovalDialog by remember { mutableStateOf(false) }
     var confirmForcedRemoval by remember { mutableStateOf(false) }
     var showGitHubUpdateDialog by remember { mutableStateOf(false) }
+    var showEnableCalendarDisguiseDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -86,6 +89,7 @@ fun ConfigTab(
 
     var shuffleKeyboard by remember { mutableStateOf(SecurityManager.isShuffleKeyboardEnabled(context)) }
     var blockTorrents by remember { mutableStateOf(SecurityManager.isBlockTorrentsEnabled(context)) }
+    var calendarDisguise by remember { mutableStateOf(CalendarDisguiseManager.isEnabled(context)) }
     var batteryExempt by remember { mutableStateOf(BatteryOptimization.isExempt(context)) }
     LifecycleResumeEffect(Unit) {
         batteryExempt = BatteryOptimization.isExempt(context)
@@ -300,6 +304,27 @@ fun ConfigTab(
                     supportingContent = { Text(stringResource(R.string.language_description)) },
                     leadingContent = { Icon(Icons.Outlined.Language, "") },
                     modifier = Modifier.clickable { showLanguageDialog = true }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.calendar_disguise)) },
+                    supportingContent = { Text(stringResource(R.string.calendar_disguise_desc)) },
+                    leadingContent = { Icon(Icons.Outlined.CalendarMonth, "") },
+                    trailingContent = {
+                        Switch(
+                            checked = calendarDisguise,
+                            onCheckedChange = { checked ->
+                                if (checked) {
+                                    showEnableCalendarDisguiseDialog = true
+                                } else {
+                                    calendarDisguise = false
+                                    CalendarDisguiseManager.setEnabled(context, false)
+                                }
+                            }
+                        )
+                    }
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
@@ -579,6 +604,30 @@ fun ConfigTab(
 
     if (showGitHubUpdateDialog) {
         GitHubUpdateDialog(onDismiss = { showGitHubUpdateDialog = false })
+    }
+
+    if (showEnableCalendarDisguiseDialog) {
+        AlertDialog(
+            onDismissRequest = { showEnableCalendarDisguiseDialog = false },
+            title = { Text(stringResource(R.string.calendar_disguise_enable_title)) },
+            text = { Text(stringResource(R.string.calendar_disguise_enable_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        calendarDisguise = true
+                        CalendarDisguiseManager.setEnabled(context, true)
+                        showEnableCalendarDisguiseDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEnableCalendarDisguiseDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 
     RecoveryGateDialog(recoveryGate)

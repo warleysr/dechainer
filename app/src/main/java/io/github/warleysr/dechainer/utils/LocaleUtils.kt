@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import java.util.Locale
 
 object LocaleUtils {
@@ -16,6 +17,9 @@ object LocaleUtils {
                 LocaleList.forLanguageTags(languageCode)
         } else {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageCode))
+        }
+        if (CalendarDisguiseManager.isEnabled(context)) {
+            CalendarDisguiseManager.syncLauncherAlias(context, languageCode)
         }
     }
 

@@ -731,6 +731,14 @@
     <string name="stats_relapse_no_note">Sem observação</string>
     <string name="embedded_browser_blocked">Navegador embutido identificado</string>
     <string name="embedded_browser_blocked_description">Foi identificado um navegador embutido neste aplicativo. Por isso, o aplicativo será suspenso. Se quiser utilizá-lo, retire a suspensão manualmente no Dechainer.</string>
+    <string name="calendar_disguise">Disfarçar como calendário</string>
+    <string name="calendar_disguise_desc">Aparece como um app de Calendário genérico. Segure no ano no topo por 3 segundos para abrir o Déchaîner.</string>
+    <string name="calendar_disguise_enable_title">Ativar disfarce de calendário?</string>
+    <string name="calendar_disguise_enable_text">O ícone e o nome do app mudarão para um Calendário genérico. Ao abrir, será exibido um calendário comum. Para acessar o Déchaîner, segure em cima do ano no topo por 3 segundos.\n\nO launcher pode levar alguns segundos para atualizar o ícone.</string>
+    <string name="calendar_today">Hoje</string>
+    <string name="calendar_previous_month">Mês anterior</string>
+    <string name="calendar_next_month">Próximo mês</string>
+    <string name="calendar_no_events">Nenhum evento</string>
 </resources>
 
 
