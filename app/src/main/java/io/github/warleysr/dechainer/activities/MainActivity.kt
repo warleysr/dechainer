@@ -36,6 +36,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
+import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import io.github.warleysr.dechainer.data.GitHubUpdater
 import io.github.warleysr.dechainer.data.UsageWarningSettings
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
@@ -54,16 +55,27 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
     private val authenticated = mutableStateOf(false)
+    private val disguiseUnlocked = mutableStateOf(false)
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (SecurityManager.consumeDebugAutoStartSession(this)) authenticated.value = true
+        disguiseUnlocked.value = savedInstanceState?.getBoolean(KEY_DISGUISE_UNLOCKED)
+            ?: !CalendarDisguiseManager.isEnabled(this)
+        if (SecurityManager.consumeDebugAutoStartSession(this)) {
+            authenticated.value = true
+            disguiseUnlocked.value = true
+        }
         SecurityManager.consumeDebugRestoreUnknownSourcesRestriction(this)
         ApkUpdateInstaller.restoreUnknownSourcesRestrictionsIfIdle(this)
         enableEdgeToEdge()
         setContent {
             DechainerTheme {
+                if (!disguiseUnlocked.value) {
+                    CalendarDisguiseScreen(onUnlock = { disguiseUnlocked.value = true })
+                    return@DechainerTheme
+                }
+
                 val viewModel: DeviceOwnerViewModel = viewModel()
                 viewModel.addShizukuListener()
                 val navViewModel: NavigationViewModel = viewModel()
@@ -275,8 +287,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_DISGUISE_UNLOCKED, disguiseUnlocked.value)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         SecurityManager.endSession()
+    }
+
+    companion object {
+        private const val KEY_DISGUISE_UNLOCKED = "disguise_unlocked"
     }
 }
