@@ -21,8 +21,8 @@ object AppRepository {
     private const val KEY_HIDDEN_PACKAGES = "hidden_packages"
     private const val MANUAL_SUSPENSIONS_PREFS = "manual_suspensions_prefs"
 
-    private val context = DechainerApplication.getInstance()
-    private val packageManager = context.packageManager
+    private val context get() = DechainerApplication.getInstance()
+    private val packageManager get() = context.packageManager
     private val dpm get() = DeviceAdmin.policyManager
     private val adminName get() = DeviceAdmin.component
 
@@ -78,7 +78,9 @@ object AppRepository {
                 val packageName = appInfo.packageName
                 val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
 
-                val isHidden = try { dpm.isApplicationHidden(adminName, packageName) } catch (_: Exception) { false }
+                val dpmHidden = try { dpm.isApplicationHidden(adminName, packageName) } catch (_: Exception) { false }
+                val isQuickHidden = dpmHidden && HiddenAppsManager.isClaimed(context, packageName) && !isAppBlocked(packageName)
+                val isHidden = isAppBlocked(packageName) || (dpmHidden && !isQuickHidden)
                 val isUninstallBlocked = try { dpm.isUninstallBlocked(adminName, packageName) } catch (_: Exception) { false }
                 val isSuspended = try { dpm.isPackageSuspended(adminName, packageName) } catch (_: Exception) { false }
 
@@ -93,7 +95,8 @@ object AppRepository {
                     reopeningSeconds = reopenPrefs.getInt(packageName, 0),
                     timeWindows = AppTimeWindows.read(dailyWindowsPrefs, weeklyWindowsPrefs, packageName),
                     isSuspended = isSuspended,
-                    hasExplicitContent = ratingsPrefs.getBoolean(packageName, false)
+                    hasExplicitContent = ratingsPrefs.getBoolean(packageName, false),
+                    isQuickHidden = isQuickHidden
                 )
             }
             .sortedBy { it.name.lowercase() }
@@ -112,7 +115,25 @@ object AppRepository {
         }
     }
 
+    fun isAppBlocked(packageName: String): Boolean =
+        hiddenAppsPrefs.getStringSet(KEY_HIDDEN_PACKAGES, emptySet())
+            ?.contains(packageName) == true
+
     fun setAppHidden(packageName: String, hidden: Boolean) {
+        if (!hidden && HiddenAppsManager.shouldRemainHidden(context, packageName)) {
+            // Unblocking a restricted app while Hide Apps is active: lift the permanent/recovery-gated
+            // block and transfer ownership to Hide Apps so it stays hidden until Hide Apps is turned off.
+            hiddenAppsPrefs.edit {
+                putStringSet(
+                    KEY_HIDDEN_PACKAGES,
+                    (hiddenAppsPrefs.getStringSet(KEY_HIDDEN_PACKAGES, emptySet()) ?: emptySet()) - packageName
+                )
+            }
+            HiddenAppsManager.claimPackage(context, packageName)
+            updateCachedApp(packageName) { it.copy(isHidden = false, isQuickHidden = true) }
+            return
+        }
+
         var success = dpm.setApplicationHidden(adminName, packageName, hidden)
         if (!success && hidden) {
             // In Android 14+, DevicePolicyEngine may retain an old 'true' entry if the app
@@ -132,7 +153,10 @@ object AppRepository {
             return
         }
 
-        updateCachedApp(packageName) { it.copy(isHidden = hidden) }
+        if (hidden) {
+            HiddenAppsManager.releaseClaimOnly(context, packageName)
+        }
+        updateCachedApp(packageName) { it.copy(isHidden = hidden, isQuickHidden = false) }
 
         hiddenAppsPrefs.edit {
             if (hidden) {
@@ -150,10 +174,10 @@ object AppRepository {
     }
 
     fun reapplyHiddenIfNeeded(packageName: String) {
-        val wasHidden = hiddenAppsPrefs.getStringSet(KEY_HIDDEN_PACKAGES, emptySet())
-            ?.contains(packageName) == true
-        Log.d("DechainerPolicyUpdate", "reapplyHiddenIfNeeded: package=$packageName wasHidden=$wasHidden")
-        if (!wasHidden) return
+        val wasBlocked = isAppBlocked(packageName)
+        val shouldQuickHide = !wasBlocked && HiddenAppsManager.shouldRemainHidden(context, packageName)
+        Log.d("DechainerPolicyUpdate", "reapplyHiddenIfNeeded: package=$packageName wasBlocked=$wasBlocked shouldQuickHide=$shouldQuickHide")
+        if (!wasBlocked && !shouldQuickHide) return
 
         var success = dpm.setApplicationHidden(adminName, packageName, true)
         if (!success) {
@@ -163,7 +187,12 @@ object AppRepository {
         }
         Log.d("DechainerPolicyUpdate", "reapplyHiddenIfNeeded request: package=$packageName accepted=$success")
         if (success) {
-            updateCachedApp(packageName) { it.copy(isHidden = true) }
+            if (shouldQuickHide) {
+                HiddenAppsManager.claimPackage(context, packageName)
+                updateCachedApp(packageName) { it.copy(isQuickHidden = true) }
+            } else {
+                updateCachedApp(packageName) { it.copy(isHidden = true, isQuickHidden = false) }
+            }
         } else {
             invalidateCache()
         }

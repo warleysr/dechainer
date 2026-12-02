@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                         val selectedBaseTab = when (currentScreen) {
                             "restrictions" -> "restrictions"
                             "apps", "app_restrictions" -> "apps"
-                            "config", "setup_device_owner", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions" -> "config"
+                            "config", "setup_device_owner", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps" -> "config"
                             else -> "restrictions"
                         }
 
@@ -260,6 +260,7 @@ class MainActivity : ComponentActivity() {
                                     "suspension_logs" -> SuspensionLogsScreen()
                                     "stats_dashboard" -> StatsDashboardScreen()
                                     "permanent_restrictions" -> PermanentRestrictionsScreen()
+                                    "hide_apps" -> HideAppsScreen()
                                     "app_restrictions" -> {
                                         navViewModel.selectedAppForRestrictions?.let { app ->
                                             AppRestrictionsScreen(

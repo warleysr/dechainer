@@ -739,6 +739,19 @@
     <string name="calendar_previous_month">Mês anterior</string>
     <string name="calendar_next_month">Próximo mês</string>
     <string name="calendar_no_events">Nenhum evento</string>
+    <string name="hide_apps">Esconder apps</string>
+    <string name="hide_apps_desc">Selecione apps (como apps de banco) para ocultar e mostrar rapidamente pela tela inicial sem código ou biometria.</string>
+    <string name="hide_apps_explanation">Escolha apps que deseja ocultar rapidamente via DPC (ex: apps de banco). Não é necessário código de recuperação para adicionar, remover, ocultar ou mostrar apps, e há um botão rápido na tela inicial sem precisar de biometria.\n\nRestrições existentes (apps bloqueados ou suspensos, manual ou automaticamente) sempre prevalecem e nunca serão removidas por este recurso.</string>
+    <string name="hide_apps_status_hidden">Apps ocultos</string>
+    <string name="hide_apps_status_visible">Apps visíveis</string>
+    <string name="hide_apps_selected_count">%1$d app(s) selecionado(s)</string>
+    <string name="hide_apps_hide_action">Ocultar apps</string>
+    <string name="hide_apps_show_action">Mostrar apps</string>
+    <string name="hide_apps_list_title">Apps selecionados</string>
+    <string name="hide_apps_empty">Nenhum app selecionado ainda. Toque em "Selecionar apps" para escolher quais apps ocultar.</string>
+    <string name="hide_apps_empty_dialog_text">Nenhum app foi selecionado para ocultar ainda. Acesse o app e vá em Config &gt; Esconder apps para montar sua lista.</string>
+    <string name="hide_apps_restriction_active">Restrição ativa: %1$s (prevalece)</string>
+    <string name="hidden_label">Oculto</string>
 </resources>
 
 

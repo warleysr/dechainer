@@ -117,7 +117,7 @@ fun AppsScreen(
 
     val filteredApps = remember(viewModel.apps, viewModel.groups, searchQuery, showSystemApps, selectedGroupFilter) {
         viewModel.apps.filter {
-            (showSystemApps || !it.isSystem || it.isHidden || it.isUninstallBlocked ||
+            (showSystemApps || !it.isSystem || it.isHidden || it.isQuickHidden || it.isUninstallBlocked ||
                 it.timeLimit.isSet || it.timeWindows.isNotEmpty() ||
                 it.packageName in restrictedGroupPackages) &&
             (it.name.contains(searchQuery, ignoreCase = true) ||
@@ -485,6 +485,13 @@ fun AppRow(app: AppItem, viewModel: AppsViewModel, onClick: () -> Unit) {
                         text = stringResource(R.string.blocked),
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+                if (app.isQuickHidden && !app.isHidden) {
+                    StatusBadge(
+                        text = stringResource(R.string.hidden_label),
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 }
                 if (app.isUninstallBlocked) {
