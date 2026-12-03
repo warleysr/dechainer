@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.Adb
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.BatterySaver
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -342,6 +343,23 @@ fun ConfigTab(
                                 }
                             }
                         )
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.device_owner_texts)) },
+                    supportingContent = { Text(stringResource(R.string.device_owner_texts_desc)) },
+                    leadingContent = { Icon(Icons.Outlined.Badge, "") },
+                    modifier = Modifier.clickable {
+                        if (!viewModel.isDeviceOwner()) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
+                            }
+                            return@clickable
+                        }
+                        navViewModel.navigateTo("device_owner_texts")
                     }
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))

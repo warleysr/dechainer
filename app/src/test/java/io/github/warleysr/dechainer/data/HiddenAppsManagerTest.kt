@@ -1,10 +1,15 @@
 package io.github.warleysr.dechainer.data
 
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.admin.DevicePolicyManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
+import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
+import io.github.warleysr.dechainer.notifications.HiddenAppsReceiver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -195,5 +200,27 @@ class HiddenAppsManagerTest {
         HiddenAppsManager.setHidingActive(context, false)
         assertFalse(dpm.isApplicationHidden(DeviceAdmin.component, suspendedPkg))
         assertTrue(dpm.isPackageSuspended(DeviceAdmin.component, suspendedPkg))
+    }
+
+    @Test
+    fun `persistent notification is shown when apps are visible and hides them when tapped`() {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val shadowNm = shadowOf(nm)
+
+        // Selecting apps while visible posts ongoing notification
+        HiddenAppsManager.setSelectedPackages(context, setOf(bankPkg))
+        val notif = shadowNm.getNotification(HiddenAppsNotifier.NOTIFICATION_ID)
+        assertTrue(notif != null)
+        assertTrue((notif.flags and Notification.FLAG_ONGOING_EVENT) != 0)
+
+        // Tapping notification triggers HiddenAppsReceiver which hides apps and cancels notification
+        HiddenAppsReceiver().onReceive(context, Intent(HiddenAppsReceiver.ACTION_HIDE_APPS))
+        assertTrue(HiddenAppsManager.isHidingActive(context))
+        assertTrue(dpm.isApplicationHidden(DeviceAdmin.component, bankPkg))
+        assertTrue(shadowNm.getNotification(HiddenAppsNotifier.NOTIFICATION_ID) == null)
+
+        // Showing apps again restores the persistent notification
+        HiddenAppsManager.setHidingActive(context, false)
+        assertTrue(shadowNm.getNotification(HiddenAppsNotifier.NOTIFICATION_ID) != null)
     }
 }

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
 
 /**
  * Manages the "Hide Apps" feature (e.g. hiding banking apps via DPC) without requiring a recovery
@@ -80,7 +81,10 @@ object HiddenAppsManager {
                 setHidingActive(context, false)
             } else {
                 reconcileActiveHiding(context, sanitized)
+                HiddenAppsNotifier.sync(context)
             }
+        } else {
+            HiddenAppsNotifier.sync(context)
         }
     }
 
@@ -103,17 +107,20 @@ object HiddenAppsManager {
     fun setHidingActive(context: Context, active: Boolean) {
         if (!active) {
             releaseAll(context)
+            HiddenAppsNotifier.sync(context)
             return
         }
 
         val selected = getSelectedPackages(context)
         if (selected.isEmpty()) {
             prefs(context).edit { putBoolean(KEY_HIDING_ACTIVE, false) }
+            HiddenAppsNotifier.sync(context)
             return
         }
 
         prefs(context).edit { putBoolean(KEY_HIDING_ACTIVE, true) }
         reconcileActiveHiding(context, selected)
+        HiddenAppsNotifier.sync(context)
     }
 
     private fun reconcileActiveHiding(context: Context, targets: Set<String>) {

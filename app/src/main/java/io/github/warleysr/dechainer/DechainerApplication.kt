@@ -12,6 +12,7 @@ import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
+import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -81,6 +82,9 @@ class DechainerApplication : Application() {
 
         // Catches up with a focus phase that ran out while the process was dead, and re-arms its alarm.
         FocusMode.sync(this)
+
+        // Keeps the persistent notification visible if Hide Apps has unhidden apps.
+        HiddenAppsNotifier.sync(this)
     }
 
     // A killed process skips the service's onUnbind, leaving the modes applied.

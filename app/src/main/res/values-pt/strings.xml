@@ -732,26 +732,56 @@
     <string name="embedded_browser_blocked">Navegador embutido identificado</string>
     <string name="embedded_browser_blocked_description">Foi identificado um navegador embutido neste aplicativo. Por isso, o aplicativo será suspenso. Se quiser utilizá-lo, retire a suspensão manualmente no Dechainer.</string>
     <string name="calendar_disguise">Disfarçar como calendário</string>
-    <string name="calendar_disguise_desc">Aparece como um app de Calendário genérico. Segure no ano no topo por 3 segundos para abrir o Déchaîner.</string>
+    <string name="calendar_disguise_desc">Aparece como um app de Calendário. Segure no ano no topo para abrir o Déchaîner.</string>
     <string name="calendar_disguise_enable_title">Ativar disfarce de calendário?</string>
-    <string name="calendar_disguise_enable_text">O ícone e o nome do app mudarão para um Calendário genérico. Ao abrir, será exibido um calendário comum. Para acessar o Déchaîner, segure em cima do ano no topo por 3 segundos.\n\nO launcher pode levar alguns segundos para atualizar o ícone.</string>
+    <string name="calendar_disguise_enable_text">O ícone e o nome mudarão para um Calendário genérico. Para abrir o Déchaîner, segure no ano no topo.\n\nO launcher pode levar alguns segundos para atualizar o ícone.</string>
     <string name="calendar_today">Hoje</string>
     <string name="calendar_previous_month">Mês anterior</string>
     <string name="calendar_next_month">Próximo mês</string>
     <string name="calendar_no_events">Nenhum evento</string>
     <string name="hide_apps">Esconder apps</string>
-    <string name="hide_apps_desc">Selecione apps (como apps de banco) para ocultar e mostrar rapidamente pela tela inicial sem código ou biometria.</string>
-    <string name="hide_apps_explanation">Escolha apps que deseja ocultar rapidamente via DPC (ex: apps de banco). Não é necessário código de recuperação para adicionar, remover, ocultar ou mostrar apps, e há um botão rápido na tela inicial sem precisar de biometria.\n\nRestrições existentes (apps bloqueados ou suspensos, manual ou automaticamente) sempre prevalecem e nunca serão removidas por este recurso.</string>
+    <string name="hide_apps_desc">Oculte e mostre apps escolhidos sem código ou biometria.</string>
+    <string name="hide_apps_explanation">Oculta os apps escolhidos via DPC com um toque, sem código ou biometria. Apps bloqueados ou suspensos sempre prevalecem.</string>
     <string name="hide_apps_status_hidden">Apps ocultos</string>
     <string name="hide_apps_status_visible">Apps visíveis</string>
     <string name="hide_apps_selected_count">%1$d app(s) selecionado(s)</string>
     <string name="hide_apps_hide_action">Ocultar apps</string>
     <string name="hide_apps_show_action">Mostrar apps</string>
     <string name="hide_apps_list_title">Apps selecionados</string>
-    <string name="hide_apps_empty">Nenhum app selecionado ainda. Toque em "Selecionar apps" para escolher quais apps ocultar.</string>
-    <string name="hide_apps_empty_dialog_text">Nenhum app foi selecionado para ocultar ainda. Acesse o app e vá em Config &gt; Esconder apps para montar sua lista.</string>
-    <string name="hide_apps_restriction_active">Restrição ativa: %1$s (prevalece)</string>
+    <string name="hide_apps_empty">Nenhum app selecionado.</string>
+    <string name="hide_apps_empty_dialog_text">Selecione os apps em Config &gt; Esconder apps primeiro.</string>
+    <string name="hide_apps_restriction_active">Restrição ativa: %1$s</string>
     <string name="hidden_label">Oculto</string>
+    <string name="hide_apps_channel_name">Status dos apps ocultos</string>
+    <string name="hide_apps_notif_title">Apps selecionados estão visíveis</string>
+    <string name="hide_apps_notif_text">Toque para ocultar %1$d app(s)</string>
+
+    <!-- Device Owner Texts -->
+    <string name="device_owner_texts">Textos do Dono do dispositivo</string>
+    <string name="device_owner_texts_desc">Personalizar nome da organização, texto da tela de bloqueio e avisos de suporte</string>
+    <string name="device_owner_texts_intro">Personalize todos os textos do sistema controlados pelo Dono do dispositivo. Deixar em branco ou restaurar retorna ao padrão do Android.</string>
+    <string name="do_text_org_name_title">Nome da organização</string>
+    <string name="do_text_org_name_desc">Substitui "sua organização" em avisos do sistema como "Este dispositivo pertence à sua organização" nas Configurações e na barra de configurações rápidas.</string>
+    <string name="do_text_lock_screen_title">Mensagem na tela de bloqueio</string>
+    <string name="do_text_lock_screen_desc">Texto exibido na tela de bloqueio, sobrescrevendo o texto de proprietário configurado pelo usuário.</string>
+    <string name="do_text_short_support_title">Mensagem curta de suporte</string>
+    <string name="do_text_short_support_desc">Exibida na caixa de diálogo quando o usuário toca em uma configuração desativada pelo administrador.</string>
+    <string name="do_text_long_support_title">Mensagem longa de suporte</string>
+    <string name="do_text_long_support_desc">Exibida na tela de detalhes do administrador do dispositivo nas Configurações do Android.</string>
+    <string name="do_text_session_section">Mensagens de sessão (multiusuário)</string>
+    <string name="do_text_start_session_title">Mensagem de início de sessão</string>
+    <string name="do_text_start_session_desc">Exibida ao iniciar uma sessão de usuário gerenciado em dispositivos multiusuário.</string>
+    <string name="do_text_end_session_title">Mensagem de fim de sessão</string>
+    <string name="do_text_end_session_desc">Exibida ao encerrar uma sessão de usuário gerenciado em dispositivos multiusuário.</string>
+    <string name="do_text_system_default_hint">Padrão do sistema</string>
+    <string name="do_text_reset_default">Restaurar padrão</string>
+    <string name="do_text_reset_all">Restaurar todos para o padrão</string>
+    <string name="do_text_reset_all_dialog_title">Restaurar todos os textos?</string>
+    <string name="do_text_reset_all_dialog_text">Todos os textos personalizados do Dono do dispositivo serão limpos e voltarão ao padrão do sistema Android.</string>
+    <string name="do_text_saved">Texto salvo</string>
+    <string name="do_text_reset_done">Restaurado para o padrão do sistema</string>
+    <string name="do_text_reset_all_done">Todos os textos restaurados para o padrão</string>
+    <string name="do_text_update_error">Não foi possível atualizar o texto</string>
 </resources>
 
 

@@ -736,26 +736,56 @@
     <string name="calendar_app_name_en" translatable="false">Calendar</string>
     <string name="calendar_app_name_pt" translatable="false">Calendário</string>
     <string name="calendar_disguise">Calendar disguise</string>
-    <string name="calendar_disguise_desc">Appear as a generic Calendar app. Press and hold the year at the top for 3 seconds to open Déchaîner.</string>
+    <string name="calendar_disguise_desc">Appear as a generic Calendar app. Long-press the year at the top to open Déchaîner.</string>
     <string name="calendar_disguise_enable_title">Enable calendar disguise?</string>
-    <string name="calendar_disguise_enable_text">The app icon and name will change to a generic Calendar. When opened, it will display a normal calendar. To access Déchaîner, press and hold the year at the top for 3 seconds.\n\nYour launcher may take a few seconds to update the icon.</string>
+    <string name="calendar_disguise_enable_text">The app icon and name will change to a generic Calendar. To open Déchaîner, long-press the year at the top.\n\nYour launcher may take a few seconds to update the icon.</string>
     <string name="calendar_today">Today</string>
     <string name="calendar_previous_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_no_events">No events</string>
     <string name="hide_apps">Hide apps</string>
-    <string name="hide_apps_desc">Select apps (such as banking apps) to quickly hide and show from the home screen without a code or biometrics.</string>
-    <string name="hide_apps_explanation">Choose apps you want to hide quickly via Device Policy Controller (e.g. banking apps). No recovery code is required to add, remove, hide, or show apps here, and a quick button is available on the home screen without biometrics.\n\nExisting restrictions (blocked or suspended apps, whether manual or automatic) always take precedence and will never be bypassed.</string>
+    <string name="hide_apps_desc">Quickly hide and show selected apps without a code or biometrics.</string>
+    <string name="hide_apps_explanation">Hide selected apps via DPC with one tap (no code or biometrics). Blocked or suspended apps always take precedence.</string>
     <string name="hide_apps_status_hidden">Apps are hidden</string>
     <string name="hide_apps_status_visible">Apps are visible</string>
     <string name="hide_apps_selected_count">%1$d app(s) selected</string>
     <string name="hide_apps_hide_action">Hide apps</string>
     <string name="hide_apps_show_action">Show apps</string>
     <string name="hide_apps_list_title">Selected apps</string>
-    <string name="hide_apps_empty">No apps selected yet. Tap "Select apps" to choose which apps to hide.</string>
-    <string name="hide_apps_empty_dialog_text">No apps have been selected to hide yet. Access the app and go to Config &gt; Hide apps to choose your list.</string>
-    <string name="hide_apps_restriction_active">Restriction active: %1$s (takes precedence)</string>
+    <string name="hide_apps_empty">No apps selected.</string>
+    <string name="hide_apps_empty_dialog_text">Select apps in Config &gt; Hide apps first.</string>
+    <string name="hide_apps_restriction_active">Restriction active: %1$s</string>
     <string name="hidden_label">Hidden</string>
+    <string name="hide_apps_channel_name">Hidden apps status</string>
+    <string name="hide_apps_notif_title">Selected apps are visible</string>
+    <string name="hide_apps_notif_text">Tap to hide %1$d app(s)</string>
+
+    <!-- Device Owner Texts -->
+    <string name="device_owner_texts">Device Owner texts</string>
+    <string name="device_owner_texts_desc">Customize organization name, lock screen message, and admin support notices</string>
+    <string name="device_owner_texts_intro">Customize all system texts controlled by Device Owner. Clearing a field or resetting restores Android\'s default text.</string>
+    <string name="do_text_org_name_title">Organization name</string>
+    <string name="do_text_org_name_desc">Replaces "your organization" in system notices such as "This device belongs to your organization" in Settings and Quick Settings.</string>
+    <string name="do_text_lock_screen_title">Lock screen message</string>
+    <string name="do_text_lock_screen_desc">Custom text shown on the lock screen, overriding the user\'s own lock screen owner info.</string>
+    <string name="do_text_short_support_title">Short support message</string>
+    <string name="do_text_short_support_desc">Displayed in the dialog when tapping a setting disabled by the administrator.</string>
+    <string name="do_text_long_support_title">Long support message</string>
+    <string name="do_text_long_support_desc">Displayed in the Device admin apps details screen inside Android Settings.</string>
+    <string name="do_text_session_section">Multi-user session messages</string>
+    <string name="do_text_start_session_title">Start session message</string>
+    <string name="do_text_start_session_desc">Shown when starting a managed user session on multi-user devices.</string>
+    <string name="do_text_end_session_title">End session message</string>
+    <string name="do_text_end_session_desc">Shown when ending a managed user session on multi-user devices.</string>
+    <string name="do_text_system_default_hint">System default</string>
+    <string name="do_text_reset_default">Reset to default</string>
+    <string name="do_text_reset_all">Reset all to default</string>
+    <string name="do_text_reset_all_dialog_title">Reset all Device Owner texts?</string>
+    <string name="do_text_reset_all_dialog_text">All customized Device Owner texts will be cleared and restored to Android\'s system defaults.</string>
+    <string name="do_text_saved">Text saved</string>
+    <string name="do_text_reset_done">Restored to system default</string>
+    <string name="do_text_reset_all_done">All texts restored to system default</string>
+    <string name="do_text_update_error">Failed to update Device Owner text</string>
 </resources>
 
 

@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
+import io.github.warleysr.dechainer.data.DeviceOwnerTextManager
+import io.github.warleysr.dechainer.data.DeviceOwnerTexts
 import rikka.shizuku.Shizuku
 import rikka.shizuku.Shizuku.OnRequestPermissionResultListener
 
@@ -84,4 +86,11 @@ class DeviceOwnerViewModel : ViewModel() {
 
     fun getAvailableRestrictions(packageName: String): List<RestrictionEntry> =
         AppRepository.getAvailableRestrictions(packageName)
+
+    fun loadDeviceOwnerTexts(): DeviceOwnerTexts = DeviceOwnerTextManager.readAll()
+
+    fun updateDeviceOwnerText(field: DeviceOwnerTextManager.Field, value: String?): Boolean =
+        DeviceOwnerTextManager.updateField(field, value)
+
+    fun resetAllDeviceOwnerTexts(): Boolean = DeviceOwnerTextManager.resetAll()
 }

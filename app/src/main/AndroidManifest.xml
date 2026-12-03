@@ -188,6 +188,10 @@
             android:name=".notifications.ApkUpdateResultReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".notifications.HiddenAppsReceiver"
+            android:exported="false" />
+
         <service
             android:name=".notifications.FocusService"
             android:exported="false"
