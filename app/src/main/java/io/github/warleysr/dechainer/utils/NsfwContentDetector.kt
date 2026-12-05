@@ -133,23 +133,6 @@ class NsfwContentDetector(context: Context) {
         return maxScores
     }
 
-    /**
-     * Maximum detection confidence among [categories] (label names, see [LABELS]) from a [predict] result.
-     * With object detection, each detection proposal is an independent candidate; the maximum confidence
-     * among the target categories determines the detection strength.
-     */
-    fun unsafeScore(scores: FloatArray, categories: Set<String>): Float {
-        var max = 0f
-        for (category in categories) {
-            val index = LABELS.indexOf(category)
-            if (index >= 0) {
-                val score = scores[index]
-                if (score > max) max = score
-            }
-        }
-        return max
-    }
-
     fun close() {
         interpreter.close()
     }

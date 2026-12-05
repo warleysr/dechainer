@@ -38,8 +38,8 @@ As detailed by the project maintainer, Déchaîner uses a tiered defense strateg
                                   |
                                   v
 +-------------------------------------------------------------------+
-| 4. Visual Level: On-Device ML Model (MobileNetV2 NSFW Classifier) |
-|    (Detects explicit images & videos inside apps like Reddit)      |
+| 4. Visual Level: On-Device ML Model (NudeNet v3 Detector)         |
+|    (Detects explicit images & videos inside mixed-media apps)      |
 +-------------------------------------------------------------------+
                                   |
                                   v
@@ -69,7 +69,7 @@ As detailed by the project maintainer, Déchaîner uses a tiered defense strateg
 - [**Browser & Network Protection**](Browser-and-Network-Protection): Enforcing family DNS, applying `URLBlocklist`, disabling Chrome Incognito mode, and handling unsupported browsers.
 - [**App Management & Time Limits**](App-Management-and-Time-Limits): Hiding, suspending, blocking uninstallation, daily time quotas, time windows, and reopening cooldowns.
 - [**Keyword & Content Blocking**](Keyword-and-Content-Blocking): Active typing erasure vs. passive screen scanning, use cases, and tuning.
-- [**On-Device Visual Blocking**](Visual-Blocking): Local TensorFlow Lite classification, category selection, threshold tuning, and suspension escalation.
+- [**On-Device Visual Blocking**](Visual-Blocking): On-device NudeNet detector: model output, scan triggers, categories, threshold tuning, escalation and diagnostics.
 - [**Activity Blocker**](Activity-Blocker): Inspecting and locking specific Android activities (sub-screens) by class name.
 - [**Focus Mode & Impulse Lock**](Focus-Mode-and-Impulse-Lock): Pomodoro study cycles with app suspension, scheduled focus, lock-screen panic button, and mental challenges (Tetris, Scripture, Math, Words).
 - [**Display & Color Modes**](Display-and-Color-Filters): Grayscale, night light, extra dim, inversion schedules, and per-app exclusions.
