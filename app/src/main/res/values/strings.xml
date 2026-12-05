@@ -811,6 +811,28 @@
     <string name="crash_logs_saved">Crash logs saved</string>
     <string name="crash_logs_export_error">Failed to export crash logs</string>
     <string name="crash_logs_cleared">Crash logs cleared</string>
+
+    <string name="profiles_choice_title">Other profiles on this device</string>
+    <string name="profiles_choice_desc">These profiles can stay while Déchaîner is Device Owner, but they\'re only partly protected.</string>
+    <string name="profiles_choice_applies">Still applies: the DNS filter, word, image and screen blocking, and time-limit screens.</string>
+    <string name="profiles_choice_not_applies">Doesn\'t apply: app suspension, install and uninstall blocking, and browser policies.</string>
+    <string name="profiles_kind_managed">%1$s (managed profile)</string>
+    <string name="profiles_kind_clone">%1$s (app-cloning profile)</string>
+    <string name="profiles_admin_unknown">an unknown app</string>
+    <string name="profiles_run_by">Managed by %1$s.</string>
+    <string name="profiles_recommend_clone">Holds second copies of some of your apps, for example a second messaging account.</string>
+    <string name="profiles_choice_no_return">After this step, a removed profile can\'t be created again while Déchaîner is Device Owner. Remove any you don\'t need now.</string>
+    <string name="profiles_keep_understood">I understand what stays unprotected</string>
+    <string name="profiles_remove_in_settings">Remove in Settings</string>
+    <string name="profiles_keep_all">Keep and continue</string>
+    <string name="profiles_remove_open_settings">Open Settings</string>
+    <string name="profiles_kept_desc">%1$s. Déchaîner\'s DNS filter and screen-reading features normally reach them; its Device Owner protections don\'t.</string>
+    <string name="profiles_other_dialog">Apps in these profiles normally still get Déchaîner\'s DNS filter and screen-reading features (word, image and screen blocking, time-limit screens), but not its Device Owner protections (app suspension, install blocking, browser policies).\n\nTo remove one, use Android\'s Settings: a work profile under Accounts, a phone maker\'s secure folder or app cloning in its own settings. Removing deletes its apps and data, and it can\'t be created again while Déchaîner is Device Owner.</string>
+    <plurals name="profiles_other_count">
+        <item quantity="one">%1$d other profile</item>
+        <item quantity="other">%1$d other profiles</item>
+    </plurals>
+    <string name="users_unreadable">Couldn\'t read the device\'s users. Start Shizuku and try again.</string>
 </resources>
 
 

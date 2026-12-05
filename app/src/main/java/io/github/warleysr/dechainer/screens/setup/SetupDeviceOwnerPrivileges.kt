@@ -1,15 +1,23 @@
 package io.github.warleysr.dechainer.screens.setup
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
@@ -44,7 +52,7 @@ fun SetupDeviceOwnerPrivileges(viewModel: DeviceOwnerViewModel = viewModel()) {
     Column(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
     ) {
         when {
             viewModel.isDeviceOwner() -> {
@@ -117,16 +125,40 @@ private fun DeviceOwnerGrantContent(
         accounts.addAll(viewModel.getAllAccountsViaShizuku())
     }
 
-    val extraUsers = remember { viewModel.getExtraUsersInfo() }
+    val context = LocalContext.current
     var isLoading by remember { mutableStateOf(false) }
 
+    // Re-read users when coming back, e.g. after removing a profile in Settings.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshOtherUsers(context)
+        onPauseOrDispose { }
+    }
+    val otherUsers = viewModel.otherUsers
+
     when {
-        extraUsers.isNotEmpty() -> {
-            UserWarningDialog(extraUsers = extraUsers)
+        otherUsers == null -> CircularProgressIndicator()
+
+        otherUsers.status == DeviceOwnerRepository.OtherUsers.Status.UNREADABLE -> {
+            Text(
+                stringResource(R.string.users_unreadable),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(24.dp)
+            )
+        }
+
+        otherUsers.blocking.isNotEmpty() -> {
+            UserWarningDialog(extraUsers = otherUsers.blocking)
+        }
+
+        viewModel.undecidedProfiles.isNotEmpty() -> {
+            ProfileChoiceCard(
+                profiles = viewModel.undecidedProfiles,
+                onKeepAll = { viewModel.keepProfiles(context, viewModel.undecidedProfiles) }
+            )
         }
 
         else -> {
-            val currentDeviceOwner = viewModel.getCurrentDeviceOwner()
+            val currentDeviceOwner = otherUsers.deviceOwner
             if (currentDeviceOwner != null) {
                 ExistingOwnerDialog(
                     ownerPackage = currentDeviceOwner.first

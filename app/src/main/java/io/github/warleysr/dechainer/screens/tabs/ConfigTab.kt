@@ -2,6 +2,7 @@ package io.github.warleysr.dechainer.screens.tabs
 
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Language
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +54,7 @@ import io.github.warleysr.dechainer.data.BatteryOptimization
 import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.data.ProfileChoices
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
 import io.github.warleysr.dechainer.screens.common.PermanentBadge
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
@@ -94,6 +98,13 @@ fun ConfigTab(
     var isExportingCrashLogs by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    // Re-read on every return, e.g. after removing a profile in Settings.
+    var otherProfiles by remember { mutableStateOf(ProfileChoices.otherProfiles(context)) }
+    LifecycleResumeEffect(Unit) {
+        otherProfiles = ProfileChoices.otherProfiles(context)
+        onPauseOrDispose { }
+    }
+    var showProfilesDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val shizukuNotRunningMsg = stringResource(R.string.shizuku_not_running)
@@ -353,6 +364,19 @@ fun ConfigTab(
                     modifier = Modifier.clickable { showLanguageDialog = true }
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            if (viewModel.isDeviceOwner() && otherProfiles.count > 0) {
+                item {
+                    val names = otherProfiles.names?.joinToString()
+                        ?: pluralStringResource(R.plurals.profiles_other_count, otherProfiles.count, otherProfiles.count)
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.profiles_choice_title)) },
+                        supportingContent = { Text(stringResource(R.string.profiles_kept_desc, names)) },
+                        leadingContent = { Icon(Icons.Outlined.Group, "") },
+                        modifier = Modifier.clickable { showProfilesDialog = true }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                }
             }
             item {
                 ListItem(
@@ -672,6 +696,10 @@ fun ConfigTab(
                 }
             }
         )
+    }
+
+    if (showProfilesDialog) {
+        OtherProfilesDialog(onDismiss = { showProfilesDialog = false })
     }
 
     if (showLanguageDialog) {
@@ -1128,4 +1156,25 @@ private fun ConfigHeadline(text: String, isPermanent: Boolean) {
     }
 }
 
-
+/**
+ * What reaches the other profiles and how to remove one. Removing happens in Android's Settings; the app
+ * never deletes a profile itself. Not gated: removing a profile doesn't loosen protection.
+ */
+@Composable
+private fun OtherProfilesDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.profiles_choice_title)) },
+        text = {
+            Text(stringResource(R.string.profiles_other_dialog))
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text(stringResource(R.string.profiles_remove_open_settings)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
