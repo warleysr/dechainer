@@ -16,6 +16,9 @@ Déchaîner is 100% open-source under the Apache 2.0 license. All features—inc
 **Yes.** 
 Déchaîner does not modify app certificates or inject proxies into encrypted HTTPS banking traffic. Trusted family DNS providers (such as Cloudflare `family.cloudflare-dns.com` or AdGuard `family.adguard-dns.com`) simply resolve domain names over TLS (DoT). Banking apps communicate with their legitimate servers normally.
 
+### An app crashes as soon as Advanced blocking is on
+Some banking, payment or work apps run an anti-fraud check that refuses any third-party accessibility service, and crash themselves on launch. Add the app to [Trusted Apps](Trusted-Apps) and open it from the **Trusted apps** icon: screen monitoring pauses while you use it.
+
 ### Why does an antivirus scanner (VirusTotal / Play Protect) flag Déchaîner?
 Some antivirus engines flag Déchaîner as a heuristic false positive (see Issue [#34](https://github.com/warleysr/dechainer/issues/34)). 
 This happens because Déchaîner combines **Device Owner status** and an **Accessibility Service**—a powerful pairing that allows locking system settings. Antivirus heuristics flag this combination because malware has historically abused these permissions to lock phones. Since Déchaîner is open-source, you can inspect the code or build the APK yourself in Android Studio.

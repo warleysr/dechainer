@@ -71,6 +71,7 @@ As detailed by the project maintainer, Déchaîner uses a tiered defense strateg
 - [**Keyword & Content Blocking**](Keyword-and-Content-Blocking): Active typing erasure vs. passive screen scanning, use cases, and tuning.
 - [**On-Device Visual Blocking**](Visual-Blocking): On-device NudeNet detector: model output, scan triggers, categories, threshold tuning, escalation and diagnostics.
 - [**Activity Blocker**](Activity-Blocker): Inspecting and locking specific Android activities (sub-screens) by class name.
+- [**Trusted Apps**](Trusted-Apps): Opening apps that refuse accessibility services with screen monitoring paused, within limits.
 - [**Focus Mode & Impulse Lock**](Focus-Mode-and-Impulse-Lock): Pomodoro study cycles with app suspension, scheduled focus, lock-screen panic button, and mental challenges (Tetris, Scripture, Math, Words).
 - [**Display & Color Modes**](Display-and-Color-Filters): Grayscale, night light, extra dim, inversion schedules, and per-app exclusions.
 - [**Device Quirks & FAQ**](Device-Quirks-and-FAQ): Manufacturer-specific solutions (Samsung, Vivo, Xiaomi/MIUI, Infinix/XOS), dual apps, Secure Folder, and banking app safety.
