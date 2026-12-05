@@ -42,6 +42,13 @@ class VisualBlockingViewModel : ViewModel() {
     )
         private set
 
+    var categoryThresholds by mutableStateOf(
+        VisualBlockingSettings.parseCategoryThresholds(
+            prefs.getStringSet(VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS, null)
+        )
+    )
+        private set
+
     var suspendEnabled by mutableStateOf(
         prefs.getBoolean(VisualBlockingSettings.KEY_SUSPEND_ENABLED, false)
     )
@@ -102,16 +109,25 @@ class VisualBlockingViewModel : ViewModel() {
         prefs.edit { putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, targetPackages) }
     }
 
-    fun toggleCategory(category: String) {
-        val newSet = selectedCategories.toMutableSet()
-        if (!newSet.remove(category)) newSet.add(category)
-        selectedCategories = newSet
+    fun setCategoryEnabled(category: String, enabled: Boolean) {
+        selectedCategories = if (enabled) selectedCategories + category else selectedCategories - category
         prefs.edit { putStringSet(VisualBlockingSettings.KEY_CATEGORIES, selectedCategories) }
     }
 
     fun updateThreshold(value: Float) {
         threshold = value
         prefs.edit { putFloat(VisualBlockingSettings.KEY_THRESHOLD, value) }
+    }
+
+    /** Sets [category]'s own threshold, or clears it (null) so it falls back to the global one. */
+    fun setCategoryThreshold(category: String, value: Float?) {
+        categoryThresholds = if (value == null) categoryThresholds - category else categoryThresholds + (category to value)
+        prefs.edit {
+            putStringSet(
+                VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS,
+                VisualBlockingSettings.encodeCategoryThresholds(categoryThresholds)
+            )
+        }
     }
 
     fun updateSuspendEnabled(value: Boolean) {

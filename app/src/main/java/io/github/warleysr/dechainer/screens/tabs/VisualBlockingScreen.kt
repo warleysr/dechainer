@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -7,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
@@ -33,6 +36,7 @@ import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.isLooserSet
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.viewmodels.VisualBlockingViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
@@ -44,6 +48,9 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_VISUAL_BLOCKING)
 
     val accessibilityActive = DechainerAccessibilityService.isRunning
+    var showOtherCategories by remember { mutableStateOf(false) }
+    var editingThresholdCategory by remember { mutableStateOf<String?>(null) }
+    var pendingFaceCategory by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (isPermanent) {
@@ -122,26 +129,34 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
             )
         }
 
-        items(VisualBlockingSettings.SELECTABLE_CATEGORIES) { category ->
-            val isSelected = viewModel.selectedCategories.contains(category)
-            val toggle = {
-                val loosening = isSelected
-                recoveryGate.change(loosening) {
-                    viewModel.toggleCategory(category)
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { toggle() }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = { toggle() }
+        CATEGORY_GROUPS.forEach { group ->
+            item(key = "group_${group.titleRes}") {
+                CategoryGroupHeader(
+                    group = group,
+                    expanded = !group.collapsible || showOtherCategories,
+                    onToggleExpanded = { showOtherCategories = !showOtherCategories }
                 )
-                Text(categoryLabel(category), modifier = Modifier.padding(start = 8.dp))
+            }
+            if (!group.collapsible || showOtherCategories) {
+                items(group.categories, key = { it }) { category ->
+                    val isSelected = category in viewModel.selectedCategories
+                    CategoryRow(
+                        category = category,
+                        selected = isSelected,
+                        override = viewModel.categoryThresholds[category],
+                        globalThreshold = viewModel.threshold,
+                        onToggle = {
+                            if (!isSelected && category in VisualBlockingSettings.FACE_CATEGORIES) {
+                                pendingFaceCategory = category
+                            } else {
+                                recoveryGate.change(loosening = isSelected) {
+                                    viewModel.setCategoryEnabled(category, !isSelected)
+                                }
+                            }
+                        },
+                        onEditThreshold = { editingThresholdCategory = category }
+                    )
+                }
             }
         }
 
@@ -186,7 +201,7 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "${(draftThreshold * 100).toInt()}%",
+                    "${draftThreshold.asPercent()}%",
                     modifier = Modifier.padding(start = 8.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -287,7 +302,99 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
         )
     }
 
+    editingThresholdCategory?.let { category ->
+        val global = viewModel.threshold
+        val current = viewModel.categoryThresholds[category]
+        CategoryThresholdDialog(
+            category = category,
+            current = current,
+            global = global,
+            onDismiss = { editingThresholdCategory = null },
+            onApply = { newOverride ->
+                editingThresholdCategory = null
+                if (newOverride != current) {
+                    // Raising a category's effective threshold loosens protection, so it needs the code.
+                    val loosening = VisualBlockingSettings.isLooserOverride(
+                        category, newOverride, global, viewModel.categoryThresholds
+                    )
+                    recoveryGate.change(loosening) { viewModel.setCategoryThreshold(category, newOverride) }
+                }
+            }
+        )
+    }
+
+    pendingFaceCategory?.let { category ->
+        FaceWarningDialog(
+            category = category,
+            onDismiss = { pendingFaceCategory = null },
+            onConfirm = {
+                pendingFaceCategory = null
+                recoveryGate.change(loosening = false) { viewModel.setCategoryEnabled(category, true) }
+            }
+        )
+    }
+
     RecoveryGateDialog(recoveryGate)
+}
+
+/** Sets [category]'s own threshold, or resets it to [global] (`onApply(null)`). */
+@Composable
+private fun CategoryThresholdDialog(
+    category: String,
+    current: Float?,
+    global: Float,
+    onDismiss: () -> Unit,
+    onApply: (Float?) -> Unit
+) {
+    var draft by remember(category) { mutableFloatStateOf(current ?: global) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.visual_blocking_category_threshold_title, categoryLabel(category))) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.visual_blocking_category_threshold_desc),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Slider(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        valueRange = 0f..1f,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text("${draft.asPercent()}%", modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        },
+        confirmButton = {
+            // Saving the value it already has (e.g. the global one, untouched) changes nothing.
+            TextButton(onClick = { if (draft == (current ?: global)) onDismiss() else onApply(draft) }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onApply(null) }) {
+                Text(stringResource(R.string.visual_blocking_threshold_use_global, global.asPercent()))
+            }
+        }
+    )
+}
+
+/** Asks before enabling a face category, which matches almost any photo of a person. */
+@Composable
+private fun FaceWarningDialog(category: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(categoryLabel(category)) },
+        text = { Text(stringResource(R.string.visual_blocking_face_warning)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.visual_blocking_face_enable)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }
 
 /**
@@ -356,6 +463,74 @@ private fun NumberSettingField(
     }
 }
 
+private class CategoryGroup(@StringRes val titleRes: Int, val categories: List<String>, val collapsible: Boolean = false)
+
+private val CATEGORY_GROUPS = listOf(
+    CategoryGroup(R.string.visual_blocking_group_explicit, VisualBlockingSettings.EXPLICIT_CATEGORIES),
+    CategoryGroup(R.string.visual_blocking_group_suggestive, VisualBlockingSettings.SUGGESTIVE_CATEGORIES),
+    CategoryGroup(R.string.visual_blocking_group_other, VisualBlockingSettings.OTHER_CATEGORIES, collapsible = true)
+)
+
+// Rounded, because float products such as 0.29f * 100 (28.999998) fall just short of whole numbers.
+private fun Float.asPercent(): Int = (this * 100).roundToInt()
+
+@Composable
+private fun CategoryGroupHeader(group: CategoryGroup, expanded: Boolean, onToggleExpanded: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (group.collapsible) Modifier.clickable(onClick = onToggleExpanded) else Modifier)
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(group.titleRes),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        if (group.collapsible) {
+            Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
+        }
+    }
+    if (group.collapsible && expanded) {
+        Text(
+            stringResource(R.string.visual_blocking_group_other_warning),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+    }
+}
+
+@Composable
+private fun CategoryRow(
+    category: String,
+    selected: Boolean,
+    override: Float?,
+    globalThreshold: Float,
+    onToggle: () -> Unit,
+    onEditThreshold: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = selected, onCheckedChange = { onToggle() })
+        Text(categoryLabel(category), modifier = Modifier.padding(start = 8.dp).weight(1f))
+        TextButton(onClick = onEditThreshold) {
+            Text(
+                if (override == null) stringResource(R.string.visual_blocking_threshold_global, globalThreshold.asPercent())
+                else "${override.asPercent()}%",
+                fontWeight = if (override == null) FontWeight.Normal else FontWeight.Bold
+            )
+        }
+    }
+}
+
 @Composable
 private fun categoryLabel(category: String): String = when (category) {
     "FEMALE_GENITALIA_EXPOSED" -> stringResource(R.string.nudenet_category_female_genitalia_exposed)
@@ -367,6 +542,15 @@ private fun categoryLabel(category: String): String = when (category) {
     "BUTTOCKS_COVERED" -> stringResource(R.string.nudenet_category_buttocks_covered)
     "FEMALE_GENITALIA_COVERED" -> stringResource(R.string.nudenet_category_female_genitalia_covered)
     "ANUS_COVERED" -> stringResource(R.string.nudenet_category_anus_covered)
+    "BELLY_EXPOSED" -> stringResource(R.string.nudenet_category_belly_exposed)
+    "ARMPITS_EXPOSED" -> stringResource(R.string.nudenet_category_armpits_exposed)
+    "MALE_BREAST_EXPOSED" -> stringResource(R.string.nudenet_category_male_breast_exposed)
+    "FEET_EXPOSED" -> stringResource(R.string.nudenet_category_feet_exposed)
+    "BELLY_COVERED" -> stringResource(R.string.nudenet_category_belly_covered)
+    "ARMPITS_COVERED" -> stringResource(R.string.nudenet_category_armpits_covered)
+    "FEET_COVERED" -> stringResource(R.string.nudenet_category_feet_covered)
+    "FACE_FEMALE" -> stringResource(R.string.nudenet_category_face_female)
+    "FACE_MALE" -> stringResource(R.string.nudenet_category_face_male)
     "drawings" -> stringResource(R.string.nsfw_category_drawings)
     "hentai" -> stringResource(R.string.nsfw_category_hentai)
     "porn" -> stringResource(R.string.nsfw_category_porn)

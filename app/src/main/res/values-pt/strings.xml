@@ -434,15 +434,15 @@
 
     <string name="visual_blocking">Bloqueio visual</string>
     <string name="visual_blocking_desc">Detecta imagens, gifs e vídeos impróprios com um modelo de ML no dispositivo</string>
-    <string name="visual_blocking_explanation">Esse recurso analisa imagens, gifs e vídeos exibidos na tela dos apps selecionados usando um modelo de machine learning que roda inteiramente no seu dispositivo — nada é enviado para fora dele. Quando um conteúdo das categorias selecionadas é detectado acima da sensibilidade escolhida, o app é fechado automaticamente.</string>
+    <string name="visual_blocking_explanation">Esse recurso analisa imagens, gifs e vídeos exibidos na tela dos apps selecionados usando um modelo de machine learning que roda inteiramente no seu dispositivo — nada é enviado para fora dele. Quando uma categoria selecionada passa do seu limite, o app é fechado automaticamente.</string>
     <string name="visual_blocking_enable">Ativar bloqueio visual</string>
     <string name="visual_blocking_requires_accessibility">Requer que o bloqueio avançado (serviço de acessibilidade) esteja ativado</string>
     <string name="visual_blocking_apps_section">Apps monitorados</string>
     <string name="visual_blocking_apps_selected">%1$d apps selecionados</string>
     <string name="visual_blocking_categories_section">Categorias a bloquear</string>
-    <string name="visual_blocking_categories_desc">Selecione quais categorias detectadas pelo modelo devem acionar o bloqueio</string>
-    <string name="visual_blocking_threshold_section">Sensibilidade</string>
-    <string name="visual_blocking_threshold_desc">Score combinado mínimo das categorias selecionadas para acionar o bloqueio</string>
+    <string name="visual_blocking_categories_desc">Selecione quais partes do corpo detectadas pelo modelo acionam o bloqueio. Toque no limite de uma categoria para definir um valor próprio.</string>
+    <string name="visual_blocking_threshold_section">Limite global</string>
+    <string name="visual_blocking_threshold_desc">Bloqueia quando uma categoria ativa ultrapassa seu limite. Categorias sem limite próprio usam este. Valores menores bloqueiam mais.</string>
     <string name="visual_blocking_locked">Toque para desbloquear e editar</string>
     <string name="visual_blocking_suspend">Suspender app</string>
     <string name="visual_blocking_suspend_desc">Em vez de apenas fechar o app a cada detecção, suspende o app por um tempo quando ele é bloqueado repetidamente</string>
@@ -466,6 +466,25 @@
     <string name="nudenet_category_buttocks_covered">Glúteos cobertos (roupa de banho / lingerie)</string>
     <string name="nudenet_category_female_genitalia_covered">Genitália coberta (roupa íntima)</string>
     <string name="nudenet_category_anus_covered">Ânus coberto</string>
+    <string name="nudenet_category_belly_exposed">Barriga (exposta)</string>
+    <string name="nudenet_category_armpits_exposed">Axilas (expostas)</string>
+    <string name="nudenet_category_male_breast_exposed">Peito masculino (exposto)</string>
+    <string name="nudenet_category_feet_exposed">Pés (expostos)</string>
+    <string name="nudenet_category_belly_covered">Barriga (coberta)</string>
+    <string name="nudenet_category_armpits_covered">Axilas (cobertas)</string>
+    <string name="nudenet_category_feet_covered">Pés (cobertos)</string>
+    <string name="nudenet_category_face_female">Rosto (feminino)</string>
+    <string name="nudenet_category_face_male">Rosto (masculino)</string>
+    <string name="visual_blocking_group_explicit">Explícito</string>
+    <string name="visual_blocking_group_suggestive">Sugestivo (coberto)</string>
+    <string name="visual_blocking_group_other">Outras partes do corpo</string>
+    <string name="visual_blocking_group_other_warning">Partes do corpo não sexuais. Úteis para um critério mais rígido, mas espere muito mais bloqueios de fotos comuns.</string>
+    <string name="visual_blocking_threshold_global">global %1$d%%</string>
+    <string name="visual_blocking_threshold_use_global">Usar o global (%1$d%%)</string>
+    <string name="visual_blocking_category_threshold_title">Limite: %1$s</string>
+    <string name="visual_blocking_category_threshold_desc">Bloqueia quando esta categoria ultrapassa este valor. Valores menores são mais rígidos; aumentar exige o código de recuperação.</string>
+    <string name="visual_blocking_face_warning">Bloquear rostos vai bloquear quase qualquer imagem que mostre uma pessoa, em todos os apps selecionados. Ativar mesmo assim?</string>
+    <string name="visual_blocking_face_enable">Ativar</string>
 
     <string name="usage_warning_channel_silent">Aviso de uso (silencioso)</string>
     <string name="usage_warning_channel_sound">Aviso de uso (som)</string>
