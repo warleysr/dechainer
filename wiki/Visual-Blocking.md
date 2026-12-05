@@ -38,9 +38,9 @@ A single tensor of shape **`[1, 22, 2100]`**:
 | 8 | `BELLY_COVERED` | 17 | `BUTTOCKS_COVERED` |
 
 ### How Déchaîner Reads It
-Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest confidence across all 2100 boxes**, then takes the highest of those among the **selected** categories. It blocks when that score is above the threshold. In other words: *"is the model sure enough that one of the selected body parts is somewhere in this crop?"*
+Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest confidence across all 2100 boxes**. It blocks when any **enabled** category's score is above **that category's threshold**: its own, if you set one, or the global threshold otherwise. In other words: *"is the model sure enough that one of the selected body parts is somewhere in this crop?"*
 
-9 classes are selectable: the 5 *exposed* explicit ones and 4 *covered* ones. Faces, belly, armpits, male chest and feet are left out to avoid false positives.
+All 18 classes are selectable, grouped as **Explicit**, **Suggestive (covered)** and **Other body parts**.
 
 ---
 
@@ -56,7 +56,7 @@ Scanning is **event-driven, not periodic**:
    - only if nothing matched: a **geometric fallback** of up to 5 large, text-free leaf views with a photo-like aspect ratio.
 
    Regions must be at least 96 dp on each side. If no region is found, **no screenshot is taken**.
-4. **Take one screenshot**, crop each region, and run the model on each crop (~100–200 ms per crop on a mid-range phone), stopping at the first crop over the threshold.
+4. **Take one screenshot**, crop each region, and run the model on each crop (~100–200 ms per crop on a mid-range phone), stopping at the first crop where a selected category is over its threshold.
 5. **Confirm**: a single hit only marks a *suspected* violation; Déchaîner rescans about 0.5 s later and **blocks only if a second hit lands within 4 s**. This filters out one-frame glitches.
 6. **Block**: the app is closed and the block screen is shown (see escalation below).
 
@@ -71,12 +71,17 @@ Scanning is **event-driven, not periodic**:
 ### 2. Choose Detection Categories
 - **Default**: the 5 *exposed* classes: genitalia (female and male), anus, female breast, buttocks.
 - **Stricter**: add the 4 *covered* classes (swimwear, lingerie). Expect more false positives on beach, fitness and fashion content.
+- **Other body parts** (belly, armpits, male chest, feet, faces) are collapsed by default, with a false-positive warning. Enabling a **face** category asks for confirmation, since it matches almost any photo of a person.
 
-### 3. Threshold
-The **Sensitivity** slider is a **confidence threshold** (default 45%): Déchaîner blocks when the highest score among the selected categories is **above** it.
+### 3. Thresholds
+Each threshold is a **confidence threshold**: Déchaîner blocks when a category's score is **above** it.
 
+- **Global threshold** (default 45%): used by every category without its own value.
+- **Per-category threshold**: tap the value next to a category (`global 45%`, or its own value in bold) to set its own, or reset it with **Use global**. The model's confidence isn't on the same scale across classes, so a strict value for the explicit classes (e.g. 25–30%) and a looser one for covered classes (e.g. 60%) avoids choosing between missing explicit content and over-blocking.
 - **Lower = stricter**: catches more, with more false positives.
-- **Higher = looser**: catches less, despite the label (see [Known Limitations](Review-and-Known-Limitations)).
+- **Higher = looser**: catches less.
+
+**Recovery code:** enabling a category or lowering any threshold is free. Disabling a category, raising a threshold, or resetting a category to a higher global value needs the code, and is refused while Visual Blocking is a permanent restriction.
 
 ---
 
@@ -94,7 +99,7 @@ The app has no on-screen view of scan results. **Debug builds** log every scan t
 adb logcat -T 1 -v time | grep --line-buffered "NSFW scan"
 ```
 
-Each scan logs the regions found, the crop, **all 18 class scores**, and `unsafe(…)`, the highest score among the selected categories, which is what's compared with the threshold. That tells you which of these is happening:
+Each scan logs the regions found, the crop, **all 18 class scores**, and each selected category's `score/threshold`; suspected and confirmed hits name the category that triggered. That tells you which of these is happening:
 
 | What you see | Meaning |
 |---|---|
@@ -102,7 +107,7 @@ Each scan logs the regions found, the crop, **all 18 class scores**, and `unsafe
 | `no media regions found` | No region detected; the log lists the large views on screen to show why |
 | Crop close to the full screen | Body parts get shrunk ~7× into 320 px and score near zero (see limitations) |
 | Every class at exactly `0.000`, faces included | The model received a blank image: the window is marked secure |
-| `unsafe(…)` just below the threshold | The threshold is too high |
+| A selected category's score just below its threshold | That category's threshold is too high |
 
 Release builds don't write these logs.
 

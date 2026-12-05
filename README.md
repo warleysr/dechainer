@@ -144,8 +144,8 @@ Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app
 <summary><b>Visual blocking (on-device machine learning)</b></summary>
 
 - A local TensorFlow Lite object detector ([NudeNet v3](https://github.com/notAI-tech/NudeNet) `320n`, YOLOv8-based, by notAI-tech) scores 18 body-part classes, exposed and covered, in on-screen images and video. No data leaves the device.
-- In selected apps, the Accessibility Service looks for media regions whenever the screen content changes (at most every 2 seconds), crops them from a screenshot and runs the detector; the app is closed when one of the selected categories scores above the threshold in two scans within 4 seconds.
-- 9 categories can be selected (5 exposed, 4 covered). The threshold is a confidence threshold: lower values block more. See the [wiki page](https://github.com/warleysr/dechainer/wiki/Visual-Blocking) for the model's exact output, scan triggers, diagnosing missed detections, and known limitations.
+- In selected apps, the Accessibility Service looks for media regions whenever the screen content changes (at most every 2 seconds), crops them from a screenshot and runs the detector; the app is closed when a selected category scores above its threshold in two scans within 4 seconds.
+- Each category can be enabled on its own and given its own threshold, falling back to a global threshold; lower values block more. See the [wiki page](https://github.com/warleysr/dechainer/wiki/Visual-Blocking) for the model's exact output, scan triggers, diagnosing missed detections, and known limitations.
 - Optional escalation: after a set number of blocks within a time window, the app is suspended for a configurable duration instead of just being closed.
 
 </details>
