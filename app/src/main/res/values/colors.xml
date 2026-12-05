@@ -12,4 +12,5 @@
     <color name="usage_warning_amber">#FFF9A825</color>
     <color name="usage_warning_red">#FFC62828</color>
     <color name="usage_warning_track">#33888888</color>
+    <color name="trusted_apps_icon_background">#FF2E6B3F</color>
 </resources>

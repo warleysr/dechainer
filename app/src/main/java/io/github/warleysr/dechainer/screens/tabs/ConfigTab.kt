@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -322,6 +323,23 @@ fun ConfigTab(
                             return@clickable
                         }
                         navViewModel.navigateTo("hide_apps")
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.trusted_apps)) },
+                    supportingContent = { Text(stringResource(R.string.trusted_apps_desc)) },
+                    leadingContent = { Icon(Icons.Outlined.VerifiedUser, "") },
+                    modifier = Modifier.clickable {
+                        if (!viewModel.isDeviceOwner()) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
+                            }
+                            return@clickable
+                        }
+                        navViewModel.navigateTo("trusted_apps")
                     }
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))

@@ -25,6 +25,7 @@ object PermanentRestrictionsManager {
     const val KEY_IMPULSE_LOCK = "impulse_lock"
     const val KEY_FOCUS_MODE = "focus_mode"
     const val KEY_COLOR_FILTER_SETTINGS = "color_filter_settings"
+    const val KEY_TRUSTED_APPS = "trusted_apps"
 
     data class FeatureOption(
         val key: String,
@@ -91,6 +92,12 @@ object PermanentRestrictionsManager {
             key = KEY_COLOR_FILTER_SETTINGS,
             titleRes = R.string.color_filter_settings,
             descRes = R.string.color_filter_settings_desc
+        ),
+        FeatureOption(
+            key = KEY_TRUSTED_APPS,
+            titleRes = R.string.trusted_apps_permanent,
+            descRes = R.string.trusted_apps_permanent_desc,
+            requiresDeviceOwner = true
         )
     )
 
