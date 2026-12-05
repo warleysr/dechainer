@@ -342,6 +342,7 @@
     <string name="forced_removal_finish_dialog_text">O período de 48h passou. Deseja remover todas as restrições agora?</string>
     <string name="time_hours">%1$dh</string>
     <string name="time_minutes">%1$dmin</string>
+    <string name="time_seconds">%1$ds</string>
     <string name="time_hours_minutes">%1$dh %2$dmin</string>
     <string name="explicit_content">Conteúdo explícito</string>
     <string name="suspended">Suspenso</string>
@@ -443,6 +444,9 @@
     <string name="visual_blocking_categories_desc">Selecione quais partes do corpo detectadas pelo modelo acionam o bloqueio. Toque no ícone de ajuste ao lado de uma categoria ativa para definir um limite próprio.</string>
     <string name="visual_blocking_threshold_section">Limite global</string>
     <string name="visual_blocking_threshold_desc">Bloqueia quando uma categoria ativa ultrapassa seu limite. Categorias sem limite próprio usam este. Valores menores bloqueiam mais.</string>
+    <string name="visual_blocking_rescan">Reanalisar vídeos e players flutuantes</string>
+    <string name="visual_blocking_rescan_desc">Vídeos e players flutuantes costumam mudar sem que nada mais na tela mude, então só seriam verificados quando você tocasse na tela. Enquanto um deles estiver visível em um app monitorado, ele é analisado de novo a cada poucos segundos, o que gasta mais bateria. Desligado, a verificação só acontece quando o conteúdo da tela muda.</string>
+    <string name="visual_blocking_rescan_off">Desligado</string>
     <string name="visual_blocking_locked">Toque para desbloquear e editar</string>
     <string name="visual_blocking_suspend">Suspender app</string>
     <string name="visual_blocking_suspend_desc">Em vez de apenas fechar o app a cada detecção, suspende o app por um tempo quando ele é bloqueado repetidamente</string>

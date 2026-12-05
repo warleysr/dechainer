@@ -14,6 +14,12 @@ object VisualBlockingSettings {
     const val KEY_CATEGORIES = "categories"
     const val KEY_THRESHOLD = "threshold"
 
+    // Rescans while a monitored app shows a video or a floating player, which often change without
+    // any accessibility event. 0 turns it off; the default trades some battery for coverage.
+    const val KEY_RESCAN_SECONDS = "rescan_seconds"
+    val RESCAN_SECONDS_OPTIONS = listOf(0, 3, 5, 10)
+    const val DEFAULT_RESCAN_SECONDS = 3
+
     // Per-category threshold overrides, stored as "CATEGORY=0.30" entries. A category without an
     // entry uses KEY_THRESHOLD (the global threshold) as its fallback.
     const val KEY_CATEGORY_THRESHOLDS = "category_thresholds"
@@ -117,4 +123,8 @@ object VisualBlockingSettings {
         val valid = saved.filter { it in SELECTABLE_CATEGORIES }.toSet()
         return if (valid.isEmpty()) DEFAULT_CATEGORIES else valid
     }
+
+    /** Turning the rescan off, or making it less frequent, weakens protection. */
+    fun isLooserRescan(new: Int, current: Int): Boolean =
+        current != 0 && (new == 0 || new > current)
 }

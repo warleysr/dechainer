@@ -40,6 +40,7 @@ import kotlin.math.roundToInt
 @Composable
 fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
     var showAppSelectionDialog by remember { mutableStateOf(false) }
+    var showRescanDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val isPermanent = remember {
         PermanentRestrictionsManager.isPermanent(context, PermanentRestrictionsManager.KEY_VISUAL_BLOCKING)
@@ -194,6 +195,15 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
             }
         }
 
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.visual_blocking_rescan)) },
+                supportingContent = { Text(stringResource(R.string.visual_blocking_rescan_desc)) },
+                trailingContent = { Text(rescanLabel(viewModel.rescanSeconds)) },
+                modifier = Modifier.clickable { showRescanDialog = true }
+            )
+        }
+
         item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
 
         item {
@@ -309,8 +319,45 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
         )
     }
 
+    if (showRescanDialog) {
+        AlertDialog(
+            onDismissRequest = { showRescanDialog = false },
+            title = { Text(stringResource(R.string.visual_blocking_rescan)) },
+            text = {
+                Column {
+                    VisualBlockingSettings.RESCAN_SECONDS_OPTIONS.forEach { option ->
+                        val select = {
+                            showRescanDialog = false
+                            val current = viewModel.rescanSeconds
+                            if (option != current) {
+                                recoveryGate.change(VisualBlockingSettings.isLooserRescan(option, current)) {
+                                    viewModel.updateRescanSeconds(option)
+                                }
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable { select() }
+                        ) {
+                            RadioButton(selected = option == viewModel.rescanSeconds, onClick = { select() })
+                            Text(rescanLabel(option))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRescanDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
     RecoveryGateDialog(recoveryGate)
 }
+
+@Composable
+private fun rescanLabel(seconds: Int): String =
+    if (seconds == 0) stringResource(R.string.visual_blocking_rescan_off)
+    else stringResource(R.string.time_seconds, seconds)
 
 /** Sets [category]'s own threshold, or resets it to [global] (`onApply(null)`). */
 @Composable
