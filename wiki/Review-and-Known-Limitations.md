@@ -51,6 +51,10 @@ Contributors and developers should use this document as a backlog of areas requi
 - **Constraint**: The Chromium team only implements the `AllowDeletingBrowserHistory` enterprise policy on ChromeOS and Desktop Chrome. It is not currently parsed by Chrome on Android.
 - **Mitigation**: Users who need history retention must rely on browser time limits, strict DNS logging (e.g. NextDNS query logs), or enterprise browsers like Samsung Internet.
 
-### 3.3 Hardware & OEM Blocks (`onCommand block shell` on Vivo / OriginOS)
+### 3.3 Device Owner Policies Don't Reach Kept Profiles
+- **Constraint**: Device Owner policies (browser policies, suspensions, install blocking) apply to the personal profile only. Apps inside a kept managed or clone profile still get the device-wide private DNS and, normally, the Accessibility Service features; some vendors isolate their private spaces further.
+- **Mitigation**: Setup makes keeping each profile an explicit, informed choice (nothing pre-selected), and Config lists the profiles on the device with how to remove one. The alternative, forcing every profile to be deleted, would rule out anyone with an employer's work profile.
+
+### 3.4 Hardware & OEM Blocks (`onCommand block shell` on Vivo / OriginOS)
 - **Constraint**: Devices running recent Vivo/OriginOS/Funtouch firmware intercept the `dpm set-device-owner` command at the proprietary framework level.
 - **Mitigation**: Documented clearly in the Installation Guide so users understand this is an OEM firmware barrier, not a Déchaîner software defect.
