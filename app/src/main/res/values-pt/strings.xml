@@ -782,6 +782,28 @@
     <string name="do_text_reset_done">Restaurado para o padrão do sistema</string>
     <string name="do_text_reset_all_done">Todos os textos restaurados para o padrão</string>
     <string name="do_text_update_error">Não foi possível atualizar o texto</string>
+    <string name="profiles_choice_title">Outros perfis neste dispositivo</string>
+    <string name="profiles_choice_desc">Estes perfis podem ficar enquanto o Déchaîner for Device Owner, mas só ficam parcialmente protegidos.</string>
+    <string name="profiles_choice_applies">Continua valendo: o filtro de DNS, o bloqueio de palavras, imagens e telas, e as telas de limite de tempo.</string>
+    <string name="profiles_choice_not_applies">Não vale: suspensão de apps, bloqueio de instalação e desinstalação, e políticas do navegador.</string>
+    <string name="profiles_kind_managed">%1$s (perfil gerenciado)</string>
+    <string name="profiles_kind_clone">%1$s (perfil clonado)</string>
+    <string name="profiles_admin_unknown">um app desconhecido</string>
+    <string name="profiles_run_by">Gerenciado por %1$s.</string>
+    <string name="profiles_recommend_clone">Guarda segundas cópias de alguns dos seus apps, por exemplo uma segunda conta de mensagens.</string>
+    <string name="profiles_choice_no_return">Depois desta etapa, um perfil removido não pode ser criado de novo enquanto o Déchaîner for Device Owner. Remova agora os de que você não precisa.</string>
+    <string name="profiles_keep_understood">Entendi o que fica sem proteção</string>
+    <string name="profiles_remove_in_settings">Remover nas Configurações</string>
+    <string name="profiles_keep_all">Manter e continuar</string>
+    <string name="profiles_remove_open_settings">Abrir Configurações</string>
+    <string name="profiles_kept_desc">%1$s. O filtro de DNS e os recursos de leitura de tela do Déchaîner normalmente chegam a eles; as proteções de Device Owner, não.</string>
+    <string name="profiles_other_dialog">Os apps desses perfis normalmente ainda recebem o filtro de DNS e os recursos de leitura de tela do Déchaîner (bloqueio de palavras, imagens e telas, telas de limite de tempo), mas não as proteções de Device Owner (suspensão de apps, bloqueio de instalação, políticas do navegador).\n\nPara remover um, use as Configurações do Android: um perfil de trabalho em Contas, a pasta segura do fabricante ou a clonagem de apps nas próprias configurações. Remover apaga os apps e dados dele, e ele não pode ser criado de novo enquanto o Déchaîner for Device Owner.</string>
+    <plurals name="profiles_other_count">
+        <item quantity="one">%1$d outro perfil</item>
+        <item quantity="many">%1$d outros perfis</item>
+        <item quantity="other">%1$d outros perfis</item>
+    </plurals>
+    <string name="users_unreadable">Não foi possível ler os usuários do dispositivo. Inicie o Shizuku e tente de novo.</string>
 </resources>
 
 
