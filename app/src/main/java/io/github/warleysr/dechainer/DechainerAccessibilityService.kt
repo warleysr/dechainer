@@ -88,6 +88,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.concurrent.Executors
 import kotlin.math.max
+import java.lang.ref.WeakReference
 
 @SuppressLint("AccessibilityPolicy")
 class DechainerAccessibilityService : AccessibilityService() {
@@ -576,6 +577,9 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         fun prepareServiceDisable() { disablingService = true }
 
+        /** Undoes [prepareServiceDisable] when the disable didn't happen, so a later one is punished again. */
+        fun cancelServiceDisable() { disablingService = false }
+
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 
         private const val UNLOCK_RETRY_MS = 1000L
@@ -624,6 +628,116 @@ class DechainerAccessibilityService : AccessibilityService() {
             return displayFlags and Display.FLAG_PRIVATE != 0
         }
 
+        private var instance: WeakReference<DechainerAccessibilityService>? = null
+
+        /** Packages with an app window on the default display; empty while the service isn't running. */
+        fun visibleAppPackages(): Set<String> = runCatching {
+            instance?.get()?.windows.orEmpty()
+                .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.displayId == Display.DEFAULT_DISPLAY }
+                .mapNotNullTo(mutableSetOf()) { it.root?.packageName?.toString() }
+        }.getOrDefault(emptySet())
+
+        private fun enabledServices(context: Context): List<String> =
+            Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                .orEmpty().split(':').filter { it.isNotBlank() }
+
+        /** Whether this service is in the system's enabled list (it may not be bound yet). */
+        fun isEnabledInSettings(context: Context): Boolean {
+            val self = ComponentName(context, DechainerAccessibilityService::class.java)
+            return enabledServices(context).any { ComponentName.unflattenFromString(it) == self }
+        }
+
+        /**
+         * Adds or removes this service in the enabled list, keeping every other service. Needs
+         * WRITE_SECURE_SETTINGS; returns false without it.
+         */
+        fun setEnabledInSettings(context: Context, enabled: Boolean): Boolean {
+            val self = ComponentName(context, DechainerAccessibilityService::class.java)
+            val others = enabledServices(context).filter { ComponentName.unflattenFromString(it) != self }
+            val services = if (enabled) others + self.flattenToString() else others
+            return try {
+                val resolver = context.contentResolver
+                Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, services.joinToString(":"))
+                if (enabled) Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+                true
+            } catch (e: SecurityException) {
+                Timber.w(e, "WRITE_SECURE_SETTINGS missing; can't change the accessibility service")
+                false
+            }
+        }
+
+        private const val KEY_CONTROLLED_PACKAGES = "accessibility_controlled_packages"
+
+        /**
+         * What happens when the service goes away without [prepareServiceDisable]: the controlled apps (as
+         * of the last unbind) are suspended, installs are blocked and the user is asked to turn the service
+         * back on. [onServiceConnected] undoes it. Also applied when a trusted-apps pause can't turn the
+         * service back on.
+         */
+        fun applyDisablePenalty(context: Context) {
+            val app = context.applicationContext
+            val securityPrefs = app.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
+            val packages = securityPrefs.getStringSet(KEY_CONTROLLED_PACKAGES, emptySet()).orEmpty()
+            suspendPackages(app, packages.toTypedArray(), reason = SuspensionReason.ACCESSIBILITY_DISABLED)
+
+            val dpm = app.getSystemService(DevicePolicyManager::class.java)
+            val admin = ComponentName(app, DechainerDeviceAdminReceiver::class.java)
+            if (dpm != null && dpm.isDeviceOwnerApp(app.packageName)) {
+                val alreadyRestricted = dpm.getUserRestrictions(admin)
+                    .getBoolean(UserManager.DISALLOW_INSTALL_APPS)
+                if (!alreadyRestricted) {
+                    securityPrefs.edit(commit = true) {
+                        putBoolean(KEY_ACCESSIBILITY_ADDED_DISALLOW_INSTALL_APPS, true)
+                    }
+                    dpm.addUserRestriction(admin, UserManager.DISALLOW_INSTALL_APPS)
+                }
+            }
+
+            app.startActivity(Intent(app, AccessibilityRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+
+        private fun suspendPackages(
+            context: Context,
+            packages: Array<String>,
+            suspend: Boolean = true,
+            reason: SuspensionReason? = null,
+            details: String? = null
+        ) {
+            val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return
+            val admin = ComponentName(context, DechainerDeviceAdminReceiver::class.java)
+            if (!dpm.isAdminActive(admin)) return
+
+            val eligiblePackages = packages.filter { pkg ->
+                if (suspend) {
+                    if (AppRepository.shouldBlockSuspension(pkg, reason)) {
+                        Timber.d("Skipping automatic installation block ($reason) for $pkg: manually unsuspended by user")
+                        false
+                    } else {
+                        true
+                    }
+                } else {
+                    val manuallySuspended = AppRepository.isManuallySuspended(pkg)
+                    if (manuallySuspended) {
+                        Timber.d("Skipping automatic un-suspension of $pkg: manually suspended by user")
+                    }
+                    !manuallySuspended
+                }
+            }.toTypedArray()
+
+            if (eligiblePackages.isEmpty()) return
+
+            dpm.setPackagesSuspended(admin, eligiblePackages, suspend)
+            // Suspension changed outside AppRepository, so the cached AppItem list is now stale.
+            // Without this the Apps tab keeps showing the pre-suspension state (e.g. "Suspend" on an
+            // app the 18+ / browser / torrent rules just suspended).
+            AppRepository.invalidateCache()
+            if (suspend && reason != null) {
+                eligiblePackages.forEach { pkg ->
+                    SuspensionLogRepository.log(context, pkg, reason, details)
+                }
+            }
+        }
+
         private const val SCREEN_BLOCK_DEBOUNCE_MS = 450L
         private const val EMBEDDED_BROWSER_SCAN_INTERVAL_MS = 500L
         private const val EMBEDDED_BROWSER_BLOCK_DEBOUNCE_MS = 1500L
@@ -633,6 +747,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         isRunning = true
         bound = true
+        instance = WeakReference(this)
         disablingService = false
         CrashLogRepository.recordServiceEvent(applicationContext, "onServiceConnected")
 
@@ -795,29 +910,12 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
         nsfwDispatcher.close()
         isRunning = false
+        // An old instance can unbind after a newer one connected; only clear the reference to this one.
+        if (instance?.get() === this) instance = null
 
-        if (!disablingService) {
-            val blockedPackages = getControlledPackages()
-            suspendPackages(blockedPackages, reason = SuspensionReason.ACCESSIBILITY_DISABLED)
-
-            val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
-            val admin = ComponentName(this, DechainerDeviceAdminReceiver::class.java)
-            if (dpm.isDeviceOwnerApp(packageName)) {
-                val alreadyRestricted = dpm.getUserRestrictions(admin)
-                    .getBoolean(UserManager.DISALLOW_INSTALL_APPS)
-                if (!alreadyRestricted) {
-                    securityPrefs.edit(commit = true) {
-                        putBoolean(KEY_ACCESSIBILITY_ADDED_DISALLOW_INSTALL_APPS, true)
-                    }
-                    dpm.addUserRestriction(admin, UserManager.DISALLOW_INSTALL_APPS)
-                }
-            }
-
-            val intent = Intent(
-                this@DechainerAccessibilityService, AccessibilityRequestActivity::class.java
-            ).apply { flags = FLAG_ACTIVITY_NEW_TASK }
-            startActivity(intent)
-        }
+        // Saved so a penalty applied while the service is off covers the same apps.
+        securityPrefs.edit(commit = true) { putStringSet(KEY_CONTROLLED_PACKAGES, getControlledPackages().toSet()) }
+        if (!disablingService) applyDisablePenalty(this)
 
         return super.onUnbind(intent)
     }
@@ -1775,42 +1873,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         suspend: Boolean = true,
         reason: SuspensionReason? = null,
         details: String? = null
-    ) {
-        val dpm =
-            applicationContext.getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        val admin = ComponentName(applicationContext, DechainerDeviceAdminReceiver::class.java)
-        if (!dpm.isAdminActive(admin)) return
-
-        val eligiblePackages = packages.filter { pkg ->
-            if (suspend) {
-                if (AppRepository.shouldBlockSuspension(pkg, reason)) {
-                    Timber.d("Skipping automatic installation block ($reason) for $pkg: manually unsuspended by user")
-                    false
-                } else {
-                    true
-                }
-            } else {
-                val manuallySuspended = AppRepository.isManuallySuspended(pkg)
-                if (manuallySuspended) {
-                    Timber.d("Skipping automatic un-suspension of $pkg: manually suspended by user")
-                }
-                !manuallySuspended
-            }
-        }.toTypedArray()
-
-        if (eligiblePackages.isEmpty()) return
-
-        dpm.setPackagesSuspended(admin, eligiblePackages, suspend)
-        // Suspension changed outside AppRepository, so the cached AppItem list is now stale.
-        // Without this the Apps tab keeps showing the pre-suspension state (e.g. "Suspend" on an
-        // app the 18+ / browser / torrent rules just suspended).
-        AppRepository.invalidateCache()
-        if (suspend && reason != null) {
-            eligiblePackages.forEach { pkg ->
-                SuspensionLogRepository.log(applicationContext, pkg, reason, details)
-            }
-        }
-    }
+    ) = suspendPackages(applicationContext, packages, suspend, reason, details)
 
     private fun suspendPackage(
         packageName: String,

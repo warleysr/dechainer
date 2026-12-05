@@ -811,6 +811,29 @@
     <string name="crash_logs_saved">Crash logs saved</string>
     <string name="crash_logs_export_error">Failed to export crash logs</string>
     <string name="crash_logs_cleared">Crash logs cleared</string>
+
+    <string name="trusted_apps">Trusted apps</string>
+    <string name="trusted_apps_desc">Open apps that refuse to run alongside an accessibility service, such as banking, payment or work apps.</string>
+    <string name="trusted_apps_explanation">Some apps, such as banking, payment or work apps, refuse to run while any accessibility service is on. Open them from the Trusted apps icon, which appears once you add an app: screen monitoring pauses, and comes back once you\'ve been away from your trusted apps (in another app, including one beside it in split screen, or with the screen locked) for the return window, when you\'ve used up your trips away, or when the maximum pause runs out. A new pause can\'t start until the cooldown has passed. Device Owner restrictions stay on throughout. Adding an app or relaxing any of these limits requires the recovery code.</string>
+    <string name="trusted_apps_empty">No trusted apps added.</string>
+    <string name="trusted_apps_no_usage_access">Usage access is missing, so leaving a trusted app can\'t be detected, and pauses are refused until it\'s granted. Start Shizuku and reopen this screen to grant it.</string>
+    <string name="trusted_apps_launcher_label">Trusted apps</string>
+    <string name="trusted_apps_launcher_hint">Choose an app. Screen monitoring pauses while it\'s open.</string>
+    <string name="trusted_apps_failed">Could not pause screen monitoring. Check that Déchaîner\'s setup is complete and usage access is granted.</string>
+    <string name="trusted_apps_cooldown_active">Trusted apps are available again in %1$d s.</string>
+    <string name="trusted_apps_notification_title">Screen monitoring paused</string>
+    <string name="trusted_apps_notification_text">Using %1$s. Trips away left: %2$d.</string>
+    <string name="trusted_apps_resume_now">Resume now</string>
+    <string name="trusted_apps_max_pause">Maximum pause</string>
+    <string name="trusted_apps_max_pause_desc">Screen monitoring always returns after this long.</string>
+    <string name="trusted_apps_return_window">Return window</string>
+    <string name="trusted_apps_return_window_desc">How long you can switch to another app (e.g. to copy a code) or lock the screen before protection returns.</string>
+    <string name="trusted_apps_trips">Trips away per pause</string>
+    <string name="trusted_apps_trips_desc">How many times you can leave your trusted apps (another app or a locked screen) during one pause. The next time ends the pause.</string>
+    <string name="trusted_apps_cooldown">Cooldown between pauses</string>
+    <string name="trusted_apps_cooldown_desc">How long after a pause ends before another can start.</string>
+    <string name="trusted_apps_permanent">Trusted apps list and limits</string>
+    <string name="trusted_apps_permanent_desc">Prevents adding trusted apps or relaxing their pause limits.</string>
 </resources>
 
 
