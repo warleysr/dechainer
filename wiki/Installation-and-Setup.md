@@ -63,16 +63,32 @@ If you see an error saying *"Restricted setting: For your security, this setting
 
 To lock critical system configurations and stop uninstallation, Déchaîner must be registered as the device owner.
 
-### Account Clearance Requirement
-Standard Android security prevents any app from becoming Device Owner if active user accounts or secondary profiles exist on the device.
-Before granting Device Owner status:
-1. Temporarily remove accounts from **Settings > Accounts / Passwords & Accounts** (Google, WhatsApp, Telegram, etc.).
-   *(You can log right back in as soon as Device Owner is granted.)*
-2. **Disable Dual Apps / App Clones / Second Space**:
-   - Feature implementations like Samsung Dual Messenger, Xiaomi Dual Apps, OnePlus Parallel Apps, or Oppo/Realme App Clone create hidden secondary Android users (e.g., `User 10` or `DOBULE_APP`).
-   - You must disable all cloned apps and turn off the feature in settings before proceeding.
-3. **Samsung Secure Folder / Private Space**:
-   - Secure Folder creates an isolated Knox profile that is fundamentally incompatible with third-party Device Owner apps. You must remove or deactivate Secure Folder before setting Déchaîner as Device Owner.
+### Accounts, Users and Profiles
+Android normally refuses a Device Owner while accounts or other users exist. Déchaîner briefly marks setup as incomplete while it registers itself, which skips both checks.
+
+- **Accounts stay.** There is no need to remove any accounts. The setup screen shows how many it detected and preserves them.
+- **Managed and app-cloning profiles are your choice.** Android keeps these profile types alongside a Device Owner set up this way:
+  - **Managed profiles** (`profile.MANAGED`) are run by their own admin app. Examples: an employer's work profile, or a phone maker's secure folder built as a managed profile.
+  - **App-cloning profiles** (`profile.CLONE`) hold second copies of some apps.
+
+  Setup lists them, with the app that manages each one, and says what still reaches them and what doesn't. Nothing is pre-selected: either confirm you understand and tap **Keep and continue**, or tap **Remove in Settings** and remove the ones you don't need there (setup refreshes the list when you come back). Déchaîner never deletes a profile itself.
+- **Everything else must be removed first:** a second full user, a guest, a private-space profile (`profile.PRIVATE`) or any other profile type. Each would be a space outside every restriction. Setup lists any that block it. Android 11 and 12 don't report profile types, so there every other user must still be removed, as before.
+
+**What reaches a kept profile:**
+
+| Applies | Doesn't apply |
+|---|---|
+| Forced private DNS (device-wide) | App suspension, Hide Apps, Focus / Impulse Lock suspensions |
+| Accessibility features: word, image and screen blocking, time-limit and time-window screens (Android routes accessibility for profiles through the personal profile's services) | Install and uninstall blocking |
+| | Browser policies (SafeSearch, URL blocklist) |
+
+Some phone makers isolate their secure folders further. If you don't use a profile, removing it closes these gaps. After setup, **Config → Other profiles on this device** lists the profiles that exist and explains how to remove one in Android's Settings.
+
+> [!IMPORTANT]
+> Once Déchaîner is Device Owner, Android blocks **adding** managed or clone profiles. If a kept profile is removed or re-enrolled later, it can't be recreated until Device Owner is removed with the recovery code or forced removal.
+
+> [!NOTE]
+> With a kept profile, Android refuses the Device Owner API for forcing private DNS, because the profiles aren't *affiliated* with Déchaîner. Déchaîner then sets the same DNS settings directly. The result is the same device-wide DNS.
 
 ### Provisioning through Déchaîner
 1. In Déchaîner, open the **Config** tab.

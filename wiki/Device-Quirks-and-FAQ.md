@@ -29,10 +29,8 @@ Not immediately. If you lost your paper recovery code, use the **48-Hour Forced 
 
 ### 1. Samsung (One UI)
 
-- **Secure Folder & Work Profiles**:
-  - *Symptom*: Setup fails with *"Not allowed to set the device owner because there are already some accounts/users"*.
-  - *Cause*: Samsung Secure Folder creates an isolated, encrypted secondary profile (`User 150` on Knox). Android enterprise architecture prohibits third-party Device Owner apps from coexisting with Secure Folder.
-  - *Solution*: You must back up your Secure Folder files and deactivate Secure Folder before provisioning Déchaîner as Device Owner.
+- **Secure Folder & Dual Messenger**:
+  - These no longer block setup when Android reports them as a managed profile (`profile.MANAGED`) and an app-cloning profile (`profile.CLONE`); setup then asks you to keep them or remove them in Settings. If a version reports a different type, they still block. See [Installation & Setup](Installation-and-Setup#accounts-users-and-profiles) for what still reaches a kept profile.
 - **Samsung Smart Switch**:
   - *Symptom*: Smart Switch reports *"Security policy restricts use of Smart Switch"* when trying to restore backups (Issue [#10](https://github.com/warleysr/dechainer/issues/10)).
   - *Solution*: In Déchaîner, open the **Apps** tab, enable **Show system apps**, locate **Smart Switch**, tap **Managed configurations**, and toggle **"Allow SmartSwitch Run"**.

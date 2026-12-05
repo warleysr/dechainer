@@ -85,6 +85,9 @@ class DechainerApplication : Application() {
 
         // Keeps the persistent notification visible if Hide Apps has unhidden apps.
         HiddenAppsNotifier.sync(this)
+
+        // Puts back the private-DNS restriction if the process died during a direct private-DNS write.
+        DeviceOwnerRepository.restoreLiftedPrivateDnsRestriction()
     }
 
     // A killed process skips the service's onUnbind, leaving the modes applied.
