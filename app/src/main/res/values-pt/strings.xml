@@ -342,6 +342,7 @@
     <string name="forced_removal_finish_dialog_text">O período de 48h passou. Deseja remover todas as restrições agora?</string>
     <string name="time_hours">%1$dh</string>
     <string name="time_minutes">%1$dmin</string>
+    <string name="time_seconds">%1$ds</string>
     <string name="time_hours_minutes">%1$dh %2$dmin</string>
     <string name="explicit_content">Conteúdo explícito</string>
     <string name="suspended">Suspenso</string>
@@ -782,6 +783,28 @@
     <string name="do_text_reset_done">Restaurado para o padrão do sistema</string>
     <string name="do_text_reset_all_done">Todos os textos restaurados para o padrão</string>
     <string name="do_text_update_error">Não foi possível atualizar o texto</string>
+    <string name="trusted_apps">Apps confiáveis</string>
+    <string name="trusted_apps_desc">Abra apps que se recusam a funcionar com um serviço de acessibilidade ativo, como apps de banco, pagamento ou trabalho.</string>
+    <string name="trusted_apps_explanation">Alguns apps, como apps de banco, pagamento ou trabalho, se recusam a funcionar enquanto qualquer serviço de acessibilidade está ativo. Abra-os pelo ícone Apps confiáveis, que aparece quando você adiciona um app: o monitoramento da tela é pausado e volta quando você passa o tempo de retorno fora dos apps confiáveis (em outro app, inclusive um ao lado na tela dividida, ou com a tela bloqueada), quando suas saídas se esgotam ou quando a pausa máxima termina. Uma nova pausa só pode começar depois do intervalo. As restrições de Device Owner continuam ativas o tempo todo. Adicionar um app ou afrouxar qualquer um desses limites exige o código de recuperação.</string>
+    <string name="trusted_apps_empty">Nenhum app confiável adicionado.</string>
+    <string name="trusted_apps_no_usage_access">Falta o acesso ao uso, então não é possível detectar quando você sai de um app confiável, e as pausas são recusadas até ele ser concedido. Inicie o Shizuku e reabra esta tela para concedê-lo.</string>
+    <string name="trusted_apps_launcher_label">Apps confiáveis</string>
+    <string name="trusted_apps_launcher_hint">Escolha um app. O monitoramento da tela fica pausado enquanto ele estiver aberto.</string>
+    <string name="trusted_apps_failed">Não foi possível pausar o monitoramento da tela. Verifique se a configuração do Déchaîner está completa e se o acesso ao uso foi concedido.</string>
+    <string name="trusted_apps_cooldown_active">Os apps confiáveis ficam disponíveis de novo em %1$d s.</string>
+    <string name="trusted_apps_notification_title">Monitoramento da tela pausado</string>
+    <string name="trusted_apps_notification_text">Usando %1$s. Saídas restantes: %2$d.</string>
+    <string name="trusted_apps_resume_now">Retomar agora</string>
+    <string name="trusted_apps_max_pause">Pausa máxima</string>
+    <string name="trusted_apps_max_pause_desc">O monitoramento da tela sempre volta depois desse tempo.</string>
+    <string name="trusted_apps_return_window">Tempo de retorno</string>
+    <string name="trusted_apps_return_window_desc">Por quanto tempo você pode ir para outro app (por exemplo, para copiar um código) ou bloquear a tela antes de a proteção voltar.</string>
+    <string name="trusted_apps_trips">Saídas por pausa</string>
+    <string name="trusted_apps_trips_desc">Quantas vezes você pode sair dos apps confiáveis (para outro app ou com a tela bloqueada) durante uma pausa. A próxima saída encerra a pausa.</string>
+    <string name="trusted_apps_cooldown">Intervalo entre pausas</string>
+    <string name="trusted_apps_cooldown_desc">Quanto tempo esperar depois do fim de uma pausa para que outra possa começar.</string>
+    <string name="trusted_apps_permanent">Lista e limites dos apps confiáveis</string>
+    <string name="trusted_apps_permanent_desc">Impede adicionar apps confiáveis ou afrouxar os limites das pausas.</string>
 </resources>
 
 

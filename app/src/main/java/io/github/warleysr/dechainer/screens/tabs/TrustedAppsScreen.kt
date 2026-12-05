@@ -1,0 +1,266 @@
+package io.github.warleysr.dechainer.screens.tabs
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.data.TrustedApps
+import io.github.warleysr.dechainer.data.TrustedApps.Limit
+import io.github.warleysr.dechainer.screens.common.AppPickerDialog
+import io.github.warleysr.dechainer.screens.common.NoDeviceOwnerPrivileges
+import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
+import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
+import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
+import io.github.warleysr.dechainer.utils.UsageAccess
+import io.github.warleysr.dechainer.viewmodels.AppsViewModel
+import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
+import io.github.warleysr.dechainer.viewmodels.NavigationViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private const val DISABLED_ALPHA = 0.38f
+
+/** How a [Limit] is shown: title, description and value label. */
+private class LimitText(@StringRes val titleRes: Int, @StringRes val descRes: Int, val label: @Composable (Int) -> String)
+
+private val LIMIT_TEXT = mapOf(
+    Limit.MAX_PAUSE_MINUTES to LimitText(R.string.trusted_apps_max_pause, R.string.trusted_apps_max_pause_desc) {
+        stringResource(R.string.time_minutes, it)
+    },
+    Limit.RETURN_WINDOW_SECONDS to LimitText(R.string.trusted_apps_return_window, R.string.trusted_apps_return_window_desc) {
+        if (it == 0) stringResource(R.string.none) else stringResource(R.string.time_seconds, it)
+    },
+    Limit.TRIPS_PER_PAUSE to LimitText(R.string.trusted_apps_trips, R.string.trusted_apps_trips_desc) { it.toString() },
+    Limit.COOLDOWN_MINUTES to LimitText(R.string.trusted_apps_cooldown, R.string.trusted_apps_cooldown_desc) {
+        if (it == 0) stringResource(R.string.none) else stringResource(R.string.time_minutes, it)
+    }
+)
+
+/** Trusted apps settings: which apps open with the Accessibility Service paused, and the limits on a pause. */
+@Composable
+fun TrustedAppsScreen(
+    deviceOwnerViewModel: DeviceOwnerViewModel = viewModel(),
+    appsViewModel: AppsViewModel = viewModel(),
+    navViewModel: NavigationViewModel = viewModel()
+) {
+    if (!deviceOwnerViewModel.isDeviceOwner()) {
+        NoDeviceOwnerPrivileges(navViewModel)
+        return
+    }
+
+    val context = LocalContext.current
+    val isPermanent = remember {
+        PermanentRestrictionsManager.isPermanent(context, PermanentRestrictionsManager.KEY_TRUSTED_APPS)
+    }
+    val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_TRUSTED_APPS)
+    var packages by remember { mutableStateOf(TrustedApps.getPackages(context)) }
+    var hasUsageAccess by remember { mutableStateOf(UsageAccess.isGranted(context)) }
+    var limitValues by remember { mutableStateOf(Limit.entries.associateWith { TrustedApps.get(context, it) }) }
+    var editingLimit by remember { mutableStateOf<Limit?>(null) }
+    var showAppPicker by remember { mutableStateOf(false) }
+
+    LifecycleResumeEffect(Unit) {
+        packages = TrustedApps.getPackages(context)
+        if (appsViewModel.apps.isEmpty()) appsViewModel.loadApps()
+        onPauseOrDispose { }
+    }
+    // Usage access lets a pause notice the user leaving; pausing is refused without it.
+    LaunchedEffect(Unit) {
+        hasUsageAccess = withContext(Dispatchers.IO) { UsageAccess.grantViaShizuku(context) }
+    }
+
+    val appByPackage = remember(appsViewModel.apps) { appsViewModel.apps.associateBy { it.packageName } }
+    val sorted = remember(packages, appByPackage) {
+        packages.sortedBy { appByPackage[it]?.name?.lowercase() ?: it.lowercase() }
+    }
+
+    // Adding loosens protection (the app runs unwatched), so it needs the recovery code; removing doesn't.
+    fun toggle(pkg: String) {
+        val adding = pkg !in packages
+        recoveryGate.change(loosening = adding) {
+            if (adding) TrustedApps.addPackage(context, pkg) else TrustedApps.removePackage(context, pkg)
+            packages = TrustedApps.getPackages(context)
+        }
+    }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (isPermanent) item { PermanentRestrictionBanner() }
+
+        item {
+            Text(
+                text = stringResource(R.string.trusted_apps_explanation),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+        }
+
+        item {
+            Limit.entries.forEach { limit ->
+                val text = LIMIT_TEXT.getValue(limit)
+                // Without a return window every trip ends the pause, so the trip limit has nothing to limit.
+                val enabled = limit != Limit.TRIPS_PER_PAUSE || limitValues.getValue(Limit.RETURN_WINDOW_SECONDS) > 0
+                ListItem(
+                    headlineContent = { Text(stringResource(text.titleRes)) },
+                    supportingContent = { Text(stringResource(text.descRes)) },
+                    trailingContent = { Text(text.label(limitValues.getValue(limit))) },
+                    modifier = Modifier
+                        .clickable(enabled = enabled) { editingLimit = limit }
+                        .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                )
+            }
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        }
+
+        if (!hasUsageAccess) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.trusted_apps_no_usage_access),
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.trusted_apps),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { showAppPicker = true }) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.select_apps))
+                }
+            }
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        }
+
+        if (sorted.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.trusted_apps_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        } else {
+            items(sorted, key = { it }) { pkg ->
+                val app = appByPackage[pkg]
+                ListItem(
+                    headlineContent = { Text(app?.name ?: pkg, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = {
+                        Text(pkg, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    leadingContent = app?.let { item ->
+                        {
+                            val bitmap = remember(item.packageName) { item.icon.toBitmap().asImageBitmap() }
+                            Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(40.dp))
+                        }
+                    },
+                    trailingContent = {
+                        IconButton(onClick = { toggle(pkg) }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.remove))
+                        }
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+        }
+    }
+
+    if (showAppPicker) {
+        AppPickerDialog(
+            apps = appsViewModel.apps,
+            isLoading = appsViewModel.isLoading,
+            isSelected = { it in packages },
+            onToggle = { toggle(it) },
+            onDismiss = { showAppPicker = false }
+        )
+    }
+
+    editingLimit?.let { limit ->
+        val text = LIMIT_TEXT.getValue(limit)
+        val current = limitValues.getValue(limit)
+        OptionDialog(
+            title = stringResource(text.titleRes),
+            options = limit.options,
+            selected = current,
+            label = text.label,
+            onDismiss = { editingLimit = null },
+            onSelect = { value ->
+                editingLimit = null
+                if (value != current) {
+                    recoveryGate.change(loosening = limit.isLoosening(value, current)) {
+                        TrustedApps.set(context, limit, value)
+                        limitValues = Limit.entries.associateWith { TrustedApps.get(context, it) }
+                    }
+                }
+            }
+        )
+    }
+
+    RecoveryGateDialog(recoveryGate)
+}
+
+@Composable
+private fun OptionDialog(
+    title: String,
+    options: List<Int>,
+    selected: Int,
+    label: @Composable (Int) -> String,
+    onDismiss: () -> Unit,
+    onSelect: (Int) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                options.forEach { option ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { onSelect(option) }
+                    ) {
+                        RadioButton(selected = option == selected, onClick = { onSelect(option) })
+                        Text(label(option))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}

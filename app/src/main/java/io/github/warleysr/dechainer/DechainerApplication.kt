@@ -12,6 +12,8 @@ import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
+import io.github.warleysr.dechainer.data.TrustedApps
+import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +87,10 @@ class DechainerApplication : Application() {
 
         // Keeps the persistent notification visible if Hide Apps has unhidden apps.
         HiddenAppsNotifier.sync(this)
+
+        // Ends a trusted-apps pause that expired or outlived a reboot, otherwise resumes watching it.
+        TrustedAppsPause.sync(this)
+        TrustedApps.syncLauncherEntry(this)
     }
 
     // A killed process skips the service's onUnbind, leaving the modes applied.

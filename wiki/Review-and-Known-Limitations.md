@@ -51,6 +51,10 @@ Contributors and developers should use this document as a backlog of areas requi
 - **Constraint**: The Chromium team only implements the `AllowDeletingBrowserHistory` enterprise policy on ChromeOS and Desktop Chrome. It is not currently parsed by Chrome on Android.
 - **Mitigation**: Users who need history retention must rely on browser time limits, strict DNS logging (e.g. NextDNS query logs), or enterprise browsers like Samsung Internet.
 
-### 3.3 Hardware & OEM Blocks (`onCommand block shell` on Vivo / OriginOS)
+### 3.3 Apps That Reject Accessibility Services
+- **Constraint**: Some apps (banking, payment, work) crash on launch while any third-party accessibility service is enabled, regardless of what the service declares (`isAccessibilityTool` makes no difference).
+- **Mitigation**: [Trusted Apps](Trusted-Apps) pauses the Accessibility Service while such an app is open, bounded by a return window, a trip limit, a maximum pause and a cooldown, and lockable as a permanent restriction. Remaining gaps: opening the app from its own icon still crashes it, and browser-based 3-D Secure pages count as leaving the app.
+
+### 3.4 Hardware & OEM Blocks (`onCommand block shell` on Vivo / OriginOS)
 - **Constraint**: Devices running recent Vivo/OriginOS/Funtouch firmware intercept the `dpm set-device-owner` command at the proprietary framework level.
 - **Mitigation**: Documented clearly in the Installation Guide so users understand this is an OEM firmware barrier, not a Déchaîner software defect.
