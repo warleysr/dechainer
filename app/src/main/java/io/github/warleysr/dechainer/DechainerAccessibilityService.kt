@@ -17,6 +17,7 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.UserManager
 import android.provider.Settings
@@ -74,6 +75,7 @@ import io.github.warleysr.dechainer.utils.ActiveWordBlockTracker
 import io.github.warleysr.dechainer.utils.BlockedWordMatcher
 import io.github.warleysr.dechainer.utils.EmbeddedBrowserDetector
 import io.github.warleysr.dechainer.utils.NsfwContentDetector
+import io.github.warleysr.dechainer.utils.NsfwScanWindows
 import io.github.warleysr.dechainer.utils.ScreenRuleMatcher
 import io.github.warleysr.dechainer.utils.WindowHierarchyTracker
 import org.jsoup.HttpStatusException
@@ -150,6 +152,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var nsfwTargetPackages: Set<String> = VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
     private var nsfwCategories: Set<String> = VisualBlockingSettings.DEFAULT_CATEGORIES
     private var nsfwThreshold: Float = VisualBlockingSettings.DEFAULT_THRESHOLD
+    private var nsfwRescanSeconds: Int = VisualBlockingSettings.DEFAULT_RESCAN_SECONDS
     private var nsfwCategoryThresholds: Map<String, Float> = emptyMap()
     private var nsfwSuspendEnabled: Boolean = false
     private var nsfwSuspendBlockCount: Int = VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT
@@ -271,6 +274,7 @@ class DechainerAccessibilityService : AccessibilityService() {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     handler.removeCallbacks(unlockRetryRunnable)
+                    stopNsfwRescan()
                     lastForegroundPackage = currentPackage
                     stopTrackingAndSave(screenOff = true)
                     currentPackage = null
@@ -294,11 +298,18 @@ class DechainerAccessibilityService : AccessibilityService() {
                 }
 
                 // A service that connected under the lock screen found no app to track; try again now.
-                Intent.ACTION_USER_PRESENT -> if (currentPackage == null) {
-                    handler.removeCallbacks(unlockRetryRunnable)
-                    trackAppAlreadyInFront()
-                    // The app's window may not be listed until the lock screen has gone: try once more.
-                    handler.postDelayed(unlockRetryRunnable, UNLOCK_RETRY_MS)
+                Intent.ACTION_USER_PRESENT -> {
+                    if (currentPackage == null) {
+                        handler.removeCallbacks(unlockRetryRunnable)
+                        trackAppAlreadyInFront()
+                        // The app's window may not be listed until the lock screen has gone: try once more.
+                        handler.postDelayed(unlockRetryRunnable, UNLOCK_RETRY_MS)
+                    }
+                    // A video already playing sends no events, so scan without waiting for one.
+                    handler.postDelayed(nsfwUnlockScanRunnable, NSFW_UNLOCK_SCAN_DELAY_MS)
+                    // Again, in case the window list was still catching up; the gap must exceed
+                    // NSFW_SCAN_INTERVAL_MS.
+                    handler.postDelayed(nsfwUnlockScanRunnable, NSFW_UNLOCK_SCAN_RETRY_MS)
                 }
 
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> syncColorFilters()
@@ -379,6 +390,10 @@ class DechainerAccessibilityService : AccessibilityService() {
                 VisualBlockingSettings.KEY_CATEGORIES, VisualBlockingSettings.DEFAULT_CATEGORIES
             )
         )
+        nsfwRescanSeconds = visualBlockingPrefs.getInt(
+            VisualBlockingSettings.KEY_RESCAN_SECONDS, VisualBlockingSettings.DEFAULT_RESCAN_SECONDS
+        )
+        if (!nsfwEnabled || nsfwRescanSeconds == 0) stopNsfwRescan()
         nsfwThreshold = visualBlockingPrefs.getFloat(
             VisualBlockingSettings.KEY_THRESHOLD, VisualBlockingSettings.DEFAULT_THRESHOLD
         )
@@ -460,6 +475,14 @@ class DechainerAccessibilityService : AccessibilityService() {
     companion object {
         private const val NSFW_SCAN_INTERVAL_MS = 2000L
 
+        private const val NSFW_CONFIRM_WINDOW_MS = 4000L
+        private const val NSFW_CONFIRM_RESCAN_DELAY_MS = 500L
+        private const val NSFW_PENDING_RESET_MS = 2000L
+
+        // The lock screen takes a moment to go away after unlock; until then the app's window isn't listed.
+        private const val NSFW_UNLOCK_SCAN_DELAY_MS = 1000L
+        private const val NSFW_UNLOCK_SCAN_RETRY_MS = 3500L
+
         private const val USAGE_WARNING_TICK_INTERVAL_MS = 2000L
 
         // --- Generic, app-agnostic media-detection signals, tried in this order for every app ---
@@ -471,6 +494,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         private val NSFW_MEDIA_CLASS_KEYWORDS = listOf(
             "Image", "Photo", "Video", "Media", "Player", "Gif", "TextureView", "SurfaceView", "WebView"
         )
+
+        // Media classes that usually play video: a region of one keeps the periodic rescan going.
+        private val NSFW_VIDEO_CLASS_KEYWORDS = listOf("Video", "Player", "SurfaceView", "TextureView")
 
         // 2) Shared PT/EN vocabulary for the media-type label apps set for screen readers — the
         // same list is checked against both fields, just with different strictness: contentDescription
@@ -605,6 +631,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         isRunning = true
+        bound = true
         disablingService = false
         CrashLogRepository.recordServiceEvent(applicationContext, "onServiceConnected")
 
@@ -695,7 +722,10 @@ class DechainerAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         registerReceiver(screenReceiver, screenFilter)
-        handler.post { trackAppAlreadyInFront() }
+        handler.post {
+            trackAppAlreadyInFront()
+            if (nsfwEnabled) maybeScanForNsfwContent()
+        }
 
         if (BuildConfig.DEBUG) {
             val filter = IntentFilter("io.github.warleysr.dechainer.DEBUG_INSTALL")
@@ -742,6 +772,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         contentResolver.unregisterContentObserver(inputMethodObserver)
         handler.removeCallbacks(colorFilterSyncRunnable)
         handler.removeCallbacks(unlockRetryRunnable)
+        bound = false
+        stopNsfwRescan()
         // Must run after unregistering the observer, or restoring would re-enforce the modes.
         ColorFilterController.release(applicationContext)
         nightLightOverlay.hide()
@@ -791,6 +823,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {
         CrashLogRepository.recordServiceEvent(applicationContext, "onInterrupt")
+        stopNsfwRescan()
         handler.removeCallbacks(blockRunnable)
         handler.removeCallbacks(windowEndRunnable)
         handler.removeCallbacks(warnTickRunnable)
@@ -812,6 +845,16 @@ class DechainerAccessibilityService : AccessibilityService() {
                 }
             }
             return
+        }
+
+        // Visual blocking covers every window of a target app (split screen, picture-in-picture,
+        // floating players), not only the app in front, so the event's own package counts too.
+        if (nsfwEnabled &&
+            (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
+                event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) &&
+            (event.packageName?.toString() in nsfwTargetPackages || currentPackage in nsfwTargetPackages)
+        ) {
+            maybeScanForNsfwContent()
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
@@ -876,10 +919,6 @@ class DechainerAccessibilityService : AccessibilityService() {
         // Passive blocking: when a forbidden word appears in a targeted window/hierarchy
         else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             val pkg = currentPackage ?: return
-
-            if (nsfwEnabled && pkg in nsfwTargetPackages) {
-                maybeScanForNsfwContent(pkg)
-            }
 
             checkEmbeddedBrowser(pkg)
 
@@ -1203,27 +1242,27 @@ class DechainerAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Classifies the media currently on screen with [NsfwContentDetector], throttled to at
-     * most once every [NSFW_SCAN_INTERVAL_MS] and never overlapping a scan already in progress
-     * — Reddit fires content-changed events continuously while scrolling, so without this the
-     * screen would be captured and run through the model far more often than needed. A
-     * screenshot is only taken when [findNsfwMediaRegions] finds at least one candidate region,
-     * since most content-changed events (text, votes, comments) have nothing to classify.
+     * Classifies the media of target apps currently on screen with [NsfwContentDetector], throttled to
+     * at most once every [NSFW_SCAN_INTERVAL_MS] and never overlapping a scan already in progress, since
+     * feeds fire content-changed events continuously while scrolling. [planNsfwScan] decides what to
+     * crop; one screenshot is taken only when there's at least one region.
+     *
+     * While a floating window or a video-like region of a target app is visible, the scan repeats every
+     * [nsfwRescanSeconds] (if on), since videos change without accessibility events.
      */
-    private fun maybeScanForNsfwContent(pkg: String) {
+    private fun maybeScanForNsfwContent() {
         if (nsfwScanInFlight) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastNsfwScanElapsedMs < NSFW_SCAN_INTERVAL_MS) return
         lastNsfwScanElapsedMs = now
         nsfwScanInFlight = true
 
-        // The tree walk below makes many cross-process AccessibilityNodeInfo calls, which is
-        // too slow to do synchronously on the main thread (was dropping frames) — so the whole
-        // scan, from tree walk to screenshot request, is kicked off from a background thread.
+        // The tree walks make many cross-process AccessibilityNodeInfo calls, too slow for the main
+        // thread, so the whole scan runs in the background.
         serviceScope.launch {
-            val mediaRegions = findNsfwMediaRegions()
-            if (mediaRegions.isEmpty()) {
-                nsfwScanInFlight = false
+            val plan = planNsfwScan()
+            if (plan.crops.isEmpty()) {
+                finishNsfwScan(plan.rescan)
                 return@launch
             }
 
@@ -1231,109 +1270,188 @@ class DechainerAccessibilityService : AccessibilityService() {
                 override fun onSuccess(result: ScreenshotResult) {
                     val hardwareBitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
                     result.hardwareBuffer.close()
-
                     if (hardwareBitmap == null) {
                         Timber.w("NSFW scan: failed to wrap screenshot hardware buffer")
-                        nsfwScanInFlight = false
+                        finishNsfwScan(plan.rescan)
                         return
                     }
-
                     serviceScope.launch(nsfwDispatcher) {
                         try {
-                            val softwareBitmap = hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false)
-                            hardwareBitmap.recycle()
-
-                            val detector = nsfwDetector
-                                ?: NsfwContentDetector(applicationContext).also { nsfwDetector = it }
-
-                            var hit: Pair<String, Float>? = null
-                            for (region in mediaRegions) {
-                                val crop = cropToBitmap(softwareBitmap, region) ?: continue
-
-                                val startMs = SystemClock.elapsedRealtime()
-                                val scores = detector.predict(crop)
-                                val elapsedMs = SystemClock.elapsedRealtime() - startMs
-                                crop.recycle()
-
-                                val categories = nsfwCategories
-                                val global = nsfwThreshold
-                                val overrides = nsfwCategoryThresholds
-                                val scoreByCategory = NsfwContentDetector.LABELS.zip(scores.toList()).toMap()
-                                if (BuildConfig.DEBUG) {
-                                    val scoresText = scoreByCategory.entries
-                                        .joinToString { (label, score) -> "$label=${"%.3f".format(score)}" }
-                                    val selectedText = categories.joinToString { category ->
-                                        val limit = VisualBlockingSettings.effectiveThreshold(category, global, overrides)
-                                        "$category ${"%.3f".format(scoreByCategory[category] ?: 0f)}/${"%.2f".format(limit)}"
-                                    }
-                                    Timber.d(
-                                        "NSFW scan region=$region (${elapsedMs}ms): $scoresText, " +
-                                            "selected(score/threshold): $selectedText"
-                                    )
-                                }
-
-                                hit = VisualBlockingSettings.highestOverThreshold(scoreByCategory, categories, global, overrides)
-                                if (hit != null) break
-                            }
-                            softwareBitmap.recycle()
-
-                            val violation = hit
-                            if (violation != null) {
-                                val hitText = "${violation.first}=${"%.3f".format(violation.second)}"
-                                val nowMs = SystemClock.elapsedRealtime()
-                                val isConfirmed = (pendingNsfwViolationPkg == pkg) && (nowMs - pendingNsfwViolationTimestamp <= 4000L)
-
-                                if (isConfirmed) {
-                                    pendingNsfwViolationPkg = null
-                                    pendingNsfwViolationTimestamp = 0L
-                                    Timber.d("NSFW scan: confirmed violation on $pkg ($hitText), blocking")
-                                    withContext(Dispatchers.Main) {
-                                        if (currentPackage in nsfwTargetPackages) {
-                                            executeNsfwBlocking(pkg)
-                                        }
-                                    }
-                                } else {
-                                    pendingNsfwViolationPkg = pkg
-                                    pendingNsfwViolationTimestamp = nowMs
-                                    Timber.d("NSFW scan: suspected violation on $pkg ($hitText), awaiting frame confirmation")
-                                    serviceScope.launch {
-                                        kotlinx.coroutines.delay(500L)
-                                        lastNsfwScanElapsedMs = 0L
-                                        withContext(Dispatchers.Main) {
-                                            if (currentPackage == pkg) {
-                                                maybeScanForNsfwContent(pkg)
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                val nowMs = SystemClock.elapsedRealtime()
-                                if (nowMs - pendingNsfwViolationTimestamp > 2000L) {
-                                    pendingNsfwViolationPkg = null
-                                }
-                            }
+                            classifyAndAct(hardwareBitmap, plan.crops)
                         } catch (e: Exception) {
                             Timber.e(e, "NSFW scan failed")
                         } finally {
-                            nsfwScanInFlight = false
+                            finishNsfwScan(plan.rescan)
                         }
                     }
                 }
 
                 override fun onFailure(errorCode: Int) {
                     Timber.w("NSFW scan: takeScreenshot failed, errorCode=$errorCode")
-                    nsfwScanInFlight = false
+                    finishNsfwScan(plan.rescan)
                 }
             })
         }
     }
 
+    /** Classifies [regions] of one screenshot and acts on the first hit. Runs on [nsfwDispatcher]. */
+    private suspend fun classifyAndAct(hardwareBitmap: Bitmap, regions: List<NsfwScanWindows.Crop>) {
+        val bitmap = hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false)
+        hardwareBitmap.recycle()
+        val hit = try {
+            firstHit(bitmap, regions)
+        } finally {
+            bitmap.recycle()
+        }
+        val nowMs = SystemClock.elapsedRealtime()
+        if (hit != null) {
+            onNsfwHit(hit.first, hit.second, nowMs)
+        } else if (nowMs - pendingNsfwViolationTimestamp > NSFW_PENDING_RESET_MS) {
+            pendingNsfwViolationPkg = null
+        }
+    }
+
+    /** The first region where a selected category is over its threshold: its package and `category=score`. */
+    private fun firstHit(bitmap: Bitmap, regions: List<NsfwScanWindows.Crop>): Pair<String, String>? {
+        val detector = nsfwDetector ?: NsfwContentDetector(applicationContext).also { nsfwDetector = it }
+        for (region in regions) {
+            val crop = cropToBitmap(bitmap, region.rect) ?: continue
+            val startMs = SystemClock.elapsedRealtime()
+            val scores = detector.predict(crop)
+            val elapsedMs = SystemClock.elapsedRealtime() - startMs
+            // A region covering the whole screenshot comes back as the screenshot itself; keep it for the rest.
+            if (crop !== bitmap) crop.recycle()
+
+            val categories = nsfwCategories
+            val global = nsfwThreshold
+            val overrides = nsfwCategoryThresholds
+            val scoreByCategory = NsfwContentDetector.LABELS.zip(scores.toList()).toMap()
+            if (BuildConfig.DEBUG) {
+                val scoresText = scoreByCategory.entries
+                    .joinToString { (label, score) -> "$label=${"%.3f".format(score)}" }
+                val selectedText = categories.joinToString { category ->
+                    val limit = VisualBlockingSettings.effectiveThreshold(category, global, overrides)
+                    "$category ${"%.3f".format(scoreByCategory[category] ?: 0f)}/${"%.2f".format(limit)}"
+                }
+                Timber.d(
+                    "NSFW scan ${region.pkg} region=${region.rect} (${elapsedMs}ms): $scoresText, " +
+                        "selected(score/threshold): $selectedText"
+                )
+            }
+            val hit = VisualBlockingSettings.highestOverThreshold(scoreByCategory, categories, global, overrides)
+            if (hit != null) return region.pkg to "${hit.first}=${"%.3f".format(hit.second)}"
+        }
+        return null
+    }
+
+    /** A first hit on [pkg] waits for a second within [NSFW_CONFIRM_WINDOW_MS]; a second one blocks. */
+    private suspend fun onNsfwHit(pkg: String, hitText: String, nowMs: Long) {
+        val confirmed = NsfwScanWindows.isConfirmed(
+            pendingNsfwViolationPkg, pendingNsfwViolationTimestamp, pkg, nowMs, NSFW_CONFIRM_WINDOW_MS
+        )
+        if (confirmed) {
+            pendingNsfwViolationPkg = null
+            pendingNsfwViolationTimestamp = 0L
+            Timber.d("NSFW scan: confirmed violation on $pkg ($hitText), blocking")
+            // The hit app may have closed since the screenshot.
+            val stillShown = hasVisibleWindow(pkg)
+            withContext(Dispatchers.Main) {
+                if (pkg in nsfwTargetPackages && stillShown) executeNsfwBlocking(pkg)
+            }
+        } else {
+            pendingNsfwViolationPkg = pkg
+            pendingNsfwViolationTimestamp = nowMs
+            Timber.d("NSFW scan: suspected violation on $pkg ($hitText), awaiting frame confirmation")
+            serviceScope.launch {
+                kotlinx.coroutines.delay(NSFW_CONFIRM_RESCAN_DELAY_MS)
+                if (!hasVisibleWindow(pkg)) return@launch
+                lastNsfwScanElapsedMs = 0L
+                withContext(Dispatchers.Main) { maybeScanForNsfwContent() }
+            }
+        }
+    }
+
+    private val nsfwRescanRunnable = Runnable { maybeScanForNsfwContent() }
+
+    // Whether this instance is still bound. Per instance, unlike the companion's isRunning, which a newer
+    // instance also sets.
+    @Volatile
+    private var bound = false
+
+    private val nsfwUnlockScanRunnable = Runnable { if (nsfwEnabled) maybeScanForNsfwContent() }
+
+    /** Ends a scan and, if [rescan] and the setting is on, schedules the next one. */
+    private fun finishNsfwScan(rescan: Boolean) {
+        nsfwScanInFlight = false
+        handler.post {
+            handler.removeCallbacks(nsfwRescanRunnable)
+            // A scan that finishes after this instance unbound mustn't schedule another.
+            if (rescan && bound && nsfwEnabled && nsfwRescanSeconds > 0 &&
+                getSystemService(PowerManager::class.java)?.isInteractive == true
+            ) {
+                handler.postDelayed(nsfwRescanRunnable, nsfwRescanSeconds * 1000L)
+            }
+        }
+    }
+
+    private fun stopNsfwRescan() {
+        handler.removeCallbacks(nsfwRescanRunnable)
+        handler.removeCallbacks(nsfwUnlockScanRunnable)
+    }
+
     /**
-     * Walks the current window's accessibility tree looking for views that are likely
+     * Plain copies of the windows on the default display, each with the window it came from; null if they
+     * can't be read. Reading a window's package is one binder call: call off the main thread.
+     */
+    private fun snapshotWindows(): List<Pair<NsfwScanWindows.ScanWindow, AccessibilityWindowInfo>>? = runCatching {
+        windows.map { window ->
+            val root = window.root
+            val pkg = root?.packageName?.toString()
+            root?.recycle()
+            val bounds = Rect().also { window.getBoundsInScreen(it) }
+            NsfwScanWindows.ScanWindow(
+                window.id, window.type, pkg, bounds, window.layer, window.isInPictureInPictureMode, window.isFocused
+            ) to window
+        }
+    }.getOrNull()
+
+    /** Whether [pkg] still has a window on screen. Fails closed: true if the windows can't be read. */
+    private fun hasVisibleWindow(pkg: String): Boolean =
+        snapshotWindows()?.any { it.first.pkg == pkg } ?: true
+
+    /** What to classify now: see [NsfwScanWindows.plan]. */
+    private fun planNsfwScan(): NsfwScanWindows.Plan {
+        val snapshot = snapshotWindows().orEmpty()
+        val minSidePx = (NSFW_MIN_MEDIA_SIZE_DP * resources.displayMetrics.density).toInt()
+        val targets = NsfwScanWindows.select(
+            snapshot.map { it.first }, nsfwTargetPackages, packageName, enabledInputMethodPackages(), minSidePx
+        )
+        val inFront = currentPackage?.takeIf { it in nsfwTargetPackages }
+        return NsfwScanWindows.plan(
+            targets = targets,
+            front = NsfwScanWindows.front(targets, inFront),
+            regionsOf = { window ->
+                snapshot.firstOrNull { it.first.id == window.id }?.second
+                    ?.let { runCatching { it.root }.getOrNull() }
+                    ?.let(::findNsfwMediaRegions)
+            },
+            fallbackPkg = inFront,
+            fallback = {
+                rootInActiveWindow?.takeIf { it.packageName?.toString() == inFront }?.let(::findNsfwMediaRegions)
+            }
+        )
+    }
+
+    /**
+     * Walks a window's accessibility tree ([root]) looking for views that are likely
      * rendering an image/gif/video, so the classifier only ever looks at the actual media
      * instead of the whole screen — the model expects its subject to fill the frame, and a
      * full-screen screenshot dilutes it with surrounding UI (text, buttons, other posts) once
-     * downscaled to the model's 224x224 input.
+     * downscaled to the model's 320×320 input.
+     *
+     * [NsfwScanWindows.Regions.videoLike] is true when a region's class names a video player
+     * ([NSFW_VIDEO_CLASS_KEYWORDS]) or a region covers a large part of the window
+     * ([NsfwScanWindows.isLargeRegion]), since many apps draw video in views with generic names.
      *
      * Tries the same signals for every app, roughly from most to least specific: class name
      * ([NSFW_MEDIA_CLASS_KEYWORDS]), accessibility text/description vocabulary ([NSFW_MEDIA_KEYWORDS]),
@@ -1345,8 +1463,7 @@ class DechainerAccessibilityService : AccessibilityService() {
      *
      * Small nodes (avatars, vote icons) are filtered out via [NSFW_MIN_MEDIA_SIZE_DP].
      */
-    private fun findNsfwMediaRegions(): List<Rect> {
-        val root = rootInActiveWindow ?: return emptyList()
+    private fun findNsfwMediaRegions(root: AccessibilityNodeInfo): NsfwScanWindows.Regions {
         val minSizePx = (NSFW_MIN_MEDIA_SIZE_DP * resources.displayMetrics.density).toInt()
         val diagMinSizePx = (NSFW_DIAG_MIN_SIZE_DP * resources.displayMetrics.density).toInt()
         val regions = mutableListOf<Rect>()
@@ -1354,6 +1471,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         // Debug-only breadcrumb: every sufficiently large node, matched or not, so the
         // heuristics above can be tuned against what the target app actually exposes.
         val diagnostics = mutableListOf<String>()
+        var videoLike = false
 
         fun traverse(node: AccessibilityNodeInfo?) {
             node ?: return
@@ -1375,6 +1493,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
             if (!hasLongText && (matchesClass || matchesDescription || matchesText) && bigEnough && regions.none { it == rect }) {
                 regions.add(rect)
+                if (NSFW_VIDEO_CLASS_KEYWORDS.any { className.contains(it, ignoreCase = true) }) videoLike = true
             } else if (node.childCount == 0 && description.isEmpty() && text.isEmpty() && bigEnough) {
                 val aspect = rect.width().toFloat() / rect.height().toFloat()
                 if (aspect in NSFW_FALLBACK_MIN_ASPECT..NSFW_FALLBACK_MAX_ASPECT && fallbackCandidates.none { it == rect }) {
@@ -1390,6 +1509,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
             for (i in 0 until node.childCount) traverse(node.getChild(i))
         }
+        val windowBounds = Rect().also { root.getBoundsInScreen(it) }
         traverse(root)
         root.recycle()
 
@@ -1412,7 +1532,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         } else {
             Timber.d("NSFW scan: found ${regions.size} candidate region(s): $regions")
         }
-        return regions
+        if (regions.any { NsfwScanWindows.isLargeRegion(it, windowBounds) }) videoLike = true
+        return NsfwScanWindows.Regions(regions, videoLike)
     }
 
     private fun cropToBitmap(source: Bitmap, rect: Rect): Bitmap? {

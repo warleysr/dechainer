@@ -49,6 +49,11 @@ class VisualBlockingViewModel : ViewModel() {
     )
         private set
 
+    var rescanSeconds by mutableIntStateOf(
+        prefs.getInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, VisualBlockingSettings.DEFAULT_RESCAN_SECONDS)
+    )
+        private set
+
     var suspendEnabled by mutableStateOf(
         prefs.getBoolean(VisualBlockingSettings.KEY_SUSPEND_ENABLED, false)
     )
@@ -128,6 +133,11 @@ class VisualBlockingViewModel : ViewModel() {
                 VisualBlockingSettings.encodeCategoryThresholds(categoryThresholds)
             )
         }
+    }
+
+    fun updateRescanSeconds(value: Int) {
+        rescanSeconds = value
+        prefs.edit { putInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, value) }
     }
 
     fun updateSuspendEnabled(value: Boolean) {

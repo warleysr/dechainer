@@ -342,6 +342,7 @@
     <string name="forced_removal_finish_dialog_text">The 48-hour period has passed. Do you want to remove all restrictions now?</string>
     <string name="time_hours">%1$dh</string>
     <string name="time_minutes">%1$dmin</string>
+    <string name="time_seconds">%1$ds</string>
     <string name="time_hours_minutes">%1$dh %2$dmin</string>
     <string name="explicit_content">Explicit content</string>
     <string name="suspended">Suspended</string>
@@ -446,6 +447,9 @@
     <string name="visual_blocking_categories_desc">Select which body parts detected by the model trigger blocking. Tap the tune icon next to an enabled category to give it its own threshold.</string>
     <string name="visual_blocking_threshold_section">Global threshold</string>
     <string name="visual_blocking_threshold_desc">Blocks when an enabled category scores above its threshold. Categories without their own threshold use this one. Lower values block more.</string>
+    <string name="visual_blocking_rescan">Rescan videos and floating players</string>
+    <string name="visual_blocking_rescan_desc">Videos and floating players often change without anything else on screen changing, so they\'d only be checked when you touch the screen. While one from a monitored app is visible, this scans it again every few seconds, which uses more battery. Off checks only when the screen content changes.</string>
+    <string name="visual_blocking_rescan_off">Off</string>
     <string name="visual_blocking_locked">Unlock to edit</string>
     <string name="visual_blocking_suspend">Suspend app</string>
     <string name="visual_blocking_suspend_desc">Instead of only closing the app on every detection, suspend it for a while once it is blocked repeatedly</string>
