@@ -67,3 +67,7 @@ NudeNet v3.4 also publishes a **`640m`** model (YOLOv8m, trained at 640). Altern
 - **Effect**: best accuracy on small details, and on detection in general for `640m`.
 - **Cost**: roughly 4× the pixels, and for `640m` a much larger network. Expect around 1–2 s per crop on 2 CPU threads and a ~100 MB larger APK (estimates, not measured). With scans every 2 s that approaches continuous inference, so battery and heat need checking.
 - **Change**: convert `640m.onnx` with `onnx2tf` and replace the asset. The output becomes `[1, 22, 8400]` (80² + 40² + 20²). `NsfwContentDetector` hardcodes `INPUT_SIZE = 320` and `NUM_ANCHORS = 2100`; reading both from the interpreter's input and output tensor shapes would let models be swapped without code changes.
+
+### 3.5 Apps That Reject Accessibility Services
+- **Constraint**: Some apps (banking, payment, work) crash on launch while any third-party accessibility service is enabled, regardless of what the service declares (`isAccessibilityTool` makes no difference).
+- **Mitigation**: [Trusted Apps](Trusted-Apps) pauses the Accessibility Service while such an app is open, bounded by a return window, a trip limit, a maximum pause and a cooldown, and lockable as a permanent restriction. Remaining gaps: opening the app from its own icon still crashes it, and browser-based 3-D Secure pages count as leaving the app.
