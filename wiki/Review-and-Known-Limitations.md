@@ -54,3 +54,8 @@ Contributors and developers should use this document as a backlog of areas requi
 ### 3.3 Hardware & OEM Blocks (`onCommand block shell` on Vivo / OriginOS)
 - **Constraint**: Devices running recent Vivo/OriginOS/Funtouch firmware intercept the `dpm set-device-owner` command at the proprietary framework level.
 - **Mitigation**: Documented clearly in the Installation Guide so users understand this is an OEM firmware barrier, not a Déchaîner software defect.
+
+### 3.4 Visual Blocking Detection Gaps
+- **Constraint**: The NudeNet `320n` detector sees each crop at 320×320, and scans are triggered only by accessibility content-change events.
+- **Limitations**: Small body parts in large (often full-screen) crops are missed; videos stop being scanned once nothing else on screen changes; windows marked `FLAG_SECURE` are blank in screenshots and always score 0.
+- **Possible improvements** (not implemented): tiled scanning of large crops, a 640-input or `640m` model, and a periodic rescan while a target app is in the foreground. See [On-Device Visual Blocking](Visual-Blocking#possible-improvements-not-implemented).

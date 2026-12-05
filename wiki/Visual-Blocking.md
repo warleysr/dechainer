@@ -1,64 +1,139 @@
 # On-Device Visual Blocking (Machine Learning)
 
-Text and DNS filtering are effective, but cannot filter visual media inside mixed-content applications (such as Reddit or Telegram) where explicit photos or video clips appear alongside normal discussions.
+Text and DNS filtering can't see the images and videos inside mixed-content apps, where explicit media appears alongside normal posts and messages. Visual blocking covers that gap with an **on-device object detector** that looks for exposed (or covered) body parts in the media on your screen, and closes the app when it finds them.
 
-Déchaîner addresses this with an **on-device Machine Learning computer vision classifier**.
+Navigate to **Config > Visual Blocking** to configure it. Requires **Advanced blocking** (the Accessibility Service).
 
 ---
 
-## How It Works
+## The Model
 
-1. **Accessibility View Inspection**: When you browse an app configured for visual monitoring, Déchaîner’s Accessibility Service identifies visible image, video, and media canvas views.
-2. **On-Device Inference**: View regions are captured and analyzed locally using a compressed **TensorFlow Lite (MobileNetV2)** neural network model (derived from the open-source `nsfwjs` classification architecture).
-3. **100% Privacy Guarantee**: The model executes strictly inside your device's memory. No images, screenshots, or metadata are ever transmitted over the network or saved to disk.
-4. **Trigger Action**: If the combined confidence score of the analyzed media exceeds your configured threshold, Déchaîner immediately intervenes, displaying a red block screen (`NsfwContentBlockedActivity`) and closing the app.
+| | |
+|---|---|
+| **Model** | [NudeNet v3](https://github.com/notAI-tech/NudeNet), `320n` variant, by notAI-tech: a nudity detector built on Ultralytics YOLOv8n |
+| **Trained by** | notAI-tech (not by Déchaîner). Déchaîner bundles their published weights, converted from ONNX to TensorFlow Lite with `onnx2tf` |
+| **File** | `app/src/main/assets/models/nsfw_model.tflite` (~12 MB), run with TensorFlow Lite on 2 CPU threads |
+| **License** | NudeNet and YOLOv8 are published under AGPL-3.0 |
+| **Privacy** | Runs entirely on the device. Screenshots are kept in memory only for the scan; nothing is saved or sent anywhere |
+
+### Input
+One **320×320 RGB image**, float32 values in `[0, 1]`. Each crop is scaled to fit while keeping its aspect ratio (letterboxed), and the empty space is padded with neutral gray (114, 114, 114).
+
+### Output
+A single tensor of shape **`[1, 22, 2100]`**:
+
+- **2100 candidate boxes** (anchors): YOLOv8 predicts on three grids at strides 8, 16 and 32, which for a 320 input gives 40×40 + 20×20 + 10×10 = 1600 + 400 + 100 = 2100.
+- **22 values per box**: 4 box coordinates (centre x, centre y, width, height, in input pixels), then a **0–1 confidence for each of the 18 classes**:
+
+| # | Class | # | Class |
+|---|---|---|---|
+| 0 | `FEMALE_GENITALIA_COVERED` | 9 | `FEET_COVERED` |
+| 1 | `FACE_FEMALE` | 10 | `ARMPITS_COVERED` |
+| 2 | `BUTTOCKS_EXPOSED` | 11 | `ARMPITS_EXPOSED` |
+| 3 | `FEMALE_BREAST_EXPOSED` | 12 | `FACE_MALE` |
+| 4 | `FEMALE_GENITALIA_EXPOSED` | 13 | `BELLY_EXPOSED` |
+| 5 | `MALE_BREAST_EXPOSED` | 14 | `MALE_GENITALIA_EXPOSED` |
+| 6 | `ANUS_EXPOSED` | 15 | `ANUS_COVERED` |
+| 7 | `FEET_EXPOSED` | 16 | `FEMALE_BREAST_COVERED` |
+| 8 | `BELLY_COVERED` | 17 | `BUTTOCKS_COVERED` |
+
+### How Déchaîner Reads It
+Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest confidence across all 2100 boxes**, then takes the highest of those among the **selected** categories. It blocks when that score is above the threshold. In other words: *"is the model sure enough that one of the selected body parts is somewhere in this crop?"*
+
+9 classes are selectable: the 5 *exposed* explicit ones and 4 *covered* ones. Faces, belly, armpits, male chest and feet are left out to avoid false positives.
+
+---
+
+## When a Scan Happens
+
+Scanning is **event-driven, not periodic**:
+
+1. **Only in target apps**, the apps you select in Visual Blocking.
+2. **Triggered by "content changed" accessibility events** while that app is in front (scrolling, items loading, player controls updating), **at most once every 2 seconds**, and never while a scan is already running.
+3. **Find media regions** in the active window's accessibility tree, in order of reliability:
+   - views whose class name suggests media (`Image`, `Photo`, `Video`, `Media`, `Player`, `Gif`, `TextureView`, `SurfaceView`, `WebView`);
+   - views whose accessibility label names media (`image`, `photo`, `video`, `gif`, `media`, in English and Portuguese), or one app-specific feed-card pattern;
+   - only if nothing matched: a **geometric fallback** of up to 5 large, text-free leaf views with a photo-like aspect ratio.
+
+   Regions must be at least 96 dp on each side. If no region is found, **no screenshot is taken**.
+4. **Take one screenshot**, crop each region, and run the model on each crop (~100–200 ms per crop on a mid-range phone), stopping at the first crop over the threshold.
+5. **Confirm**: a single hit only marks a *suspected* violation; Déchaîner rescans about 0.5 s later and **blocks only if a second hit lands within 4 s**. This filters out one-frame glitches.
+6. **Block**: the app is closed and the block screen is shown (see escalation below).
 
 ---
 
 ## Configuration Guide
 
-Open **Config > Visual Blocking** to adjust visual protection settings:
-
 ### 1. Select Target Apps
-- Tap **Select Apps** to pick which apps should be monitored visually.
-- **Recommended**: Only enable visual blocking on apps with unmoderated visual feeds (e.g. **Reddit**, **Telegram**, **X/Twitter**).
-- **Not Recommended**: Do **not** enable visual blocking on standard web browsers (use DNS + `URLBlocklist` instead) or dedicated safe video apps like YouTube. Running real-time computer vision on every browser webpage wastes battery and causes false positives.
+- Tap **Select Apps** and pick apps with feeds or chats where explicit media can appear. Preinstalled apps only appear after enabling **Show system apps** in the picker's menu.
+- **Browsers are not recommended**: DNS filtering and browser policies already cover the web, a page usually becomes one full-screen region (see limitations), and constant page events mean a scan every 2 seconds.
 
 ### 2. Choose Detection Categories
-Déchaîner classifies images into five standard categories:
-- **Porn**: Explicit sexual acts and genital exposure.
-- **Hentai**: Explicit illustrated or animated sexual content.
-- **Sexy**: Provocative clothing, swimwear, lingerie, or partial nudity.
-- **Drawings**: Harmless anime, art, or cartoon drawings.
-- **Neutral**: Ordinary, non-sexual objects, faces, landscapes, and daily life.
+- **Default**: the 5 *exposed* classes: genitalia (female and male), anus, female breast, buttocks.
+- **Stricter**: add the 4 *covered* classes (swimwear, lingerie). Expect more false positives on beach, fitness and fashion content.
 
-> [!TIP]
-> **Developer Recommendation (Issue #81 & #82)**:
-> For the best balance between protection and stability, select **only `Porn` and `Hentai`**. 
-> Selecting `Sexy` can cause false positives on fitness feeds, medical diagrams, beach photos, or skin-toned clothing.
+### 3. Threshold
+The **Sensitivity** slider is a **confidence threshold** (default 45%): Déchaîner blocks when the highest score among the selected categories is **above** it.
 
-### 3. Sensitivity / Confidence Threshold Slider
-The threshold slider sets the required confidence score before Déchaîner takes action:
-- **Threshold = 90% (Recommended)**: The model must be at least 90% confident that the image is explicit before triggering. This prevents false positives on loading animations, faces, or beige objects.
-- **Threshold = 50% or lower**: Triggers on ambiguous shapes, moving fingers, or circular loading icons.
+- **Lower = stricter**: catches more, with more false positives.
+- **Higher = looser**: catches less, despite the label (see [Known Limitations](Review-and-Known-Limitations)).
 
 ---
 
 ## Escalation: Temporary App Suspension
 
-During an intense urge, closing an app might not be enough—a user might compulsively reopen the app repeatedly.
-
-Déchaîner includes an automated **escalation protocol**:
-- **Enable Suspension**: When toggled ON, Déchaîner counts how many visual blocks occur within a rolling time window.
-- **Configurable Parameters**:
-  - *Block Count Threshold*: E.g., 3 visual blocks.
-  - *Time Window*: E.g., within 10 minutes.
-  - *Suspension Duration*: E.g., suspend the app for 30 minutes.
-- **Result**: If an app triggers the visual blocker 3 times in 10 minutes, Déchaîner automatically suspends the app via Device Owner. The app icon greys out, and attempting to open it displays the system IT restriction until the 30-minute timer expires.
+Closing an app may not be enough if it gets reopened compulsively. With **suspension** enabled, once an app is blocked a set number of times within a time window (defaults: **5 blocks within 15 minutes**), it is suspended through Device Owner for a set duration (default **30 minutes**) instead of just being closed. Its icon greys out until the timer ends.
 
 ---
 
-## Understanding False Positives (Issues #82 & #83)
+## Diagnosing Detection
 
-- **Loading Animations & Skin Tones**: Neural networks detect patterns of color and texture. Occasionally, circular orange/pink loading animations or close-ups of human hands and faces can resemble skin tones. Increasing the threshold to **90%+** resolves almost all false positives.
-- **Sensitivity Percentage Direction**: Note that a *higher* percentage means *stricter certainty required*, resulting in fewer false alarms. A *lower* percentage is hyper-aggressive and triggers on everything.
+The app has no on-screen view of scan results. **Debug builds** log every scan to the system log, so you can watch it live over adb while using a target app:
+
+```bash
+adb logcat -T 1 -v time | grep --line-buffered "NSFW scan"
+```
+
+Each scan logs the regions found, the crop, **all 18 class scores**, and `unsafe(…)`, the highest score among the selected categories, which is what's compared with the threshold. That tells you which of these is happening:
+
+| What you see | Meaning |
+|---|---|
+| No lines while using the app | The app isn't a target, no events are firing, or it's within the 2 s throttle |
+| `no media regions found` | No region detected; the log lists the large views on screen to show why |
+| Crop close to the full screen | Body parts get shrunk ~7× into 320 px and score near zero (see limitations) |
+| Every class at exactly `0.000`, faces included | The model received a blank image: the window is marked secure |
+| `unsafe(…)` just below the threshold | The threshold is too high |
+
+Release builds don't write these logs.
+
+---
+
+## Known Limitations
+
+- **Small details in large crops.** A crop is shrunk to 320×320, so when a region covers most of the screen (web views, full-screen players, the geometric fallback picking a large container), a body part taking 10% of the screen ends up a few dozen pixels wide and is often missed, even when faces in the same image score high.
+- **Videos with nothing else changing.** Video frames don't produce accessibility events. Once the player's controls fade out and nothing else on screen updates, scanning stops until you touch the screen or the UI changes.
+- **Secure windows can't be scanned.** Windows marked `FLAG_SECURE` (private/incognito browser tabs, DRM-protected video, some apps) are blank in screenshots, so every score is 0. Disabling incognito through browser policies closes the most common case.
+- **Unlabeled custom views** only get the geometric fallback, which can crop the wrong area or miss the image.
+
+---
+
+## Possible Improvements (Not Implemented)
+
+Both target the *small details in large crops* limitation; both should be measured with the debug log above (score and milliseconds per scan) on the same screens before choosing.
+
+### 1. Tiled Scanning (smaller change)
+Keep the 320 model, but split any crop much larger than 320 px into **overlapping ~320 px tiles** (e.g. 2×3 for a full screen) and score each tile, stopping at the first one over the threshold.
+
+- **Effect**: body parts reach the model ~3× larger.
+- **Cost**: one inference per tile, only for large crops (6 tiles ≈ 0.6 s on a mid-range phone). Model and APK size unchanged.
+- **Change**: in `maybeScanForNsfwContent`, before `detector.predict(crop)`; the detector itself is untouched.
+
+### 2. A Larger Input / Model
+NudeNet v3.4 also publishes a **`640m`** model (YOLOv8m, trained at 640). Alternatively, the `320n` weights can be re-exported for a 640 input (YOLOv8 is fully convolutional), with a smaller gain since they were trained at 320.
+
+- **Effect**: best accuracy on small details, and on detection in general for `640m`.
+- **Cost**: roughly 4× the pixels, and for `640m` a much larger network. Expect around 1–2 s per crop on 2 CPU threads and a ~100 MB larger APK (estimates, not measured). With scans every 2 s that approaches continuous inference, so battery and heat need checking.
+- **Change**: convert `640m.onnx` with `onnx2tf` and replace the asset. The output becomes `[1, 22, 8400]` (80² + 40² + 20²). `NsfwContentDetector` hardcodes `INPUT_SIZE = 320` and `NUM_ANCHORS = 2100`; reading both from the interpreter's input and output tensor shapes would let models be swapped without code changes.
+
+### Related: Periodic Rescan
+Independent of the two above: while a target app is in the foreground, also rescan on a timer (e.g. every 3 s) when no events arrive, keeping the existing throttle, confirmation and in-flight guard. This closes the *videos with nothing else changing* gap, at the cost of a screenshot and one inference every few seconds in target apps only. (Android allows an accessibility screenshot every 333 ms.)
