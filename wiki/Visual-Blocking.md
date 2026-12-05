@@ -46,19 +46,20 @@ Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest
 
 ## When a Scan Happens
 
-Scanning is **event-driven, not periodic**:
+1. **Only in target apps**, the apps you select in Visual Blocking, in **every window they show** on the main screen: the app in front, a split-screen half, a picture-in-picture window, or a floating player drawn over other apps.
+2. **Triggered by accessibility events** from a target app's window (scrolling, items loading, player controls updating, a window appearing), or while a target app is in front, **at most once every 2 seconds**, and never while a scan is already running.
+3. **Rescanned on a timer** while a target app shows a floating window or a video-like region (a view whose class names a video, player, `SurfaceView` or `TextureView`, or any media region covering at least a third of its window, since many apps draw video in views with generic names), every 3 seconds by default (see [Rescan](#4-rescan-videos-and-floating-players)). Video frames send no events, so without this a video is only checked when something else on screen changes. The timer stops when nothing like that is visible or the screen turns off. A scan also runs when the screen is unlocked and when the service starts, so a video that's already playing is checked.
+4. **Find media regions**:
+   - a floating or picture-in-picture window is taken **whole**, since players expose few views;
+   - in any other window, regions are found in its accessibility tree and clipped to the window. A region covered by another app's window is still scanned, since that window may be see-through. In order of reliability:
+     - views whose class name suggests media (`Image`, `Photo`, `Video`, `Media`, `Player`, `Gif`, `TextureView`, `SurfaceView`, `WebView`);
+     - views whose accessibility label names media (`image`, `photo`, `video`, `gif`, `media`, in English and Portuguese), or one app-specific feed-card pattern;
+     - only if nothing matched: a **geometric fallback** of up to 5 large, text-free leaf views with a photo-like aspect ratio.
 
-1. **Only in target apps**, the apps you select in Visual Blocking.
-2. **Triggered by "content changed" accessibility events** while that app is in front (scrolling, items loading, player controls updating), **at most once every 2 seconds**, and never while a scan is already running.
-3. **Find media regions** in the active window's accessibility tree, collecting labeled signals in one pass and falling back to geometry only if nothing matched:
-   - views whose class name suggests media (`Image`, `Photo`, `Video`, `Media`, `Player`, `Gif`, `TextureView`, `SurfaceView`, `WebView`);
-   - views whose accessibility label names media (`image`, `photo`, `video`, `gif`, `media`, in English and Portuguese), or one app-specific feed-card pattern;
-   - only if nothing matched: a **geometric fallback** of up to 5 large, text-free leaf views with a photo-like aspect ratio.
-
-   Regions must be at least 96 dp on each side. If no region is found, **no screenshot is taken**.
-4. **Take one screenshot**, crop each region, and run the model on each crop (~100–200 ms per crop on a mid-range phone), stopping at the first crop where a selected category is over its threshold.
-5. **Confirm**: a single hit only marks a *suspected* violation; Déchaîner rescans about 0.5 s later and **blocks only if a second hit lands within 4 s**. This filters out one-frame glitches.
-6. **Block**: the app is closed and the block screen is shown (see escalation below).
+   Regions and windows must be at least 96 dp on each side. If no region is found, **no screenshot is taken**. The target window in front (the focused one, or the app in front's largest window when another app has focus) gets every region; other target windows add **at most 3 crops** per scan, floating ones first.
+5. **Take one screenshot**, crop each region, and run the model on each crop (~100–200 ms per crop on a mid-range phone), stopping at the first crop where a selected category is over its threshold.
+6. **Confirm**: a single hit only marks a *suspected* violation; Déchaîner rescans about 0.5 s later and **blocks only if a second hit on the same app lands within 4 s**. This filters out one-frame glitches.
+7. **Block**: if the app that was hit is still a target and still on screen, it's closed and the block screen is shown (see escalation below). For a floating player, closing pauses it (it disappears for a moment and comes back paused); a picture-in-picture window is removed, and reopening the app finds the video paused. With escalation, the suspension keeps a floating player hidden until it ends.
 
 ---
 
@@ -81,6 +82,11 @@ Each threshold is a **confidence threshold**: Déchaîner blocks when a category
 - **Higher = looser**: catches less.
 
 **Recovery code:** enabling a category or lowering any threshold is free. Disabling a category, raising a threshold, or resetting a category to a higher global value needs the code, and is refused while Visual Blocking is a permanent restriction.
+
+### 4. Rescan Videos and Floating Players
+**Off**, or every **3** (default), **5** or **10** seconds. While a target app shows a video or a floating player, it's scanned again at this interval: one screenshot and a few crops each time, so expect more battery use while such videos play. With **Off**, videos are only checked when something else on screen changes.
+
+Turning it off or making it less frequent needs the recovery code, and is refused while Visual Blocking is a permanent restriction.
 
 ---
 
@@ -115,7 +121,10 @@ Release builds don't write these logs.
 ## Known Limitations
 
 - **Small details in large crops.** A crop is shrunk to 320×320, so when a region covers most of the screen (web views, full-screen players, the geometric fallback picking a large container), a body part taking 10% of the screen ends up a few dozen pixels wide and is often missed, even when faces in the same image score high.
-- **Videos with nothing else changing.** Video frames don't produce accessibility events. Once the player's controls fade out and nothing else on screen updates, scanning stops until you touch the screen or the UI changes.
+- **Videos with nothing else changing** are only covered by the rescan timer, so with **Off** they're checked only when something else on screen changes. The timer runs only while a video-like region or a floating window is visible; a small video in a view with a generic class name isn't recognised as one. Large still images also keep the timer running, which costs some battery.
+- **Another app's window over a target's media** is scanned along with it: what it shows there counts as the target's, so explicit content in a non-target floating player over a target app closes the target app. This errs on the side of blocking; skipping covered media would let any see-through overlay hide it.
+- **Overlays that ignore touch** (`FLAG_NOT_TOUCHABLE`) aren't reported to accessibility services at all, so they're never scanned.
+- **Other displays** (desktop mode, external screens) aren't scanned; only the main screen is.
 - **Secure windows can't be scanned.** Windows marked `FLAG_SECURE` (private/incognito browser tabs, DRM-protected video, some apps) are blank in screenshots, so every score is 0. Disabling incognito through browser policies closes the most common case.
 - **Unlabeled custom views** only get the geometric fallback, which can crop the wrong area or miss the image.
 

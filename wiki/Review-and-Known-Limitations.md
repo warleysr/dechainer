@@ -50,8 +50,8 @@ Contributors and developers should use this document as a backlog of areas requi
 - **Mitigation**: Documented clearly in the Installation Guide so users understand this is an OEM firmware barrier, not a Déchaîner software defect.
 
 ### 3.4 Visual Blocking Detection Gaps
-- **Constraint**: The NudeNet `320n` detector sees each crop at 320×320, and scans are triggered only by accessibility content-change events.
-- **Limitations**: Small body parts in large (often full-screen) crops are missed; videos stop being scanned once nothing else on screen changes; windows marked `FLAG_SECURE` are blank in screenshots and always score 0.
+- **Constraint**: The NudeNet `320n` detector sees each crop at 320×320. Scans follow accessibility events, plus a rescan timer while a target app shows a video or floating player.
+- **Limitations**: Small body parts in large (often full-screen) crops are missed; with the rescan off, videos stop being scanned once nothing else on screen changes; windows marked `FLAG_SECURE` are blank in screenshots and always score 0; overlays that ignore touch and other displays aren't scanned.
 - **Possible improvements (not implemented)**: Both options below target the *small details in large crops* limitation and should be measured with the debug log described in [On-Device Visual Blocking](Visual-Blocking#diagnosing-detection) (score and milliseconds per scan) on the same screens before choosing.
 
 #### 1. Tiled Scanning (smaller change)
@@ -67,6 +67,3 @@ NudeNet v3.4 also publishes a **`640m`** model (YOLOv8m, trained at 640). Altern
 - **Effect**: best accuracy on small details, and on detection in general for `640m`.
 - **Cost**: roughly 4× the pixels, and for `640m` a much larger network. Expect around 1–2 s per crop on 2 CPU threads and a ~100 MB larger APK (estimates, not measured). With scans every 2 s that approaches continuous inference, so battery and heat need checking.
 - **Change**: convert `640m.onnx` with `onnx2tf` and replace the asset. The output becomes `[1, 22, 8400]` (80² + 40² + 20²). `NsfwContentDetector` hardcodes `INPUT_SIZE = 320` and `NUM_ANCHORS = 2100`; reading both from the interpreter's input and output tensor shapes would let models be swapped without code changes.
-
-#### Related: Periodic Rescan
-Independent of the two above: while a target app is in the foreground, also rescan on a timer (e.g. every 3 s) when no events arrive, keeping the existing throttle, confirmation and in-flight guard. This closes the *videos with nothing else changing* gap, at the cost of a screenshot and one inference every few seconds in target apps only. (Android allows an accessibility screenshot every 333 ms.)
