@@ -67,3 +67,7 @@ NudeNet v3.4 also publishes a **`640m`** model (YOLOv8m, trained at 640). Altern
 - **Effect**: best accuracy on small details, and on detection in general for `640m`.
 - **Cost**: roughly 4× the pixels, and for `640m` a much larger network. Expect around 1–2 s per crop on 2 CPU threads and a ~100 MB larger APK (estimates, not measured). With scans every 2 s that approaches continuous inference, so battery and heat need checking.
 - **Change**: convert `640m.onnx` with `onnx2tf` and replace the asset. The output becomes `[1, 22, 8400]` (80² + 40² + 20²). `NsfwContentDetector` hardcodes `INPUT_SIZE = 320` and `NUM_ANCHORS = 2100`; reading both from the interpreter's input and output tensor shapes would let models be swapped without code changes.
+
+### 3.5 Device Owner Policies Don't Reach Kept Profiles
+- **Constraint**: Device Owner policies (browser policies, suspensions, install blocking) apply to the personal profile only. Apps inside a kept managed or clone profile still get the device-wide private DNS and, normally, the Accessibility Service features; some vendors isolate their private spaces further.
+- **Mitigation**: Setup makes keeping each profile an explicit, informed choice (nothing pre-selected), and Config lists the profiles on the device with how to remove one. The alternative, forcing every profile to be deleted, would rule out anyone with an employer's work profile.

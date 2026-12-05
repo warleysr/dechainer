@@ -209,7 +209,7 @@ Becoming Device Owner requires a bridge between user space and system space. Fol
 1. **Install [Shizuku](https://shizuku.rikka.app/).** It's used to run the required ADB commands on the device itself.
 2. **Enable Wireless Debugging** in Developer Options and pair it with Shizuku.
 3. **Download and open Déchaîner** from the [latest release](https://github.com/warleysr/dechainer/releases/latest), and grant it access to Shizuku.
-4. **Become Device Owner.** In the Config tab, follow the prompts to register the app as Device Owner. Déchaîner automatically bypasses the setup completion check so there is **no need to remove user accounts** from the device.
+4. **Become Device Owner.** In the Config tab, follow the prompts to register the app as Device Owner. Déchaîner automatically bypasses the setup completion check so there is **no need to remove user accounts** from the device. Managed profiles (e.g. a work profile) and app-cloning profiles can stay if you choose: setup asks about each one and explains what won't reach it. Other users and profile types must be removed first. Once Déchaîner is Device Owner, new profiles can't be added.
 5. **Enable the Accessibility Service.** Still in the Config tab, turn on *Advanced blocking* (also applied through Shizuku). It's required for word blocking, visual blocking, activity blocking, torrent blocking, time limits and color modes. If this service is turned off, all controlled apps are suspended and installing new apps is blocked until it is re-enabled (so an unrestricted browser or app can't be installed in the meantime).
 
 ## Recovery and Safety
