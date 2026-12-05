@@ -125,4 +125,12 @@ class VisualBlockingLooseningTest {
         val shorterDurationLoosening = shorterDuration < currentDurationMinutes
         assertTrue(shorterDurationLoosening)
     }
+
+    @Test
+    fun `turning the rescan off or making it rarer loosens, the rest tightens`() {
+        assertTrue(VisualBlockingSettings.isLooserRescan(new = 0, current = 3))
+        assertTrue(VisualBlockingSettings.isLooserRescan(new = 10, current = 3))
+        assertFalse(VisualBlockingSettings.isLooserRescan(new = 3, current = 10))
+        assertFalse(VisualBlockingSettings.isLooserRescan(new = 5, current = 0))
+    }
 }
