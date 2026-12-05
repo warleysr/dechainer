@@ -13,15 +13,18 @@ import android.content.SharedPreferences
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.os.UserManager
+import android.provider.Settings
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -284,6 +287,13 @@ class DechainerAccessibilityService : AccessibilityService() {
                     }
                 }
 
+                // A service that connected under the lock screen found no app to track; try again now.
+                Intent.ACTION_USER_PRESENT -> if (currentPackage == null) {
+                    trackAppAlreadyInFront()
+                    // The app's window may not be listed until the lock screen has gone: try once more.
+                    handler.postDelayed({ if (currentPackage == null) trackAppAlreadyInFront() }, UNLOCK_RETRY_MS)
+                }
+
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> syncColorFilters()
             }
         }
@@ -529,6 +539,43 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         fun prepareServiceDisable() { disablingService = true }
 
+        const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+
+        private const val UNLOCK_RETRY_MS = 1000L
+
+        /**
+         * Whether a window-state change means the user switched apps. These don't, because counting them
+         * would move [currentPackage] away from the app actually in use (pausing its visual scans and
+         * giving its usage time and colour filters to another app):
+         * - a keyboard showed up: an input-method window, or an unlisted window from an enabled keyboard
+         *   ([isInputMethodPackage]);
+         * - a window appeared on a private virtual display, e.g. a hidden 1x1 one ([onPrivateDisplay]);
+         *   public displays (desktop mode, external or cover screens) still count;
+         * - another app's overlay, such as a chat head, changed. Overlays report one of
+         *   [NON_APP_WINDOW_TYPES]; they count only once [windowFocused], when the user is actually using
+         *   them (e.g. a floating browser).
+         * Any other type counts, including one Android reports as unknown (-1, as some split-screen halves
+         * are), and so does null, a window that isn't listed yet, so a real switch is never missed.
+         */
+        internal fun isAppSwitchWindow(
+            onPrivateDisplay: Boolean,
+            windowType: Int?,
+            windowFocused: Boolean,
+            isInputMethodPackage: Boolean
+        ): Boolean {
+            if (onPrivateDisplay || windowType == AccessibilityWindowInfo.TYPE_INPUT_METHOD) return false
+            // Only unlisted ones: a keyboard app's listed windows (e.g. its settings) still count.
+            if (isInputMethodPackage && windowType == null) return false
+            return windowFocused || windowType !in NON_APP_WINDOW_TYPES
+        }
+
+        /** Window types that are never an app's own screen: other apps' overlays and system decorations. */
+        private val NON_APP_WINDOW_TYPES = setOf(
+            AccessibilityWindowInfo.TYPE_SYSTEM,
+            AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY,
+            AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
+        )
+
         private const val SCREEN_BLOCK_DEBOUNCE_MS = 450L
         private const val EMBEDDED_BROWSER_SCAN_INTERVAL_MS = 500L
         private const val EMBEDDED_BROWSER_BLOCK_DEBOUNCE_MS = 1500L
@@ -586,6 +633,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         ColorFilterController.observedUris.forEach {
             contentResolver.registerContentObserver(it, false, colorFilterObserver)
         }
+        contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ENABLED_INPUT_METHODS), false, inputMethodObserver
+        )
         syncColorFilters()
 
         val blockedPackages = getControlledPackages()
@@ -618,10 +668,12 @@ class DechainerAccessibilityService : AccessibilityService() {
         val screenFilter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         registerReceiver(screenReceiver, screenFilter)
+        handler.post { trackAppAlreadyInFront() }
 
         if (BuildConfig.DEBUG) {
             val filter = IntentFilter("io.github.warleysr.dechainer.DEBUG_INSTALL")
@@ -661,6 +713,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         colorFilterPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         securityPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         contentResolver.unregisterContentObserver(colorFilterObserver)
+        contentResolver.unregisterContentObserver(inputMethodObserver)
         handler.removeCallbacks(colorFilterSyncRunnable)
         // Must run after unregistering the observer, or restoring would re-enforce the modes.
         ColorFilterController.release(applicationContext)
@@ -716,7 +769,10 @@ class DechainerAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) onColorFilterForegroundChanged(event)
+        val isSwitch = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && isForegroundSwitch(event)
+        if (isSwitch) {
+            onColorFilterForegroundChanged(event)
+        }
         if (event.packageName == packageName) {
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 val className = event.className?.toString()
@@ -739,30 +795,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val newPackage = event.packageName?.toString() ?: return
             val className = event.className?.toString() ?: ""
-            if (newPackage == "com.android.systemui") return
-            if (className.contains("InputMethodService", ignoreCase = true)
-                || className.contains("SoftInputWindow", ignoreCase = true)
-            ) return
+            if (!isSwitch) return
 
-            if (newPackage != currentPackage) {
-                stopTrackingAndSave()
-                pendingLeaves.remove(newPackage)
-                val now = SystemClock.elapsedRealtime()
-                synchronized(usageLock) {
-                    currentPackage = newPackage
-                    sessionStartTime = now
-                    activeTrackedPackage = newPackage
-                    activeSessionStartMs = now
-                }
-                checkDateReset()
-                startTracking(newPackage)
-                wasTypingActively = false
-                lastActiveTypedText = ""
-
-                if (nsfwEnabled && newPackage in nsfwTargetPackages) {
-                    warmUpNsfwDetector()
-                }
-            }
+            if (newPackage != currentPackage) switchTo(newPackage)
 
             // Checked on every launcher event, not just on a package change: going from recents to home stays in the launcher.
             if (pendingLeaves.isNotEmpty() && homeScreenDetector.isHomeScreen(event, rootInActiveWindow)) {
@@ -872,6 +907,89 @@ class DechainerAccessibilityService : AccessibilityService() {
                 checkPassiveScreenRules(pkg, currentPath, event)
             }
         }
+    }
+
+    private fun switchTo(newPackage: String) {
+        stopTrackingAndSave()
+        pendingLeaves.remove(newPackage)
+        val now = SystemClock.elapsedRealtime()
+        synchronized(usageLock) {
+            currentPackage = newPackage
+            sessionStartTime = now
+            activeTrackedPackage = newPackage
+            activeSessionStartMs = now
+        }
+        checkDateReset()
+        startTracking(newPackage)
+        wasTypingActively = false
+        lastActiveTypedText = ""
+
+        if (nsfwEnabled && newPackage in nsfwTargetPackages) {
+            warmUpNsfwDetector()
+        }
+    }
+
+    /**
+     * Nothing tells a newly connected service which app is already in front, and that app may send no
+     * window-state change for a long time; without this its limits and checks wouldn't apply until then.
+     */
+    private fun trackAppAlreadyInFront() {
+        val pkg = runCatching {
+            windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused }
+                ?.root?.packageName?.toString()
+        }.getOrNull() ?: return
+        if (pkg == packageName || pkg == SYSTEM_UI_PACKAGE || pkg == currentPackage) return
+        switchTo(pkg)
+        checkEmbeddedBrowser(pkg, forceImmediate = true)
+    }
+
+    /** Whether [event] is an app switch; used by both app tracking and colour filters. */
+    private fun isForegroundSwitch(event: AccessibilityEvent): Boolean {
+        val pkg = event.packageName?.toString() ?: return false
+        if (pkg == SYSTEM_UI_PACKAGE) return false
+        val window = runCatching { windows.firstOrNull { it.id == event.windowId } }.getOrNull()
+        val isKeyboard = pkg in enabledInputMethodPackages()
+        val displayId = eventDisplayId(event)
+        val onPrivateDisplay = isPrivateDisplay(displayId)
+        val switch = isAppSwitchWindow(onPrivateDisplay, window?.type, window?.isFocused == true, isKeyboard)
+        if (!switch) {
+            Timber.d(
+                "Ignoring window change from $pkg (display=$displayId, private=$onPrivateDisplay, " +
+                    "windowType=${window?.type}, focused=${window?.isFocused}, keyboard=$isKeyboard)"
+            )
+        }
+        return switch
+    }
+
+    // Enabled keyboards change rarely; cached, and cleared by inputMethodObserver when they do.
+    @Volatile
+    private var inputMethodPackages: Set<String>? = null
+
+    private val inputMethodObserver = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean) {
+            inputMethodPackages = null
+        }
+    }
+
+    private fun enabledInputMethodPackages(): Set<String> = inputMethodPackages ?: runCatching {
+        getSystemService(InputMethodManager::class.java)?.enabledInputMethodList.orEmpty()
+            .mapTo(mutableSetOf()) { it.packageName }
+    }.getOrDefault(emptySet()).also { inputMethodPackages = it }
+
+    /**
+     * The display [event] happened on. [AccessibilityEvent.getDisplayId] needs Android 13; before that the
+     * event is taken to be on the main screen, so a real switch isn't missed. Android 11 and 12 don't list
+     * windows of app-owned private displays to accessibility services at all, so there's no other way to
+     * tell, and private displays aren't detected there.
+     */
+    private fun eventDisplayId(event: AccessibilityEvent): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) event.displayId else Display.DEFAULT_DISPLAY
+
+    private fun isPrivateDisplay(displayId: Int): Boolean {
+        if (displayId == Display.DEFAULT_DISPLAY) return false
+        // An unknown display counts as public, like an unlisted window, so a real switch isn't missed.
+        val display = getSystemService(DisplayManager::class.java)?.getDisplay(displayId) ?: return false
+        return display.flags and Display.FLAG_PRIVATE != 0
     }
 
     private fun isActivityClass(pkg: String, className: String): Boolean {
@@ -1446,10 +1564,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private fun onColorFilterForegroundChanged(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
         val className = event.className?.toString() ?: return
-        if (pkg == "com.android.systemui") return
-        if (className.contains("InputMethodService", ignoreCase = true) ||
-            className.contains("SoftInputWindow", ignoreCase = true)
-        ) return
+        // System UI, keyboards and other apps' overlays are already filtered by isForegroundSwitch().
         // Our own overlays (e.g. night light) aren't a screen the user switched to.
         if (pkg == packageName && !className.startsWith(packageName)) return
         if (pkg == colorFilterForegroundPackage) return
