@@ -17,6 +17,7 @@
 - [Keyword & Content Blocking](Keyword-and-Content-Blocking)
 - [On-Device Visual Blocking](Visual-Blocking)
 - [Activity Blocker](Activity-Blocker)
+- [Trusted Apps](Trusted-Apps)
 
 ---
 
