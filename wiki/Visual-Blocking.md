@@ -40,7 +40,7 @@ A single tensor of shape **`[1, 22, 2100]`**:
 ### How Déchaîner Reads It
 Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest confidence across all 2100 boxes**. It blocks when any **enabled** category's score is above **that category's threshold**: its own, if you set one, or the global threshold otherwise. In other words: *"is the model sure enough that one of the selected body parts is somewhere in this crop?"*
 
-9 classes are selectable, grouped as **Explicit** (the 5 *exposed* sexual ones) and **Suggestive (covered)** (4). Faces, belly, armpits, male chest and feet are left out: they match ordinary photos of people.
+13 classes are selectable, grouped as **Explicit** (the 5 *exposed* sexual ones), **Suggestive (covered)** (4) and **Other body parts (exposed)**: belly, armpits, male chest and feet. Faces and covered belly, armpits and feet are left out: they match ordinary photos of people.
 
 ---
 
@@ -72,6 +72,7 @@ Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest
 ### 2. Choose Detection Categories
 - **Default**: the 5 *exposed* classes: genitalia (female and male), anus, female breast, buttocks.
 - **Stricter**: add the 4 *covered* classes (swimwear, lingerie). Expect more false positives on beach, fitness and fashion content.
+- **Personal standards**: add exposed belly, armpits, male chest or feet. They aren't sexual on their own, so expect blocks of ordinary photos (beach, sports). Enabling one is a tightening, so while Visual Blocking is a permanent restriction it can't be turned off again.
 
 ### 3. Thresholds
 Each threshold is a **confidence threshold**: Déchaîner blocks when a category's score is **above** it.
