@@ -473,8 +473,14 @@
     <string name="nudenet_category_buttocks_covered">Buttocks (covered / swimwear / underwear)</string>
     <string name="nudenet_category_female_genitalia_covered">Female genitalia (covered)</string>
     <string name="nudenet_category_anus_covered">Anus (covered)</string>
+    <string name="nudenet_category_belly_exposed">Belly (exposed)</string>
+    <string name="nudenet_category_armpits_exposed">Armpits (exposed)</string>
+    <string name="nudenet_category_male_breast_exposed">Male chest (exposed)</string>
+    <string name="nudenet_category_feet_exposed">Feet (exposed)</string>
     <string name="visual_blocking_group_explicit">Explicit</string>
     <string name="visual_blocking_group_suggestive">Suggestive (covered)</string>
+    <string name="visual_blocking_group_body_parts">Other body parts (exposed)</string>
+    <string name="visual_blocking_group_body_parts_note">Not sexual on their own: for stricter personal standards. Expect blocks of ordinary photos, such as beach or sports. While visual blocking is a permanent restriction, an enabled one can\'t be turned off.</string>
     <string name="visual_blocking_custom_threshold">Custom threshold: %1$d%%</string>
     <string name="visual_blocking_threshold_use_global">Use global (%1$d%%)</string>
     <string name="visual_blocking_category_threshold_title">Threshold: %1$s</string>

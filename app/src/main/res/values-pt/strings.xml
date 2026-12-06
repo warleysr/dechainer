@@ -470,8 +470,14 @@
     <string name="nudenet_category_buttocks_covered">Glúteos cobertos (roupa de banho / lingerie)</string>
     <string name="nudenet_category_female_genitalia_covered">Genitália coberta (roupa íntima)</string>
     <string name="nudenet_category_anus_covered">Ânus coberto</string>
+    <string name="nudenet_category_belly_exposed">Barriga (exposta)</string>
+    <string name="nudenet_category_armpits_exposed">Axilas (expostas)</string>
+    <string name="nudenet_category_male_breast_exposed">Peito masculino (exposto)</string>
+    <string name="nudenet_category_feet_exposed">Pés (expostos)</string>
     <string name="visual_blocking_group_explicit">Explícito</string>
     <string name="visual_blocking_group_suggestive">Sugestivo (coberto)</string>
+    <string name="visual_blocking_group_body_parts">Outras partes do corpo (expostas)</string>
+    <string name="visual_blocking_group_body_parts_note">Não são sexuais por si só: para um critério pessoal mais rígido. Espere bloqueios de fotos comuns, como de praia ou esportes. Enquanto o bloqueio visual for uma restrição permanente, uma categoria ativada não pode ser desativada.</string>
     <string name="visual_blocking_custom_threshold">Limite próprio: %1$d%%</string>
     <string name="visual_blocking_threshold_use_global">Usar o global (%1$d%%)</string>
     <string name="visual_blocking_category_threshold_title">Limite: %1$s</string>
