@@ -69,6 +69,7 @@ import io.github.warleysr.dechainer.notifications.UsageWarningNotifier
 import io.github.warleysr.dechainer.security.SecurityManager
 import io.github.warleysr.dechainer.utils.HomeScreenDetector
 import io.github.warleysr.dechainer.utils.NightLightOverlay
+import io.github.warleysr.dechainer.utils.ActiveWordBlockTracker
 import io.github.warleysr.dechainer.utils.BlockedWordMatcher
 import io.github.warleysr.dechainer.utils.EmbeddedBrowserDetector
 import io.github.warleysr.dechainer.utils.NsfwContentDetector
@@ -131,8 +132,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var lastEmbeddedBrowserScanElapsedMs = 0L
     private var lastEmbeddedBrowserBlockElapsedMs = 0L
 
-    private var wasTypingActively = false
-    private var lastActiveTypedText = ""
+    private val activeWordBlockTracker = ActiveWordBlockTracker()
 
     private val serviceScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
@@ -273,6 +273,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                     stopTrackingAndSave(screenOff = true)
                     currentPackage = null
                     windowHierarchyTracker.reset()
+                    activeWordBlockTracker.reset()
                 }
 
                 Intent.ACTION_SCREEN_ON -> {
@@ -796,15 +797,17 @@ class DechainerAccessibilityService : AccessibilityService() {
                     stopTrackingAndSave()
                     currentPackage = null
                     windowHierarchyTracker.reset()
+                    activeWordBlockTracker.reset()
                 }
             }
             return
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED ||
             event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         ) {
-            checkActiveBlocking()
+            handleActiveBlockingEvent(event)
         }
 
         // App tracking to control time limits and time between re-openings
@@ -812,6 +815,8 @@ class DechainerAccessibilityService : AccessibilityService() {
             val newPackage = event.packageName?.toString() ?: return
             val className = event.className?.toString() ?: ""
             if (!isSwitch) return
+
+            handleActiveBlockingWindowStateChanged(newPackage)
 
             if (newPackage != currentPackage) switchTo(newPackage)
 
@@ -937,8 +942,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
         checkDateReset()
         startTracking(newPackage)
-        wasTypingActively = false
-        lastActiveTypedText = ""
+        activeWordBlockTracker.reset()
 
         if (nsfwEnabled && newPackage in nsfwTargetPackages) {
             warmUpNsfwDetector()
@@ -1100,8 +1104,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         return sb.toString().trim().takeIf { it.isNotBlank() }
     }
 
-    private fun showBlockedActivity(forbiddenWord: String) {
-        val pkg = currentPackage ?: packageName
+    private fun showBlockedActivity(forbiddenWord: String, blockedPackage: String? = null) {
+        val pkg = blockedPackage ?: currentPackage ?: packageName
         StatsRepository.recordBlockEvent(
             applicationContext,
             BlockEventType.WORD,
@@ -1694,39 +1698,139 @@ class DechainerAccessibilityService : AccessibilityService() {
         return null
     }
 
-    private data class ScreenExtraction(val text: String, val isTyping: Boolean)
+    private data class EditableFocusState(val hasFocus: Boolean, val text: String)
 
-    private fun extractEditableFieldsTextAndFocus(): ScreenExtraction {
-        val root = rootInActiveWindow ?: return ScreenExtraction("", false)
-        val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        root.recycle()
-
-        val isTyping = focused?.isEditable == true
-        val text = if (isTyping) focused?.text?.toString().orEmpty() else ""
-        focused?.recycle()
-
-        return ScreenExtraction(text, isTyping)
+    private fun isImeWindowVisible(): Boolean {
+        return try {
+            windows?.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } == true
+        } catch (_: Exception) {
+            false
+        }
     }
 
-    private fun checkActiveBlocking() {
-        val pkg = currentPackage ?: return
-        if (!targetPackages.contains(pkg)) return
+    private fun findEditableFocus(pkg: String): EditableFocusState {
+        try {
+            windows?.forEach { window ->
+                if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    val root = window.root ?: return@forEach
+                    try {
+                        if (root.packageName?.toString() == pkg) {
+                            val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                            if (focused != null) {
+                                try {
+                                    if (focused.isEditable) {
+                                        return EditableFocusState(true, focused.text?.toString().orEmpty())
+                                    }
+                                } finally {
+                                    focused.recycle()
+                                }
+                            }
+                        }
+                    } finally {
+                        root.recycle()
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
 
-        val extraction = extractEditableFieldsTextAndFocus()
-        if (extraction.isTyping) {
-            wasTypingActively = true
-            lastActiveTypedText = extraction.text
+        val root = rootInActiveWindow ?: return EditableFocusState(false, "")
+        return try {
+            val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            if (focused != null) {
+                try {
+                    val isEditable = focused.isEditable
+                    EditableFocusState(isEditable, if (isEditable) focused.text?.toString().orEmpty() else "")
+                } finally {
+                    focused.recycle()
+                }
+            } else {
+                EditableFocusState(false, "")
+            }
+        } finally {
+            root.recycle()
+        }
+    }
+
+    private fun extractTextFromTextChangedEvent(event: AccessibilityEvent): String {
+        val eventText = event.text
+            .mapNotNull { it?.toString() }
+            .joinToString(" ")
+        if (eventText.isNotBlank()) return eventText
+
+        val source = event.source ?: return ""
+        return try {
+            source.text?.toString().orEmpty()
+        } finally {
+            source.recycle()
+        }
+    }
+
+    private fun handleActiveBlockingEvent(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString()
+            ?.takeUnless { it == SYSTEM_UI_PACKAGE || it in enabledInputMethodPackages() }
+            ?: currentPackage
+            ?: return
+        if (pkg !in targetPackages) return
+
+        val focusState = findEditableFocus(pkg)
+        val imeVisible = isImeWindowVisible()
+
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
+            val typedText = extractTextFromTextChangedEvent(event)
+                .ifBlank { if (focusState.hasFocus) focusState.text else "" }
+            activeWordBlockTracker.onTextChanged(
+                packageName = pkg,
+                text = typedText,
+                removedCount = event.removedCount,
+                addedCount = event.addedCount,
+                hasEditableFocus = focusState.hasFocus,
+                isImeVisible = imeVisible
+            )
             return
         }
-        if (!wasTypingActively) return
-        wasTypingActively = false
 
-        val text = extraction.text.ifBlank { lastActiveTypedText }
-        lastActiveTypedText = ""
+        val decision = activeWordBlockTracker.onFocusOrContentUpdate(
+            packageName = pkg,
+            hasEditableFocus = focusState.hasFocus,
+            focusedText = focusState.text,
+            isImeVisible = imeVisible,
+            nowMs = SystemClock.elapsedRealtime(),
+            findForbiddenWord = ::checkForbiddenWord
+        )
+        if (decision != null) {
+            executeActiveWordBlocking(decision.packageName, decision.forbiddenWord)
+        }
+    }
 
-        val forbiddenWord = checkForbiddenWord(text) ?: return
-        performGlobalAction(GLOBAL_ACTION_BACK)
-        showBlockedActivity(forbiddenWord)
+    private fun handleActiveBlockingWindowStateChanged(newPackage: String) {
+        if (!activeWordBlockTracker.isTracking) return
+
+        val focusState = if (newPackage in targetPackages) {
+            findEditableFocus(newPackage)
+        } else {
+            EditableFocusState(false, "")
+        }
+        val decision = activeWordBlockTracker.onWindowStateChanged(
+            newPackage = newPackage,
+            hasEditableFocus = focusState.hasFocus,
+            isImeVisible = isImeWindowVisible(),
+            nowMs = SystemClock.elapsedRealtime(),
+            findForbiddenWord = ::checkForbiddenWord
+        )
+        if (decision != null) {
+            executeActiveWordBlocking(decision.packageName, decision.forbiddenWord)
+        }
+    }
+
+    private fun executeActiveWordBlocking(pkg: String, forbiddenWord: String) {
+        val dpm = applicationContext.getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (dpm.isDeviceOwnerApp(packageName)) {
+            pulseSuspension(pkg)
+        } else {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+        showBlockedActivity(forbiddenWord, pkg)
     }
 
     /**
