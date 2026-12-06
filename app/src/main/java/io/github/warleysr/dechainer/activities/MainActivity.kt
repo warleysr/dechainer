@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -47,6 +48,7 @@ import io.github.warleysr.dechainer.screens.tabs.*
 import io.github.warleysr.dechainer.security.SecurityManager
 import io.github.warleysr.dechainer.ui.theme.DechainerTheme
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
+import io.github.warleysr.dechainer.viewmodels.LockViewModel
 import io.github.warleysr.dechainer.viewmodels.NavigationViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -54,7 +56,8 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
-    private val authenticated = mutableStateOf(false)
+    private val lockViewModel: LockViewModel by viewModels()
+    private val authenticated get() = lockViewModel.authenticated
     private val disguiseUnlocked = mutableStateOf(false)
 
     @OptIn(ExperimentalMaterial3Api::class)
