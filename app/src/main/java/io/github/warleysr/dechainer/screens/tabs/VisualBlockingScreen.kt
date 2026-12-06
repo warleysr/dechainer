@@ -472,11 +472,20 @@ private fun NumberSettingField(
     }
 }
 
-private class CategoryGroup(@StringRes val titleRes: Int, val categories: List<String>)
+private class CategoryGroup(
+    @StringRes val titleRes: Int,
+    val categories: List<String>,
+    @StringRes val noteRes: Int? = null
+)
 
 private val CATEGORY_GROUPS = listOf(
     CategoryGroup(R.string.visual_blocking_group_explicit, VisualBlockingSettings.EXPLICIT_CATEGORIES),
-    CategoryGroup(R.string.visual_blocking_group_suggestive, VisualBlockingSettings.SUGGESTIVE_CATEGORIES)
+    CategoryGroup(R.string.visual_blocking_group_suggestive, VisualBlockingSettings.SUGGESTIVE_CATEGORIES),
+    CategoryGroup(
+        R.string.visual_blocking_group_body_parts,
+        VisualBlockingSettings.BODY_PART_CATEGORIES,
+        noteRes = R.string.visual_blocking_group_body_parts_note
+    )
 )
 
 // Rounded, because float products such as 0.29f * 100 (28.999998) fall just short of whole numbers.
@@ -484,12 +493,20 @@ private fun Float.asPercent(): Int = (this * 100).roundToInt()
 
 @Composable
 private fun CategoryGroupHeader(group: CategoryGroup) {
-    Text(
-        stringResource(group.titleRes),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
-    )
+    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Text(
+            stringResource(group.titleRes),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        group.noteRes?.let {
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 /** An enabled category offers its own threshold; one that has it shows the value under its name. */
@@ -543,6 +560,10 @@ private fun categoryLabel(category: String): String = when (category) {
     "BUTTOCKS_COVERED" -> stringResource(R.string.nudenet_category_buttocks_covered)
     "FEMALE_GENITALIA_COVERED" -> stringResource(R.string.nudenet_category_female_genitalia_covered)
     "ANUS_COVERED" -> stringResource(R.string.nudenet_category_anus_covered)
+    "BELLY_EXPOSED" -> stringResource(R.string.nudenet_category_belly_exposed)
+    "ARMPITS_EXPOSED" -> stringResource(R.string.nudenet_category_armpits_exposed)
+    "MALE_BREAST_EXPOSED" -> stringResource(R.string.nudenet_category_male_breast_exposed)
+    "FEET_EXPOSED" -> stringResource(R.string.nudenet_category_feet_exposed)
     "drawings" -> stringResource(R.string.nsfw_category_drawings)
     "hentai" -> stringResource(R.string.nsfw_category_hentai)
     "porn" -> stringResource(R.string.nsfw_category_porn)

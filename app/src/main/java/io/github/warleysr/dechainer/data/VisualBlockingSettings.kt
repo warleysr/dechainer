@@ -58,9 +58,17 @@ object VisualBlockingSettings {
         "ANUS_COVERED"
     )
 
-    // The sexual classes, in the groups the settings screen shows. The model's other classes (faces,
-    // belly, armpits, male chest, feet) are left out: they match ordinary photos of people.
-    val SELECTABLE_CATEGORIES: List<String> = EXPLICIT_CATEGORIES + SUGGESTIVE_CATEGORIES
+    // Exposed body parts that aren't sexual on their own, for stricter personal standards.
+    val BODY_PART_CATEGORIES: List<String> = listOf(
+        "BELLY_EXPOSED",
+        "ARMPITS_EXPOSED",
+        "MALE_BREAST_EXPOSED",
+        "FEET_EXPOSED"
+    )
+
+    // In the groups the settings screen shows. The model's other classes (faces, and covered belly,
+    // armpits and feet) are left out: they match ordinary photos of people.
+    val SELECTABLE_CATEGORIES: List<String> = EXPLICIT_CATEGORIES + SUGGESTIVE_CATEGORIES + BODY_PART_CATEGORIES
 
     /** Reads stored overrides, dropping unknown categories and unparsable or out-of-range values. */
     fun parseCategoryThresholds(saved: Set<String>?): Map<String, Float> =
