@@ -14,9 +14,9 @@ class VisualBlockingCategoryThresholdsTest {
     private val global = 0.45f
 
     @Test
-    fun `the explicit and suggestive model classes are selectable, each once`() {
+    fun `the explicit, suggestive and exposed body-part classes are selectable, each once`() {
         val selectable = VisualBlockingSettings.SELECTABLE_CATEGORIES
-        assertEquals(9, selectable.size)
+        assertEquals(13, selectable.size)
         assertEquals(selectable.size, selectable.toSet().size)
         assertTrue(NsfwContentDetector.LABELS.containsAll(selectable))
     }
@@ -27,8 +27,14 @@ class VisualBlockingCategoryThresholdsTest {
     }
 
     @Test
-    fun `faces and other non-sexual classes are never selected`() {
-        assertEquals(setOf(explicit), VisualBlockingSettings.sanitizeCategories(setOf(explicit, "BELLY_EXPOSED", "FACE_FEMALE")))
+    fun `exposed body parts can be selected`() {
+        val saved = setOf("BELLY_EXPOSED", "ARMPITS_EXPOSED", "MALE_BREAST_EXPOSED", "FEET_EXPOSED")
+        assertEquals(saved, VisualBlockingSettings.sanitizeCategories(saved))
+    }
+
+    @Test
+    fun `faces and covered non-sexual classes are never selected`() {
+        assertEquals(setOf(explicit), VisualBlockingSettings.sanitizeCategories(setOf(explicit, "BELLY_COVERED", "FACE_FEMALE")))
         assertEquals(
             VisualBlockingSettings.DEFAULT_CATEGORIES,
             VisualBlockingSettings.sanitizeCategories(setOf("FACE_MALE"))
