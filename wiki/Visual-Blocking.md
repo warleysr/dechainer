@@ -50,7 +50,7 @@ Scanning is **event-driven, not periodic**:
 
 1. **Only in target apps**, the apps you select in Visual Blocking.
 2. **Triggered by "content changed" accessibility events** while that app is in front (scrolling, items loading, player controls updating), **at most once every 2 seconds**, and never while a scan is already running.
-3. **Find media regions** in the active window's accessibility tree, in order of reliability:
+3. **Find media regions** in the active window's accessibility tree, collecting labeled signals in one pass and falling back to geometry only if nothing matched:
    - views whose class name suggests media (`Image`, `Photo`, `Video`, `Media`, `Player`, `Gif`, `TextureView`, `SurfaceView`, `WebView`);
    - views whose accessibility label names media (`image`, `photo`, `video`, `gif`, `media`, in English and Portuguese), or one app-specific feed-card pattern;
    - only if nothing matched: a **geometric fallback** of up to 5 large, text-free leaf views with a photo-like aspect ratio.
@@ -115,25 +115,4 @@ Release builds don't write these logs.
 - **Secure windows can't be scanned.** Windows marked `FLAG_SECURE` (private/incognito browser tabs, DRM-protected video, some apps) are blank in screenshots, so every score is 0. Disabling incognito through browser policies closes the most common case.
 - **Unlabeled custom views** only get the geometric fallback, which can crop the wrong area or miss the image.
 
----
-
-## Possible Improvements (Not Implemented)
-
-Both target the *small details in large crops* limitation; both should be measured with the debug log above (score and milliseconds per scan) on the same screens before choosing.
-
-### 1. Tiled Scanning (smaller change)
-Keep the 320 model, but split any crop much larger than 320 px into **overlapping ~320 px tiles** (e.g. 2×3 for a full screen) and score each tile, stopping at the first one over the threshold.
-
-- **Effect**: body parts reach the model ~3× larger.
-- **Cost**: one inference per tile, only for large crops (6 tiles ≈ 0.6 s on a mid-range phone). Model and APK size unchanged.
-- **Change**: in `maybeScanForNsfwContent`, before `detector.predict(crop)`; the detector itself is untouched.
-
-### 2. A Larger Input / Model
-NudeNet v3.4 also publishes a **`640m`** model (YOLOv8m, trained at 640). Alternatively, the `320n` weights can be re-exported for a 640 input (YOLOv8 is fully convolutional), with a smaller gain since they were trained at 320.
-
-- **Effect**: best accuracy on small details, and on detection in general for `640m`.
-- **Cost**: roughly 4× the pixels, and for `640m` a much larger network. Expect around 1–2 s per crop on 2 CPU threads and a ~100 MB larger APK (estimates, not measured). With scans every 2 s that approaches continuous inference, so battery and heat need checking.
-- **Change**: convert `640m.onnx` with `onnx2tf` and replace the asset. The output becomes `[1, 22, 8400]` (80² + 40² + 20²). `NsfwContentDetector` hardcodes `INPUT_SIZE = 320` and `NUM_ANCHORS = 2100`; reading both from the interpreter's input and output tensor shapes would let models be swapped without code changes.
-
-### Related: Periodic Rescan
-Independent of the two above: while a target app is in the foreground, also rescan on a timer (e.g. every 3 s) when no events arrive, keeping the existing throttle, confirmation and in-flight guard. This closes the *videos with nothing else changing* gap, at the cost of a screenshot and one inference every few seconds in target apps only. (Android allows an accessibility screenshot every 333 ms.)
+For possible improvements under consideration (not yet implemented), see [Review & Known Limitations](Review-and-Known-Limitations#34-visual-blocking-detection-gaps).
