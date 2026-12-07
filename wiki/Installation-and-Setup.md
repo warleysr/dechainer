@@ -105,7 +105,7 @@ Advanced features—such as Keyword Blocking, Visual ML Blocking, Activity Block
 4. Turn the switch **ON** and confirm the system prompt.
 
 > [!NOTE]
-> **Anti-Tampering Safeguard**: If the Accessibility Service is ever turned off, Déchaîner immediately suspends all protected apps (apps with time limits or keyword/visual restrictions) and blocks app installations globally until the service is re-enabled. This prevents relapsing by killing the accessibility service.
+> **Anti-Tampering Safeguard**: If the Accessibility Service is ever turned off, Déchaîner immediately suspends all controlled apps (apps with time limits, time windows, reopening cooldowns, keyword blocking, visual blocking, or screen/activity blocking) and blocks installing new apps globally until the service is re-enabled. This prevents bypassing protections or installing unrestricted apps by killing the accessibility service.
 
 ---
 

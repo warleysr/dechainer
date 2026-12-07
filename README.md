@@ -85,7 +85,7 @@ Déchaîner is granted two special powers that ordinary apps never get:
   </tr>
 </table>
 
-Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app/). From then on, the Accessibility Service is protected against being turned off, and only your **recovery code** can take either power away. That code lives on a piece of paper, not in your head.
+Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app/). Only your **recovery code** can remove Device Owner privileges. If the Accessibility Service is turned off, Déchaîner immediately suspends all controlled apps (apps with time limits, time windows, reopening cooldowns, word blocking, visual blocking or screen/activity blocking) and blocks installing new apps until the service is re-enabled. That recovery code lives on a piece of paper, not in your head.
 
 ## Highlights
 
@@ -210,7 +210,7 @@ Becoming Device Owner requires a bridge between user space and system space. Fol
 2. **Enable Wireless Debugging** in Developer Options and pair it with Shizuku.
 3. **Download and open Déchaîner** from the [latest release](https://github.com/warleysr/dechainer/releases/latest), and grant it access to Shizuku.
 4. **Become Device Owner.** In the Config tab, follow the prompts to register the app as Device Owner. Déchaîner automatically bypasses the setup completion check so there is **no need to remove user accounts** from the device.
-5. **Enable the Accessibility Service.** Still in the Config tab, turn on *Advanced blocking* (also applied through Shizuku). It's required for word blocking, visual blocking, activity blocking, torrent blocking, time limits and color modes. App installation is blocked while this service is off, so an unrestricted browser can't be installed in the meantime.
+5. **Enable the Accessibility Service.** Still in the Config tab, turn on *Advanced blocking* (also applied through Shizuku). It's required for word blocking, visual blocking, activity blocking, torrent blocking, time limits and color modes. If this service is turned off, all controlled apps are suspended and installing new apps is blocked until it is re-enabled (so an unrestricted browser or app can't be installed in the meantime).
 
 ## Recovery and Safety
 

@@ -1678,8 +1678,10 @@ class DechainerAccessibilityService : AccessibilityService() {
             .flatMap { it.packageNames }
         val screenRulePackages = compiledScreenRules
             .mapNotNull { it.rule.packageName.takeIf { pkg -> pkg.isNotBlank() } }
+        val visualBlockingPackages = if (nsfwEnabled) nsfwTargetPackages else emptySet()
 
         return targetPackages
+            .union(visualBlockingPackages)
             .union(screenRulePackages)
             .union(limitPrefs.all.keys)
             .union(weeklyLimitPrefs.all.keys)
