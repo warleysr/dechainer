@@ -47,6 +47,7 @@ import io.github.warleysr.dechainer.data.AppTimeWindows
 import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.ColorFilterSettings
+import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.data.StatsRepository
@@ -601,6 +602,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         isRunning = true
         disablingService = false
+        CrashLogRepository.recordServiceEvent(applicationContext, "onServiceConnected")
 
         limitPrefs = getSharedPreferences(AppTimeLimits.PREFS_NAME, MODE_PRIVATE)
         weeklyLimitPrefs = getSharedPreferences(AppTimeLimits.WEEKLY_PREFS_NAME, MODE_PRIVATE)
@@ -715,6 +717,10 @@ class DechainerAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        CrashLogRepository.recordServiceEvent(
+            applicationContext,
+            "onUnbind (disablingService=$disablingService)"
+        )
         unregisterReceiver(packageReceiver)
         unregisterReceiver(screenReceiver)
         limitPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
@@ -780,6 +786,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
+        CrashLogRepository.recordServiceEvent(applicationContext, "onInterrupt")
         handler.removeCallbacks(blockRunnable)
         handler.removeCallbacks(windowEndRunnable)
         handler.removeCallbacks(warnTickRunnable)

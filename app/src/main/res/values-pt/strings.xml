@@ -782,6 +782,22 @@
     <string name="do_text_reset_done">Restaurado para o padrão do sistema</string>
     <string name="do_text_reset_all_done">Todos os textos restaurados para o padrão</string>
     <string name="do_text_update_error">Não foi possível atualizar o texto</string>
+
+    <!-- Crash Logs -->
+    <string name="crash_logs">Logs de crash</string>
+    <string name="crash_logs_desc">Exportar logs locais de crash e diagnóstico</string>
+    <string name="crash_logs_dialog_title">Logs de crash e diagnóstico</string>
+    <string name="crash_logs_count">%1$d log(s) de crash/encerramento registrado(s)</string>
+    <string name="crash_logs_last_recorded">Último registro: %1$s</string>
+    <string name="crash_logs_empty">Nenhum crash registrado ainda. Você ainda pode exportar as informações de diagnóstico e eventos do serviço.</string>
+    <string name="crash_logs_privacy_note">Os logs ficam apenas no seu dispositivo e nunca incluem conteúdo da tela ou dados pessoais.</string>
+    <string name="crash_logs_share">Compartilhar</string>
+    <string name="crash_logs_save">Salvar arquivo</string>
+    <string name="crash_logs_clear">Limpar logs</string>
+    <string name="crash_logs_share_chooser">Compartilhar logs de crash</string>
+    <string name="crash_logs_saved">Logs de crash salvos</string>
+    <string name="crash_logs_export_error">Falha ao exportar logs de crash</string>
+    <string name="crash_logs_cleared">Logs de crash limpos</string>
 </resources>
 
 

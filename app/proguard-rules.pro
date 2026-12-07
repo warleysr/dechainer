@@ -7,3 +7,6 @@
 
 # LSPosed HiddenApiBypass
 -keep class org.lsposed.hiddenapibypass.** { *; }
+
+# Keep source file names and line numbers for readable local crash logs in release builds
+-keepattributes SourceFile,LineNumberTable

@@ -786,6 +786,22 @@
     <string name="do_text_reset_done">Restored to system default</string>
     <string name="do_text_reset_all_done">All texts restored to system default</string>
     <string name="do_text_update_error">Failed to update Device Owner text</string>
+
+    <!-- Crash Logs -->
+    <string name="crash_logs">Crash logs</string>
+    <string name="crash_logs_desc">Export local crash and diagnostic logs</string>
+    <string name="crash_logs_dialog_title">Crash &amp; diagnostic logs</string>
+    <string name="crash_logs_count">%1$d crash/exit log(s) recorded</string>
+    <string name="crash_logs_last_recorded">Last recorded: %1$s</string>
+    <string name="crash_logs_empty">No crashes recorded yet. You can still export device diagnostic info and service lifecycle logs.</string>
+    <string name="crash_logs_privacy_note">Logs are stored only on your device and never include screen content or personal data.</string>
+    <string name="crash_logs_share">Share</string>
+    <string name="crash_logs_save">Save file</string>
+    <string name="crash_logs_clear">Clear logs</string>
+    <string name="crash_logs_share_chooser">Share crash logs</string>
+    <string name="crash_logs_saved">Crash logs saved</string>
+    <string name="crash_logs_export_error">Failed to export crash logs</string>
+    <string name="crash_logs_cleared">Crash logs cleared</string>
 </resources>
 
 

@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.ColorFilterController
+import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
@@ -50,6 +51,8 @@ class DechainerApplication : Application() {
 
         instance = this
 
+        CrashLogRepository.install(this)
+
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
@@ -69,6 +72,10 @@ class DechainerApplication : Application() {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         })
+
+        applicationScope.launch {
+            CrashLogRepository.captureHistoricalProcessExits(this@DechainerApplication)
+        }
 
         applicationScope.launch {
             AppRepository.getApps()

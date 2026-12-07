@@ -1,6 +1,9 @@
 package io.github.warleysr.dechainer.screens.tabs
 
 import android.app.admin.DevicePolicyManager
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,6 +13,7 @@ import androidx.compose.material.icons.outlined.Adb
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.BatterySaver
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.FileDownload
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.core.content.FileProvider
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,6 +49,7 @@ import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.BatteryOptimization
 import io.github.warleysr.dechainer.data.CalendarDisguiseManager
+import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
 import io.github.warleysr.dechainer.screens.common.PermanentBadge
@@ -60,7 +66,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.DateFormat
+import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -81,6 +90,8 @@ fun ConfigTab(
     var confirmForcedRemoval by remember { mutableStateOf(false) }
     var showGitHubUpdateDialog by remember { mutableStateOf(false) }
     var showEnableCalendarDisguiseDialog by remember { mutableStateOf(false) }
+    var showCrashLogsDialog by remember { mutableStateOf(false) }
+    var isExportingCrashLogs by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -88,13 +99,47 @@ fun ConfigTab(
     val shizukuNotRunningMsg = stringResource(R.string.shizuku_not_running)
     val ownerPrivilegesFirstMsg = stringResource(R.string.get_owner_privileges_first)
     val advancedBlockingRequiredMsg = stringResource(R.string.advanced_blocking_required)
+    val crashLogsSavedMsg = stringResource(R.string.crash_logs_saved)
+    val crashLogsExportErrorMsg = stringResource(R.string.crash_logs_export_error)
+    val crashLogsClearedMsg = stringResource(R.string.crash_logs_cleared)
+    val crashLogsShareChooserTitle = stringResource(R.string.crash_logs_share_chooser)
 
     var shuffleKeyboard by remember { mutableStateOf(SecurityManager.isShuffleKeyboardEnabled(context)) }
     var blockTorrents by remember { mutableStateOf(SecurityManager.isBlockTorrentsEnabled(context)) }
     var calendarDisguise by remember { mutableStateOf(CalendarDisguiseManager.isEnabled(context)) }
     var batteryExempt by remember { mutableStateOf(BatteryOptimization.isExempt(context)) }
+    var crashLogCount by remember { mutableIntStateOf(CrashLogRepository.getCrashLogCount(context)) }
+    var latestCrashTimestamp by remember { mutableStateOf(CrashLogRepository.getLatestCrashTimestamp(context)) }
+    var hasAnyCrashLogs by remember { mutableStateOf(CrashLogRepository.hasAnyLogs(context)) }
+    val refreshCrashLogState = {
+        crashLogCount = CrashLogRepository.getCrashLogCount(context)
+        latestCrashTimestamp = CrashLogRepository.getLatestCrashTimestamp(context)
+        hasAnyCrashLogs = CrashLogRepository.hasAnyLogs(context)
+    }
+    val saveCrashLogsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            isExportingCrashLogs = true
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val report = CrashLogRepository.buildExportReport(context)
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(report.toByteArray(Charsets.UTF_8))
+                    } != null
+                } catch (_: Throwable) {
+                    false
+                }
+            }
+            isExportingCrashLogs = false
+            showCrashLogsDialog = false
+            snackbarHostState.showSnackbar(if (ok) crashLogsSavedMsg else crashLogsExportErrorMsg)
+        }
+    }
     LifecycleResumeEffect(Unit) {
         batteryExempt = BatteryOptimization.isExempt(context)
+        refreshCrashLogState()
         onPauseOrDispose { }
     }
 
@@ -451,6 +496,33 @@ fun ConfigTab(
             }
             item {
                 ListItem(
+                    headlineContent = { Text(stringResource(R.string.crash_logs)) },
+                    supportingContent = { Text(stringResource(R.string.crash_logs_desc)) },
+                    leadingContent = { Icon(Icons.Outlined.BugReport, "") },
+                    trailingContent = if (crashLogCount > 0) {
+                        {
+                            Badge(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            ) {
+                                Text(crashLogCount.toString())
+                            }
+                        }
+                    } else null,
+                    modifier = Modifier.clickable {
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                CrashLogRepository.captureHistoricalProcessExits(context)
+                            }
+                            refreshCrashLogState()
+                            showCrashLogsDialog = true
+                        }
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                ListItem(
                     headlineContent = { Text(stringResource(R.string.app_update_check)) },
                     supportingContent = {
                         Text(stringResource(R.string.app_update_current_version, BuildConfig.VERSION_NAME))
@@ -640,6 +712,63 @@ fun ConfigTab(
 
     if (showGitHubUpdateDialog) {
         GitHubUpdateDialog(onDismiss = { showGitHubUpdateDialog = false })
+    }
+
+    if (showCrashLogsDialog) {
+        CrashLogsDialog(
+            crashCount = crashLogCount,
+            latestTimestamp = latestCrashTimestamp,
+            hasAnyLogs = hasAnyCrashLogs,
+            isExporting = isExportingCrashLogs,
+            onDismiss = { if (!isExportingCrashLogs) showCrashLogsDialog = false },
+            onShare = {
+                scope.launch {
+                    isExportingCrashLogs = true
+                    val exportFile = withContext(Dispatchers.IO) {
+                        try {
+                            CrashLogRepository.writeExportFileToCache(context)
+                        } catch (_: Throwable) {
+                            null
+                        }
+                    }
+                    isExportingCrashLogs = false
+                    if (exportFile == null) {
+                        snackbarHostState.showSnackbar(crashLogsExportErrorMsg)
+                        return@launch
+                    }
+                    try {
+                        val uri = FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            exportFile
+                        )
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_SUBJECT, exportFile.name)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        showCrashLogsDialog = false
+                        context.startActivity(Intent.createChooser(shareIntent, crashLogsShareChooserTitle))
+                    } catch (_: Throwable) {
+                        snackbarHostState.showSnackbar(crashLogsExportErrorMsg)
+                    }
+                }
+            },
+            onSaveFile = {
+                saveCrashLogsLauncher.launch(CrashLogRepository.suggestedExportFileName())
+            },
+            onClear = {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        CrashLogRepository.clearAllLogs(context)
+                    }
+                    refreshCrashLogState()
+                    showCrashLogsDialog = false
+                    snackbarHostState.showSnackbar(crashLogsClearedMsg)
+                }
+            }
+        )
     }
 
     if (showEnableCalendarDisguiseDialog) {
@@ -899,6 +1028,92 @@ fun KeyboardTypeDialog(
                 Text(stringResource(R.string.cancel))
             }
         }
+    )
+}
+
+@Composable
+private fun CrashLogsDialog(
+    crashCount: Int,
+    latestTimestamp: Long?,
+    hasAnyLogs: Boolean,
+    isExporting: Boolean,
+    onDismiss: () -> Unit,
+    onShare: () -> Unit,
+    onSaveFile: () -> Unit,
+    onClear: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.crash_logs_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (crashCount > 0) {
+                    Text(
+                        text = stringResource(R.string.crash_logs_count, crashCount),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (latestTimestamp != null) {
+                        val formatted = remember(latestTimestamp) {
+                            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                .format(Date(latestTimestamp))
+                        }
+                        Text(
+                            text = stringResource(R.string.crash_logs_last_recorded, formatted),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Text(stringResource(R.string.crash_logs_empty))
+                }
+
+                Text(
+                    text = stringResource(R.string.crash_logs_privacy_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Button(
+                    onClick = onShare,
+                    enabled = !isExporting,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isExporting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(stringResource(R.string.crash_logs_share))
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onSaveFile,
+                    enabled = !isExporting,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.crash_logs_save))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, enabled = !isExporting) {
+                Text(stringResource(R.string.close))
+            }
+        },
+        dismissButton = if (hasAnyLogs) {
+            {
+                TextButton(onClick = onClear, enabled = !isExporting) {
+                    Text(
+                        text = stringResource(R.string.crash_logs_clear),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        } else null
     )
 }
 
