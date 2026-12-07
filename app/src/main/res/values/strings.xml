@@ -759,7 +759,6 @@
     <string name="hide_apps_show_action">Show apps</string>
     <string name="hide_apps_list_title">Selected apps</string>
     <string name="hide_apps_empty">No apps selected.</string>
-    <string name="hide_apps_empty_dialog_text">Select apps in Config &gt; Hide apps first.</string>
     <string name="hide_apps_restriction_active">Restriction active: %1$s</string>
     <string name="hidden_label">Hidden</string>
     <string name="hide_apps_channel_name">Hidden apps status</string>

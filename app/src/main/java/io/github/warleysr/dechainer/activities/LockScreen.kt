@@ -22,8 +22,6 @@ import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,7 +38,6 @@ import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
-import io.github.warleysr.dechainer.data.HiddenAppsManager
 import io.github.warleysr.dechainer.screens.common.ApkUpdateDialog
 import io.github.warleysr.dechainer.screens.common.ApkUpdateIntroDialog
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
@@ -66,9 +63,6 @@ fun LockScreen(onAuthenticated: () -> Unit) {
 
     val context = LocalContext.current
     var focusStatus by remember { mutableStateOf(FocusMode.getStatus(context)) }
-    var hiddenAppsActive by remember { mutableStateOf(HiddenAppsManager.isHidingActive(context)) }
-    var hiddenAppsCount by remember { mutableIntStateOf(HiddenAppsManager.getSelectedPackages(context).size) }
-    var showNoHiddenAppsDialog by remember { mutableStateOf(false) }
     val recoveryGate = rememberRecoveryGate()
 
     // Updating apps needs no authentication: only APKs of apps that are already installed go through.
@@ -138,8 +132,6 @@ fun LockScreen(onAuthenticated: () -> Unit) {
             impulseRemaining = SecurityManager.getImpulseBlockRemainingTime(context)
             FocusMode.syncIfDue(context)
             focusStatus = FocusMode.getStatus(context)
-            hiddenAppsActive = HiddenAppsManager.isHidingActive(context)
-            hiddenAppsCount = HiddenAppsManager.getSelectedPackages(context).size
             delay(1.seconds)
         }
     }
@@ -167,40 +159,6 @@ fun LockScreen(onAuthenticated: () -> Unit) {
             // Occasional actions, kept low-key so they don't compete with the colored ones above.
             if (isOwner) {
                 if (showAccess) Spacer(modifier = Modifier.height(12.dp))
-                if (hiddenAppsCount > 0 || hiddenAppsActive) {
-                    SmallActionButton(
-                        icon = if (hiddenAppsActive) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                        title = if (hiddenAppsActive) {
-                            stringResource(R.string.hide_apps_show_action)
-                        } else {
-                            stringResource(R.string.hide_apps_hide_action)
-                        },
-                        containerColor = if (hiddenAppsActive) {
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        },
-                        contentColor = if (hiddenAppsActive) {
-                            MaterialTheme.colorScheme.onTertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        },
-                        onClick = {
-                            hiddenAppsActive = HiddenAppsManager.toggleHiding(context)
-                            hiddenAppsCount = HiddenAppsManager.getSelectedPackages(context).size
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                } else {
-                    QuietActionButton(
-                        icon = Icons.Outlined.VisibilityOff,
-                        title = stringResource(R.string.hide_apps_hide_action),
-                        onClick = { showNoHiddenAppsDialog = true },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     QuietActionButton(
                         icon = Icons.Outlined.HourglassBottom,
@@ -301,19 +259,6 @@ fun LockScreen(onAuthenticated: () -> Unit) {
 
         pickedApk?.let { uri ->
             key(uri) { ApkUpdateDialog(uri = uri, onFinish = { pickedApk = null }) }
-        }
-
-        if (showNoHiddenAppsDialog) {
-            AlertDialog(
-                onDismissRequest = { showNoHiddenAppsDialog = false },
-                title = { Text(stringResource(R.string.hide_apps)) },
-                text = { Text(stringResource(R.string.hide_apps_empty_dialog_text)) },
-                confirmButton = {
-                    TextButton(onClick = { showNoHiddenAppsDialog = false }) {
-                        Text(stringResource(R.string.confirm))
-                    }
-                }
-            )
         }
 
         RecoveryGateDialog(recoveryGate)

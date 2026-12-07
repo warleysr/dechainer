@@ -755,7 +755,6 @@
     <string name="hide_apps_show_action">Mostrar apps</string>
     <string name="hide_apps_list_title">Apps selecionados</string>
     <string name="hide_apps_empty">Nenhum app selecionado.</string>
-    <string name="hide_apps_empty_dialog_text">Selecione os apps em Config &gt; Esconder apps primeiro.</string>
     <string name="hide_apps_restriction_active">Restrição ativa: %1$s</string>
     <string name="hidden_label">Oculto</string>
     <string name="hide_apps_channel_name">Status dos apps ocultos</string>
