@@ -14,6 +14,10 @@ object VisualBlockingSettings {
     const val KEY_CATEGORIES = "categories"
     const val KEY_THRESHOLD = "threshold"
 
+    // Per-category threshold overrides, stored as "CATEGORY=0.30" entries. A category without an
+    // entry uses KEY_THRESHOLD (the global threshold) as its fallback.
+    const val KEY_CATEGORY_THRESHOLDS = "category_thresholds"
+
     // Escalation: instead of only kicking the user out of the app on every detection, suspend the
     // app entirely once it has been blocked KEY_SUSPEND_BLOCK_COUNT times within
     // KEY_SUSPEND_WINDOW_MINUTES, for KEY_SUSPEND_DURATION_MINUTES. Off by default, so the
@@ -25,8 +29,12 @@ object VisualBlockingSettings {
 
     val DEFAULT_TARGET_PACKAGES: Set<String> = setOf("com.reddit.frontpage")
 
-    // Default categories: strictly explicit, exposed anatomical regions (NudeNet v3 detector)
-    val DEFAULT_CATEGORIES: Set<String> = setOf(
+    const val DEFAULT_THRESHOLD = 0.45f
+    const val DEFAULT_SUSPEND_BLOCK_COUNT = 5
+    const val DEFAULT_SUSPEND_WINDOW_MINUTES = 15
+    const val DEFAULT_SUSPEND_DURATION_MINUTES = 30
+
+    val EXPLICIT_CATEGORIES: List<String> = listOf(
         "FEMALE_GENITALIA_EXPOSED",
         "MALE_GENITALIA_EXPOSED",
         "ANUS_EXPOSED",
@@ -34,25 +42,54 @@ object VisualBlockingSettings {
         "BUTTOCKS_EXPOSED"
     )
 
-    const val DEFAULT_THRESHOLD = 0.45f
-    const val DEFAULT_SUSPEND_BLOCK_COUNT = 5
-    const val DEFAULT_SUSPEND_WINDOW_MINUTES = 15
-    const val DEFAULT_SUSPEND_DURATION_MINUTES = 30
+    val DEFAULT_CATEGORIES: Set<String> = EXPLICIT_CATEGORIES.toSet()
 
-    // Sensitive categories that can be toggled in the UI:
-    // 5 explicit exposed + 4 covered/suggestive (swimwear/lingerie).
-    // Safe anatomical classes (faces, bellies, feet, armpits, male breasts) are excluded to prevent false positives.
-    val SELECTABLE_CATEGORIES: List<String> = listOf(
-        "FEMALE_GENITALIA_EXPOSED",
-        "MALE_GENITALIA_EXPOSED",
-        "ANUS_EXPOSED",
-        "FEMALE_BREAST_EXPOSED",
-        "BUTTOCKS_EXPOSED",
+    // Covered / suggestive (swimwear, lingerie, underwear).
+    val SUGGESTIVE_CATEGORIES: List<String> = listOf(
         "FEMALE_BREAST_COVERED",
         "BUTTOCKS_COVERED",
         "FEMALE_GENITALIA_COVERED",
         "ANUS_COVERED"
     )
+
+    // The sexual classes, in the groups the settings screen shows. The model's other classes (faces,
+    // belly, armpits, male chest, feet) are left out: they match ordinary photos of people.
+    val SELECTABLE_CATEGORIES: List<String> = EXPLICIT_CATEGORIES + SUGGESTIVE_CATEGORIES
+
+    /** Reads stored overrides, dropping unknown categories and unparsable or out-of-range values. */
+    fun parseCategoryThresholds(saved: Set<String>?): Map<String, Float> =
+        saved.orEmpty().mapNotNull { entry ->
+            val category = entry.substringBefore('=', "")
+            val value = entry.substringAfter('=', "").toFloatOrNull()
+            if (category in SELECTABLE_CATEGORIES && value != null && value in 0f..1f) category to value else null
+        }.toMap()
+
+    fun encodeCategoryThresholds(thresholds: Map<String, Float>): Set<String> =
+        thresholds.mapTo(mutableSetOf()) { (category, value) -> "$category=$value" }
+
+    fun effectiveThreshold(category: String, global: Float, overrides: Map<String, Float>): Float =
+        overrides[category] ?: global
+
+    /**
+     * The enabled category with the highest score above its effective threshold (its override, or the
+     * global threshold), paired with that score; null when nothing should block.
+     */
+    fun highestOverThreshold(
+        scores: Map<String, Float>,
+        enabled: Set<String>,
+        global: Float,
+        overrides: Map<String, Float>
+    ): Pair<String, Float>? = enabled
+        .mapNotNull { category -> scores[category]?.let { category to it } }
+        .filter { (category, score) -> score > effectiveThreshold(category, global, overrides) }
+        .maxByOrNull { it.second }
+
+    /**
+     * Whether changing [category]'s override from what's stored to [newOverride] (null = use the
+     * global threshold) loosens protection, i.e. raises its effective threshold.
+     */
+    fun isLooserOverride(category: String, newOverride: Float?, global: Float, overrides: Map<String, Float>): Boolean =
+        (newOverride ?: global) > effectiveThreshold(category, global, overrides)
 
     /**
      * Sanitizes and migrates categories: converts legacy GantMan categories ("porn", "hentai", "sexy", "drawings")

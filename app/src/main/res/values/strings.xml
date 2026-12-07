@@ -437,15 +437,15 @@
 
     <string name="visual_blocking">Visual blocking</string>
     <string name="visual_blocking_desc">Detects inappropriate images, gifs and videos with an on-device ML model</string>
-    <string name="visual_blocking_explanation">This feature scans images, gifs and videos shown on screen in the selected apps using a machine learning model that runs entirely on your device — nothing is uploaded or sent anywhere. When content matching the selected categories is detected above the chosen sensitivity, the app is closed automatically.</string>
+    <string name="visual_blocking_explanation">This feature scans images, gifs and videos shown on screen in the selected apps using a machine learning model that runs entirely on your device — nothing is uploaded or sent anywhere. When a selected category scores above its threshold, the app is closed automatically.</string>
     <string name="visual_blocking_enable">Enable visual blocking</string>
     <string name="visual_blocking_requires_accessibility">Requires advanced blocking (accessibility service) to be enabled</string>
     <string name="visual_blocking_apps_section">Monitored apps</string>
     <string name="visual_blocking_apps_selected">%1$d apps selected</string>
     <string name="visual_blocking_categories_section">Categories to block</string>
-    <string name="visual_blocking_categories_desc">Select which categories detected by the model should trigger blocking</string>
-    <string name="visual_blocking_threshold_section">Sensitivity</string>
-    <string name="visual_blocking_threshold_desc">Minimum combined score of the selected categories needed to trigger blocking</string>
+    <string name="visual_blocking_categories_desc">Select which body parts detected by the model trigger blocking. Tap the tune icon next to an enabled category to give it its own threshold.</string>
+    <string name="visual_blocking_threshold_section">Global threshold</string>
+    <string name="visual_blocking_threshold_desc">Blocks when an enabled category scores above its threshold. Categories without their own threshold use this one. Lower values block more.</string>
     <string name="visual_blocking_locked">Unlock to edit</string>
     <string name="visual_blocking_suspend">Suspend app</string>
     <string name="visual_blocking_suspend_desc">Instead of only closing the app on every detection, suspend it for a while once it is blocked repeatedly</string>
@@ -469,6 +469,12 @@
     <string name="nudenet_category_buttocks_covered">Buttocks (covered / swimwear / underwear)</string>
     <string name="nudenet_category_female_genitalia_covered">Female genitalia (covered)</string>
     <string name="nudenet_category_anus_covered">Anus (covered)</string>
+    <string name="visual_blocking_group_explicit">Explicit</string>
+    <string name="visual_blocking_group_suggestive">Suggestive (covered)</string>
+    <string name="visual_blocking_custom_threshold">Custom threshold: %1$d%%</string>
+    <string name="visual_blocking_threshold_use_global">Use global (%1$d%%)</string>
+    <string name="visual_blocking_category_threshold_title">Threshold: %1$s</string>
+    <string name="visual_blocking_category_threshold_desc">Blocks when this category scores above this value. Lower is stricter; raising it requires the recovery code.</string>
 
     <string name="usage_warning_channel_silent">Usage warning (silent)</string>
     <string name="usage_warning_channel_sound">Usage warning (sound)</string>
@@ -753,7 +759,6 @@
     <string name="hide_apps_show_action">Show apps</string>
     <string name="hide_apps_list_title">Selected apps</string>
     <string name="hide_apps_empty">No apps selected.</string>
-    <string name="hide_apps_empty_dialog_text">Select apps in Config &gt; Hide apps first.</string>
     <string name="hide_apps_restriction_active">Restriction active: %1$s</string>
     <string name="hidden_label">Hidden</string>
     <string name="hide_apps_channel_name">Hidden apps status</string>

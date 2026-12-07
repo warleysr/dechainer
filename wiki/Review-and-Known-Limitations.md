@@ -8,13 +8,7 @@ Contributors and developers should use this document as a backlog of areas requi
 
 ## 1. UX & Configuration Friction Points
 
-### 1.1 Inverted Intuition on the Visual Blocker Sensitivity Slider (Issues #82, #83)
-- **Problem**: In **Config > Visual Blocking**, the slider controls the confidence threshold percentage (0% to 100%).
-- **Current Behavior**: A *higher* percentage (e.g., 75%) means the machine learning model requires a higher confidence score before triggering, which **decreases** false positives. Conversely, a *lower* percentage (e.g., 20%) triggers aggressively on almost anything (default: 45%).
-- **User Confusion**: Users frequently interpret "Sensitivity" as "detection power" (thinking 90% is hyper-sensitive and 10% is relaxed). As a result, users experiencing false alarms dial the slider down to 10% or 1%, which makes the false triggers worse.
-- **Recommendation for Review**: Clarify the label in `VisualBlockingScreen.kt` from *"Sensitivity"* to *"Strictness / Confidence Threshold"*, and add explicit helper text: *"Higher values reduce false alarms; lower values trigger more aggressively."*
-
-### 1.2 Browser Search Suggestions Triggering Passive Keyword Blocks (Issue #81)
+### 1.1 Browser Search Suggestions Triggering Passive Keyword Blocks (Issue #81)
 - **Problem**: When a user adds a word like `proxy` to Passive Blocking on a browser and types `pro` in the URL bar, the search engine's dropdown suggests `proxy list`.
 - **Current Behavior**: The Accessibility Service detects the text `proxy` on screen and immediately terminates the browser.
 - **Recommendation for Review**: Consider ignoring text nodes located inside `AutoCompleteTextView` or search engine suggestion list containers, or display an in-app tip advising users to use **Active Blocking** on browsers instead of Passive Scanning.

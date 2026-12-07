@@ -150,6 +150,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var nsfwTargetPackages: Set<String> = VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
     private var nsfwCategories: Set<String> = VisualBlockingSettings.DEFAULT_CATEGORIES
     private var nsfwThreshold: Float = VisualBlockingSettings.DEFAULT_THRESHOLD
+    private var nsfwCategoryThresholds: Map<String, Float> = emptyMap()
     private var nsfwSuspendEnabled: Boolean = false
     private var nsfwSuspendBlockCount: Int = VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT
     private var nsfwSuspendWindowMinutes: Int = VisualBlockingSettings.DEFAULT_SUSPEND_WINDOW_MINUTES
@@ -380,6 +381,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         )
         nsfwThreshold = visualBlockingPrefs.getFloat(
             VisualBlockingSettings.KEY_THRESHOLD, VisualBlockingSettings.DEFAULT_THRESHOLD
+        )
+        nsfwCategoryThresholds = VisualBlockingSettings.parseCategoryThresholds(
+            visualBlockingPrefs.getStringSet(VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS, null)
         )
         nsfwSuspendEnabled = visualBlockingPrefs.getBoolean(
             VisualBlockingSettings.KEY_SUSPEND_ENABLED, false
@@ -1242,7 +1246,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                             val detector = nsfwDetector
                                 ?: NsfwContentDetector(applicationContext).also { nsfwDetector = it }
 
-                            var maxUnsafeScore = 0f
+                            var hit: Pair<String, Float>? = null
                             for (region in mediaRegions) {
                                 val crop = cropToBitmap(softwareBitmap, region) ?: continue
 
@@ -1252,28 +1256,37 @@ class DechainerAccessibilityService : AccessibilityService() {
                                 crop.recycle()
 
                                 val categories = nsfwCategories
-                                val threshold = nsfwThreshold
-                                val unsafeScore = detector.unsafeScore(scores, categories)
-                                val scoresText = NsfwContentDetector.LABELS.zip(scores.toList())
-                                    .joinToString { (label, score) -> "$label=${"%.3f".format(score)}" }
-                                Timber.d(
-                                    "NSFW scan region=$region (${elapsedMs}ms): $scoresText, " +
-                                        "unsafe(${categories.joinToString("+")})=${"%.3f".format(unsafeScore)}"
-                                )
+                                val global = nsfwThreshold
+                                val overrides = nsfwCategoryThresholds
+                                val scoreByCategory = NsfwContentDetector.LABELS.zip(scores.toList()).toMap()
+                                if (BuildConfig.DEBUG) {
+                                    val scoresText = scoreByCategory.entries
+                                        .joinToString { (label, score) -> "$label=${"%.3f".format(score)}" }
+                                    val selectedText = categories.joinToString { category ->
+                                        val limit = VisualBlockingSettings.effectiveThreshold(category, global, overrides)
+                                        "$category ${"%.3f".format(scoreByCategory[category] ?: 0f)}/${"%.2f".format(limit)}"
+                                    }
+                                    Timber.d(
+                                        "NSFW scan region=$region (${elapsedMs}ms): $scoresText, " +
+                                            "selected(score/threshold): $selectedText"
+                                    )
+                                }
 
-                                if (unsafeScore > maxUnsafeScore) maxUnsafeScore = unsafeScore
-                                if (unsafeScore > threshold) break
+                                hit = VisualBlockingSettings.highestOverThreshold(scoreByCategory, categories, global, overrides)
+                                if (hit != null) break
                             }
                             softwareBitmap.recycle()
 
-                            if (maxUnsafeScore > nsfwThreshold) {
+                            val violation = hit
+                            if (violation != null) {
+                                val hitText = "${violation.first}=${"%.3f".format(violation.second)}"
                                 val nowMs = SystemClock.elapsedRealtime()
                                 val isConfirmed = (pendingNsfwViolationPkg == pkg) && (nowMs - pendingNsfwViolationTimestamp <= 4000L)
 
                                 if (isConfirmed) {
                                     pendingNsfwViolationPkg = null
                                     pendingNsfwViolationTimestamp = 0L
-                                    Timber.d("NSFW scan: confirmed violation on $pkg (score=${"%.3f".format(maxUnsafeScore)}), blocking")
+                                    Timber.d("NSFW scan: confirmed violation on $pkg ($hitText), blocking")
                                     withContext(Dispatchers.Main) {
                                         if (currentPackage in nsfwTargetPackages) {
                                             executeNsfwBlocking(pkg)
@@ -1282,7 +1295,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                                 } else {
                                     pendingNsfwViolationPkg = pkg
                                     pendingNsfwViolationTimestamp = nowMs
-                                    Timber.d("NSFW scan: suspected violation on $pkg (score=${"%.3f".format(maxUnsafeScore)}), awaiting frame confirmation")
+                                    Timber.d("NSFW scan: suspected violation on $pkg ($hitText), awaiting frame confirmation")
                                     serviceScope.launch {
                                         kotlinx.coroutines.delay(500L)
                                         lastNsfwScanElapsedMs = 0L

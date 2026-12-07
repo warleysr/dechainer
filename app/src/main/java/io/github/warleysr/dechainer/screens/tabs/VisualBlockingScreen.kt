@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +35,7 @@ import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.isLooserSet
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.viewmodels.VisualBlockingViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
@@ -44,6 +47,7 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_VISUAL_BLOCKING)
 
     val accessibilityActive = DechainerAccessibilityService.isRunning
+    var editingThresholdCategory by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (isPermanent) {
@@ -122,26 +126,23 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
             )
         }
 
-        items(VisualBlockingSettings.SELECTABLE_CATEGORIES) { category ->
-            val isSelected = viewModel.selectedCategories.contains(category)
-            val toggle = {
-                val loosening = isSelected
-                recoveryGate.change(loosening) {
-                    viewModel.toggleCategory(category)
-                }
+        CATEGORY_GROUPS.forEach { group ->
+            item(key = "group_${group.titleRes}") {
+                CategoryGroupHeader(group)
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { toggle() }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = { toggle() }
+            items(group.categories, key = { it }) { category ->
+                val isSelected = category in viewModel.selectedCategories
+                CategoryRow(
+                    category = category,
+                    selected = isSelected,
+                    override = viewModel.categoryThresholds[category],
+                    onToggle = {
+                        recoveryGate.change(loosening = isSelected) {
+                            viewModel.setCategoryEnabled(category, !isSelected)
+                        }
+                    },
+                    onEditThreshold = { editingThresholdCategory = category }
                 )
-                Text(categoryLabel(category), modifier = Modifier.padding(start = 8.dp))
             }
         }
 
@@ -186,7 +187,7 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "${(draftThreshold * 100).toInt()}%",
+                    "${draftThreshold.asPercent()}%",
                     modifier = Modifier.padding(start = 8.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -287,7 +288,75 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
         )
     }
 
+    editingThresholdCategory?.let { category ->
+        val global = viewModel.threshold
+        val current = viewModel.categoryThresholds[category]
+        CategoryThresholdDialog(
+            category = category,
+            current = current,
+            global = global,
+            onDismiss = { editingThresholdCategory = null },
+            onApply = { newOverride ->
+                editingThresholdCategory = null
+                if (newOverride != current) {
+                    // Raising a category's effective threshold loosens protection, so it needs the code.
+                    val loosening = VisualBlockingSettings.isLooserOverride(
+                        category, newOverride, global, viewModel.categoryThresholds
+                    )
+                    recoveryGate.change(loosening) { viewModel.setCategoryThreshold(category, newOverride) }
+                }
+            }
+        )
+    }
+
     RecoveryGateDialog(recoveryGate)
+}
+
+/** Sets [category]'s own threshold, or resets it to [global] (`onApply(null)`). */
+@Composable
+private fun CategoryThresholdDialog(
+    category: String,
+    current: Float?,
+    global: Float,
+    onDismiss: () -> Unit,
+    onApply: (Float?) -> Unit
+) {
+    var draft by remember(category) { mutableFloatStateOf(current ?: global) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.visual_blocking_category_threshold_title, categoryLabel(category))) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.visual_blocking_category_threshold_desc),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Slider(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        valueRange = 0f..1f,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text("${draft.asPercent()}%", modifier = Modifier.padding(start = 8.dp))
+                }
+                if (current != null) {
+                    TextButton(onClick = { onApply(null) }) {
+                        Text(stringResource(R.string.visual_blocking_threshold_use_global, global.asPercent()))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            // Saving the value it already has (e.g. the global one, untouched) changes nothing.
+            TextButton(onClick = { if (draft == (current ?: global)) onDismiss() else onApply(draft) }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }
 
 /**
@@ -353,6 +422,66 @@ private fun NumberSettingField(
             ),
             singleLine = true
         )
+    }
+}
+
+private class CategoryGroup(@StringRes val titleRes: Int, val categories: List<String>)
+
+private val CATEGORY_GROUPS = listOf(
+    CategoryGroup(R.string.visual_blocking_group_explicit, VisualBlockingSettings.EXPLICIT_CATEGORIES),
+    CategoryGroup(R.string.visual_blocking_group_suggestive, VisualBlockingSettings.SUGGESTIVE_CATEGORIES)
+)
+
+// Rounded, because float products such as 0.29f * 100 (28.999998) fall just short of whole numbers.
+private fun Float.asPercent(): Int = (this * 100).roundToInt()
+
+@Composable
+private fun CategoryGroupHeader(group: CategoryGroup) {
+    Text(
+        stringResource(group.titleRes),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+    )
+}
+
+/** An enabled category offers its own threshold; one that has it shows the value under its name. */
+@Composable
+private fun CategoryRow(
+    category: String,
+    selected: Boolean,
+    override: Float?,
+    onToggle: () -> Unit,
+    onEditThreshold: () -> Unit
+) {
+    val label = categoryLabel(category)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = selected, onCheckedChange = { onToggle() })
+        Column(modifier = Modifier.padding(start = 8.dp).weight(1f)) {
+            Text(label)
+            if (selected && override != null) {
+                Text(
+                    stringResource(R.string.visual_blocking_custom_threshold, override.asPercent()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (selected) {
+            IconButton(onClick = onEditThreshold) {
+                Icon(
+                    Icons.Outlined.Tune,
+                    contentDescription = stringResource(R.string.visual_blocking_category_threshold_title, label),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
