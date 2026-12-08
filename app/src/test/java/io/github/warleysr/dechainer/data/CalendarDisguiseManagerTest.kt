@@ -48,6 +48,10 @@ class CalendarDisguiseManagerTest {
         )
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             componentState(CalendarDisguiseManager.DEFAULT_ALIAS)
         )
     }
@@ -64,6 +68,33 @@ class CalendarDisguiseManagerTest {
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             componentState(CalendarDisguiseManager.CALENDAR_EN_ALIAS)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            componentState(CalendarDisguiseManager.DEFAULT_ALIAS)
+        )
+    }
+
+    @Test
+    fun `enabling disguise with Arabic locale activates Calendar AR alias`() {
+        CalendarDisguiseManager.setEnabled(context, true)
+        CalendarDisguiseManager.syncLauncherAlias(context, "ar")
+
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            componentState(CalendarDisguiseManager.CALENDAR_EN_ALIAS)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            componentState(CalendarDisguiseManager.CALENDAR_PT_ALIAS)
         )
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
@@ -89,6 +120,10 @@ class CalendarDisguiseManagerTest {
         assertEquals(
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             componentState(CalendarDisguiseManager.CALENDAR_PT_ALIAS)
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
         )
     }
 }
