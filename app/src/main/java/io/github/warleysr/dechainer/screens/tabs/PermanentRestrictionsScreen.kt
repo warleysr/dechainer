@@ -579,7 +579,9 @@ private fun activateFeatureIfDisabled(
 ) {
     when (key) {
         PermanentRestrictionsManager.KEY_ACTIVITY_BLOCKER -> {
-            if (!DechainerAccessibilityService.isRunning && Shizuku.pingBinder()) {
+            if (!DechainerAccessibilityService.isRunning &&
+                (DechainerAccessibilityService.hasSecureSettingsPermission(context) || Shizuku.pingBinder())
+            ) {
                 deviceOwnerViewModel.changeAccessibilityPermission(true)
             }
         }

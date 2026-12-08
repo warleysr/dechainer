@@ -13,6 +13,7 @@ import android.os.IInterface
 import android.os.Process
 import android.util.Log
 import androidx.core.net.toUri
+import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.DechainerApplication
 import io.github.warleysr.dechainer.utils.ShizukuRunner
 import rikka.shizuku.Shizuku
@@ -428,6 +429,13 @@ object DeviceOwnerRepository {
     }
 
     fun changeAccessibilityPermission(grant: Boolean) {
+        if (DechainerAccessibilityService.setEnabledInSettings(context, grant)) {
+            if (grant && Shizuku.pingBinder()) {
+                BatteryOptimization.grantViaShizuku(context)
+            }
+            return
+        }
+
         var services = getAccessibilityServices()
         val isGranted = isAccessibilityGranted()
 

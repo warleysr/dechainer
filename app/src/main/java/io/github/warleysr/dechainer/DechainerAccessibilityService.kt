@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
@@ -10,6 +11,7 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -26,6 +28,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,6 +51,8 @@ import io.github.warleysr.dechainer.data.AppTimeWindows
 import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.ColorFilterSettings
+import io.github.warleysr.dechainer.data.TrustedApps
+import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
@@ -133,6 +138,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private val activityClassCache = HashMap<String, Boolean>()
     private val browserRestrictionsSupportCache = HashMap<String, Boolean>()
     private var lastScreenBlockElapsedMs = 0L
+    private var lastTrustedCooldownToastMs = 0L
     private var lastEmbeddedBrowserScanElapsedMs = 0L
     private var lastEmbeddedBrowserBlockElapsedMs = 0L
 
@@ -628,7 +634,11 @@ class DechainerAccessibilityService : AccessibilityService() {
             return displayFlags and Display.FLAG_PRIVATE != 0
         }
 
+        @Volatile
         private var instance: WeakReference<DechainerAccessibilityService>? = null
+
+        fun hasSecureSettingsPermission(context: Context): Boolean =
+            context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
         /** Packages with an app window on the default display; empty while the service isn't running. */
         fun visibleAppPackages(): Set<String> = runCatching {
@@ -658,7 +668,11 @@ class DechainerAccessibilityService : AccessibilityService() {
             return try {
                 val resolver = context.contentResolver
                 Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, services.joinToString(":"))
-                if (enabled) Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+                if (enabled) {
+                    Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+                } else if (services.isEmpty()) {
+                    Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0)
+                }
                 true
             } catch (e: SecurityException) {
                 Timber.w(e, "WRITE_SECURE_SETTINGS missing; can't change the accessibility service")
@@ -969,6 +983,8 @@ class DechainerAccessibilityService : AccessibilityService() {
             val className = event.className?.toString() ?: ""
             if (!isSwitch) return
 
+            if (newPackage != currentPackage && handleTrustedAppLaunch(newPackage)) return
+
             handleActiveBlockingWindowStateChanged(newPackage)
 
             if (newPackage != currentPackage) switchTo(newPackage)
@@ -1109,9 +1125,42 @@ class DechainerAccessibilityService : AccessibilityService() {
                 ?.root?.packageName?.toString()
         }.getOrNull() ?: return
         if (pkg == packageName || pkg == SYSTEM_UI_PACKAGE || pkg == currentPackage) return
+        if (pkg in TrustedApps.getPackages(applicationContext) &&
+            TrustedAppsPause.cooldownRemainingMillis(applicationContext) > 0
+        ) {
+            blockTrustedAppDuringCooldown()
+            return
+        }
         switchTo(pkg)
         setColorFilterForeground(pkg)
         checkEmbeddedBrowser(pkg, forceImmediate = true)
+    }
+
+    private fun handleTrustedAppLaunch(pkg: String): Boolean {
+        return when (TrustedAppsPause.pauseForApp(applicationContext, pkg)) {
+            TrustedAppsPause.Result.STARTED -> true
+            TrustedAppsPause.Result.COOLDOWN -> {
+                blockTrustedAppDuringCooldown()
+                true
+            }
+            TrustedAppsPause.Result.NOT_ALLOWED -> false
+        }
+    }
+
+    private fun blockTrustedAppDuringCooldown() {
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastTrustedCooldownToastMs >= 1500L) {
+            lastTrustedCooldownToastMs = now
+            val seconds = (TrustedAppsPause.cooldownRemainingMillis(applicationContext) + 999) / 1000
+            handler.post {
+                Toast.makeText(
+                    applicationContext,
+                    getString(R.string.trusted_apps_cooldown_active, seconds),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
     /** Whether [event] is an app switch; used by both app tracking and colour filters. */

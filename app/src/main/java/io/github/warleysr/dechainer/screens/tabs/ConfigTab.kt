@@ -210,14 +210,15 @@ fun ConfigTab(
                     leadingContent = { Icon(Icons.Outlined.Accessibility, "") },
                     trailingContent = {
                         Switch(advancedBlocking, onCheckedChange = { checked ->
-                            if (!Shizuku.pingBinder()) {
+                            val hasSecureSettings = DechainerAccessibilityService.hasSecureSettingsPermission(context)
+                            if (!hasSecureSettings && !Shizuku.pingBinder()) {
                                 scope.launch {
                                     snackbarHostState.showSnackbar(shizukuNotRunningMsg)
                                 }
                                 return@Switch
                             }
                             recoveryGate.changeForFeature(PermanentRestrictionsManager.KEY_ACTIVITY_BLOCKER, loosening = !checked) {
-                                DechainerAccessibilityService.prepareServiceDisable()
+                                if (!checked) DechainerAccessibilityService.prepareServiceDisable()
                                 viewModel.changeAccessibilityPermission(checked)
                                 if (checked) {
                                     batteryExempt = BatteryOptimization.isExempt(context)

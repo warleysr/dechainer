@@ -160,8 +160,8 @@ Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app
 <details>
 <summary><b>Trusted apps</b></summary>
 
-- Some apps (banking, payment, authenticator or work apps) crash on purpose while any accessibility service is on. Trusted apps opens them from a **Trusted apps** home-screen icon with the Accessibility Service paused, through the legitimate disable path, so nothing is suspended and installs stay allowed.
-- Protection returns once you've been away from your trusted apps (another app, including one beside it in split screen, another profile or the screen locked) for the **return window** (none, 30, 60 or 120 seconds, default 30), after the allowed number of **trips away per pause** (1, 2, 3 or 5, default 3), or when the **maximum pause** runs out (5 to 60 minutes, default 10). A **cooldown** (none to 5 minutes, default 2) stops pauses being chained. A notification shows the countdown, trips left and a "Resume now" action; a reboot also ends the pause.
+- Some apps (banking, payment, authenticator or work apps) refuse to run while any accessibility service is on. Trusted apps automatically pauses the Accessibility Service when you open a listed app, through the legitimate disable path, so nothing is suspended and installs stay allowed.
+- Protection returns once you've been away from your trusted apps (another app, including one beside it in split screen, another profile or the screen locked) for the **return window** (default 30 s, configurable 0–600 s), after the allowed number of **trips away per pause** (default 3, configurable 1–50), or when the **maximum pause** runs out (default 10 min, configurable 1–180 min). A **cooldown** (default 2 min, configurable 0–120 min) stops pauses being chained and blocks reopening trusted apps until it expires. A notification shows the countdown, trips left and a "Resume now" action; a reboot also ends the pause.
 - Device Owner restrictions stay on throughout. Adding an app or relaxing any limit requires the recovery code, and can be locked entirely as a permanent restriction. See the [wiki page](https://github.com/warleysr/dechainer/wiki/Trusted-Apps).
 
 </details>

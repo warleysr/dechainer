@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -18,12 +19,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedApps.Limit
@@ -76,18 +80,25 @@ fun TrustedAppsScreen(
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_TRUSTED_APPS)
     var packages by remember { mutableStateOf(TrustedApps.getPackages(context)) }
     var hasUsageAccess by remember { mutableStateOf(UsageAccess.isGranted(context)) }
+    var hasSecureSettings by remember { mutableStateOf(DechainerAccessibilityService.hasSecureSettingsPermission(context)) }
     var limitValues by remember { mutableStateOf(Limit.entries.associateWith { TrustedApps.get(context, it) }) }
     var editingLimit by remember { mutableStateOf<Limit?>(null) }
     var showAppPicker by remember { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
         packages = TrustedApps.getPackages(context)
+        hasUsageAccess = UsageAccess.isGranted(context)
+        hasSecureSettings = DechainerAccessibilityService.hasSecureSettingsPermission(context)
         if (appsViewModel.apps.isEmpty()) appsViewModel.loadApps()
         onPauseOrDispose { }
     }
-    // Usage access lets a pause notice the user leaving; pausing is refused without it.
+    // Usage access lets a pause notice the user leaving, and WRITE_SECURE_SETTINGS toggles the service.
     LaunchedEffect(Unit) {
-        hasUsageAccess = withContext(Dispatchers.IO) { UsageAccess.grantViaShizuku(context) }
+        val (usage, secure) = withContext(Dispatchers.IO) {
+            UsageAccess.grantViaShizuku(context) to ColorFilterController.grantPermissionViaShizuku(context)
+        }
+        hasUsageAccess = usage
+        hasSecureSettings = secure
     }
 
     val appByPackage = remember(appsViewModel.apps) { appsViewModel.apps.associateBy { it.packageName } }
@@ -141,6 +152,21 @@ fun TrustedAppsScreen(
                 ) {
                     Text(
                         stringResource(R.string.trusted_apps_no_usage_access),
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+
+        if (!hasSecureSettings) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.trusted_apps_no_secure_settings),
                         modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -215,9 +241,9 @@ fun TrustedAppsScreen(
     editingLimit?.let { limit ->
         val text = LIMIT_TEXT.getValue(limit)
         val current = limitValues.getValue(limit)
-        OptionDialog(
+        LimitDialog(
             title = stringResource(text.titleRes),
-            options = limit.options,
+            limit = limit,
             selected = current,
             label = text.label,
             onDismiss = { editingLimit = null },
@@ -236,31 +262,67 @@ fun TrustedAppsScreen(
     RecoveryGateDialog(recoveryGate)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OptionDialog(
+private fun LimitDialog(
     title: String,
-    options: List<Int>,
+    limit: Limit,
     selected: Int,
     label: @Composable (Int) -> String,
     onDismiss: () -> Unit,
     onSelect: (Int) -> Unit
 ) {
+    var inputText by remember(limit, selected) { mutableStateOf(selected.toString()) }
+    val parsed = inputText.toIntOrNull()
+    val isValid = parsed != null && parsed in limit.min..limit.max
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
-                options.forEach { option ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { onSelect(option) }
-                    ) {
-                        RadioButton(selected = option == selected, onClick = { onSelect(option) })
-                        Text(label(option))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    limit.options.forEach { option ->
+                        FilterChip(
+                            selected = parsed == option,
+                            onClick = { inputText = option.toString() },
+                            label = { Text(label(option)) }
+                        )
                     }
                 }
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = { value ->
+                        if (value.all { it.isDigit() } && value.length <= 4) {
+                            inputText = value
+                        }
+                    },
+                    label = { Text(stringResource(R.string.trusted_apps_custom_value)) },
+                    supportingText = {
+                        Text(stringResource(R.string.trusted_apps_range_hint, limit.min, limit.max))
+                    },
+                    isError = inputText.isNotEmpty() && !isValid,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        confirmButton = {
+            TextButton(
+                enabled = isValid,
+                onClick = { parsed?.let(onSelect) }
+            ) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
     )
 }

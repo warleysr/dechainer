@@ -813,13 +813,13 @@
     <string name="crash_logs_cleared">Crash logs cleared</string>
 
     <string name="trusted_apps">Trusted apps</string>
-    <string name="trusted_apps_desc">Open apps that refuse to run alongside an accessibility service, such as banking, payment or work apps.</string>
-    <string name="trusted_apps_explanation">Some apps, such as banking, payment or work apps, refuse to run while any accessibility service is on. Open them from the Trusted apps icon, which appears once you add an app: screen monitoring pauses, and comes back once you\'ve been away from your trusted apps (in another app, including one beside it in split screen, or with the screen locked) for the return window, when you\'ve used up your trips away, or when the maximum pause runs out. A new pause can\'t start until the cooldown has passed. Device Owner restrictions stay on throughout. Adding an app or relaxing any of these limits requires the recovery code.</string>
+    <string name="trusted_apps_desc">Automatically pause screen monitoring while trusted apps are open.</string>
+    <string name="trusted_apps_explanation">Automatically pauses screen monitoring when you open a listed app and resumes once you leave it. Device Owner restrictions stay active.</string>
     <string name="trusted_apps_empty">No trusted apps added.</string>
     <string name="trusted_apps_no_usage_access">Usage access is missing, so leaving a trusted app can\'t be detected, and pauses are refused until it\'s granted. Start Shizuku and reopen this screen to grant it.</string>
-    <string name="trusted_apps_launcher_label">Trusted apps</string>
-    <string name="trusted_apps_launcher_hint">Choose an app. Screen monitoring pauses while it\'s open.</string>
-    <string name="trusted_apps_failed">Could not pause screen monitoring. Check that Déchaîner\'s setup is complete and usage access is granted.</string>
+    <string name="trusted_apps_no_secure_settings">Secure settings permission (WRITE_SECURE_SETTINGS) is missing, so the accessibility service can\'t be paused and resumed. Start Shizuku and reopen this screen to grant it.</string>
+    <string name="trusted_apps_custom_value">Custom value</string>
+    <string name="trusted_apps_range_hint">Allowed: %1$d–%2$d</string>
     <string name="trusted_apps_cooldown_active">Trusted apps are available again in %1$d s.</string>
     <string name="trusted_apps_notification_title">Screen monitoring paused</string>
     <string name="trusted_apps_notification_text">Using %1$s. Trips away left: %2$d.</string>

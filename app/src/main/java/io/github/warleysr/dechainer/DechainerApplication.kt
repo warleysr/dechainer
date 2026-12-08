@@ -13,7 +13,6 @@ import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
-import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
 import kotlinx.coroutines.CoroutineScope
@@ -96,8 +95,10 @@ class DechainerApplication : Application() {
         HiddenAppsNotifier.sync(this)
 
         // Ends a trusted-apps pause that expired or outlived a reboot, otherwise resumes watching it.
-        TrustedAppsPause.sync(this)
-        TrustedApps.syncLauncherEntry(this)
+        // Runs off the main thread because resume() may fall back to a blocking Shizuku call.
+        applicationScope.launch {
+            TrustedAppsPause.sync(this@DechainerApplication)
+        }
     }
 
     // A killed process skips the service's onUnbind, leaving the modes applied.

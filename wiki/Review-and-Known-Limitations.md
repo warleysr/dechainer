@@ -70,4 +70,4 @@ NudeNet v3.4 also publishes a **`640m`** model (YOLOv8m, trained at 640). Altern
 
 ### 3.5 Apps That Reject Accessibility Services
 - **Constraint**: Some apps (banking, payment, work) crash on launch while any third-party accessibility service is enabled, regardless of what the service declares (`isAccessibilityTool` makes no difference).
-- **Mitigation**: [Trusted Apps](Trusted-Apps) pauses the Accessibility Service while such an app is open, bounded by a return window, a trip limit, a maximum pause and a cooldown, and lockable as a permanent restriction. Remaining gaps: opening the app from its own icon still crashes it, and browser-based 3-D Secure pages count as leaving the app.
+- **Mitigation**: [Trusted Apps](Trusted-Apps) automatically pauses the Accessibility Service when a listed app is opened, bounded by a return window, a trip limit, a maximum pause and a cooldown, and lockable as a permanent restriction. Remaining gaps: apps that crash before their first window event is delivered may still need a second launch after the pause activates, and browser-based 3-D Secure pages count as leaving the app.

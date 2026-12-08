@@ -17,9 +17,6 @@ import io.github.warleysr.dechainer.notifications.TrustedAppsPauseReceiver
 import io.github.warleysr.dechainer.notifications.TrustedAppsPauseService
 import io.github.warleysr.dechainer.utils.ShizukuRunner
 import io.github.warleysr.dechainer.utils.UsageAccess
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -39,9 +36,6 @@ object TrustedAppsPause {
     /** Time a trusted app gets to come to the foreground before leaving it counts. */
     const val LAUNCH_GRACE_MS = 5_000L
 
-    private const val UNBIND_WAIT_MS = 3_000L
-    private const val UNBIND_POLL_MS = 50L
-
     private const val PREFS_NAME = "trusted_apps_pause"
     private const val KEY_PAUSED_PACKAGE = "paused_package"
     private const val KEY_STARTED_ELAPSED = "started_elapsed"
@@ -51,6 +45,9 @@ object TrustedAppsPause {
     private const val KEY_ENDED_BOOT_COUNT = "ended_boot_count"
     private const val KEY_VISIBLE_AT_START = "visible_at_start"
     private const val KEY_SERVICE_DISABLED = "service_disabled"
+
+    private val pauseLock = Any()
+    private val resumeLock = Any()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -165,67 +162,57 @@ object TrustedAppsPause {
         prefs(context).getStringSet(KEY_VISIBLE_AT_START, emptySet()).orEmpty().mapTo(mutableSetOf()) { "$it/" }
 
     /**
-     * Starts a pause and opens [packageName]. Refused ([Result.NOT_ALLOWED]) unless it's a trusted app and
-     * the pause can be watched (secure-settings access to toggle the service, usage access to notice the
-     * user leaving); refused ([Result.COOLDOWN]) during the cooldown after the previous pause.
+     * Starts a pause when [packageName] is launched. Refused ([Result.NOT_ALLOWED]) unless it's a trusted
+     * app and the pause can be watched (secure-settings access to toggle the service, usage access to
+     * notice the user leaving); refused ([Result.COOLDOWN]) during the cooldown after the previous pause.
      *
      * The pause is recorded, its watcher and backstop alarm started, and only then is the service turned
-     * off, all without cancellation, so protection can't be left off unwatched.
+     * off, so protection can't be left off unwatched.
      */
-    suspend fun pauseAndLaunch(context: Context, packageName: String): Result {
+    fun pauseForApp(context: Context, packageName: String): Result = synchronized(pauseLock) {
         if (packageName !in TrustedApps.getPackages(context)) return Result.NOT_ALLOWED
-        if (!ColorFilterController.hasPermission(context) || !UsageAccess.isGranted(context)) return Result.NOT_ALLOWED
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
-            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return Result.NOT_ALLOWED
+        if (!DechainerAccessibilityService.hasSecureSettingsPermission(context) || !UsageAccess.isGranted(context)) return Result.NOT_ALLOWED
         if (!isPaused(context) && cooldownRemainingMillis(context) > 0) return Result.COOLDOWN
 
-        return withContext(NonCancellable) {
-            // Switching between trusted apps keeps the original start and trip count, so it can't stretch a
-            // pause.
-            val starting = !isPaused(context)
-            prefs(context).edit(commit = true) {
-                putString(KEY_PAUSED_PACKAGE, packageName)
-                if (starting) {
-                    putLong(KEY_STARTED_ELAPSED, SystemClock.elapsedRealtime())
-                    putInt(KEY_BOOT_COUNT, bootCount(context))
-                    putInt(KEY_TRIPS_TAKEN, 0)
-                    // Apps already on screen (e.g. the other half of a split screen) were resumed before the
-                    // pause, so the usage events read from now on won't show them; the service, still bound
-                    // here, can list them.
-                    putStringSet(KEY_VISIBLE_AT_START, DechainerAccessibilityService.visibleAppPackages())
-                }
+        // Switching between trusted apps keeps the original start and trip count, so it can't stretch a
+        // pause.
+        val starting = !isPaused(context)
+        prefs(context).edit(commit = true) {
+            putString(KEY_PAUSED_PACKAGE, packageName)
+            if (starting) {
+                putLong(KEY_STARTED_ELAPSED, SystemClock.elapsedRealtime())
+                putInt(KEY_BOOT_COUNT, bootCount(context))
+                putInt(KEY_TRIPS_TAKEN, 0)
+                // Apps already on screen (e.g. the other half of a split screen) were resumed before the
+                // pause, so the usage events read from now on won't show them; the service, still bound
+                // here, can list them.
+                putStringSet(KEY_VISIBLE_AT_START, DechainerAccessibilityService.visibleAppPackages() + packageName)
             }
-            if (!startWatcher(context)) {
-                resume(context)
-                return@withContext Result.NOT_ALLOWED
-            }
-            scheduleBackstop(context)
-
-            if (DechainerAccessibilityService.isEnabledInSettings(context)) {
-                DechainerAccessibilityService.prepareServiceDisable()
-                if (!DechainerAccessibilityService.setEnabledInSettings(context, false)) {
-                    DechainerAccessibilityService.cancelServiceDisable()
-                    resume(context)
-                    return@withContext Result.NOT_ALLOWED
-                }
-                // Only a service this pause turned off is turned back on.
-                prefs(context).edit(commit = true) { putBoolean(KEY_SERVICE_DISABLED, true) }
-                var waited = 0L
-                while (DechainerAccessibilityService.isRunning && waited < UNBIND_WAIT_MS) {
-                    delay(UNBIND_POLL_MS)
-                    waited += UNBIND_POLL_MS
-                }
-            }
-            context.startActivity(launchIntent)
-            Result.STARTED
         }
+        if (!startWatcher(context)) {
+            resume(context)
+            return Result.NOT_ALLOWED
+        }
+        scheduleBackstop(context)
+
+        if (DechainerAccessibilityService.isEnabledInSettings(context)) {
+            DechainerAccessibilityService.prepareServiceDisable()
+            if (!DechainerAccessibilityService.setEnabledInSettings(context, false)) {
+                DechainerAccessibilityService.cancelServiceDisable()
+                resume(context)
+                return Result.NOT_ALLOWED
+            }
+            // Only a service this pause turned off is turned back on.
+            prefs(context).edit(commit = true) { putBoolean(KEY_SERVICE_DISABLED, true) }
+        }
+        Result.STARTED
     }
 
     /**
      * Turns protection back on and starts the cooldown. Safe to call repeatedly or when nothing is paused.
      * If the service can't be turned back on, its usual disable penalty applies.
      */
-    fun resume(context: Context) {
+    fun resume(context: Context) = synchronized(resumeLock) {
         val wasPaused = isPaused(context)
         val serviceDisabled = prefs(context).getBoolean(KEY_SERVICE_DISABLED, false)
         prefs(context).edit(commit = true) {
