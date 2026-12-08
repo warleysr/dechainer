@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.notifications
 
+import android.app.KeyguardManager
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -46,11 +47,13 @@ class TrustedAppsPauseService : Service() {
             }
             val nowMillis = System.currentTimeMillis()
             // Re-reads a few seconds back: events are stored a little after they happen.
-            visible = TrustedAppsPause.readForeground(context, lastQueryMillis - OVERLAP_MS, visible)
+            val querySince = minOf(lastQueryMillis, nowMillis) - OVERLAP_MS
+            visible = TrustedAppsPause.readForeground(context, querySince, visible)
             lastQueryMillis = nowMillis
 
             val now = SystemClock.elapsedRealtime()
-            val left = screenOff ||
+            val keyguardLocked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+            val left = screenOff || keyguardLocked ||
                 TrustedAppsPause.hasLeftTrustedApps(
                     context, TrustedAppsPause.packagesOf(visible), TrustedAppsPause.elapsedSincePause(context)
                 )
@@ -107,7 +110,8 @@ class TrustedAppsPauseService : Service() {
             )
         } catch (e: Exception) {
             Timber.w(e, "Trusted apps: could not go foreground, resuming protection")
-            TrustedAppsPause.resume(this)
+            handler.post { TrustedAppsPause.resume(applicationContext) }
+            stopSelf()
             return START_NOT_STICKY
         }
         if (!TrustedAppsPause.isPaused(this)) {

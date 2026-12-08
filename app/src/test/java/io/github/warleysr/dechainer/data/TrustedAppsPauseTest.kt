@@ -16,7 +16,6 @@ import android.os.Process
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.DechainerAccessibilityService
-import io.github.warleysr.dechainer.activities.TrustedAppsLauncherActivity
 import io.github.warleysr.dechainer.data.TrustedApps.Limit
 import io.github.warleysr.dechainer.data.TrustedAppsPause.Result
 import io.github.warleysr.dechainer.notifications.TrustedAppsPauseService
@@ -104,55 +103,58 @@ class TrustedAppsPauseTest {
     }
 
     @Test
-    fun `the launcher entry shows only while the list has apps`() {
-        val entry = ComponentName(context, TrustedAppsLauncherActivity::class.java)
-        val pm = context.packageManager
-        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, pm.getComponentEnabledSetting(entry))
-        TrustedApps.removePackage(context, bank)
-        TrustedApps.removePackage(context, bank2)
-        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, pm.getComponentEnabledSetting(entry))
+    fun `custom values within bounds are accepted`() {
+        TrustedApps.set(context, Limit.MAX_PAUSE_MINUTES, 12)
+        TrustedApps.set(context, Limit.RETURN_WINDOW_SECONDS, 45)
+        TrustedApps.set(context, Limit.TRIPS_PER_PAUSE, 4)
+        TrustedApps.set(context, Limit.COOLDOWN_MINUTES, 3)
+
+        assertEquals(12, TrustedApps.get(context, Limit.MAX_PAUSE_MINUTES))
+        assertEquals(45, TrustedApps.get(context, Limit.RETURN_WINDOW_SECONDS))
+        assertEquals(4, TrustedApps.get(context, Limit.TRIPS_PER_PAUSE))
+        assertEquals(3, TrustedApps.get(context, Limit.COOLDOWN_MINUTES))
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun `values outside the offered choices are rejected`() {
+    fun `values outside the allowed bounds are rejected`() {
         TrustedApps.set(context, Limit.TRIPS_PER_PAUSE, 100)
     }
 
     @Test
-    fun `refuses to pause for an app that is not on the list`() = runTest {
-        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseAndLaunch(context, "com.example.browser"))
+    fun `refuses to pause for an app that is not on the list`() {
+        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseForApp(context, "com.example.browser"))
         assertFalse(TrustedAppsPause.isPaused(context))
     }
 
     @Test
-    fun `refuses to pause without the secure settings permission`() = runTest {
+    fun `refuses to pause without the secure settings permission`() {
         shadowOf(context as Application).denyPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)
-        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseAndLaunch(context, bank))
+        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseForApp(context, bank))
         assertFalse(TrustedAppsPause.isPaused(context))
     }
 
     @Test
-    fun `refuses to pause without usage access, since leaving couldn't be detected`() = runTest {
+    fun `refuses to pause without usage access, since leaving couldn't be detected`() {
         setUsageAccess(AppOpsManager.MODE_IGNORED)
-        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseAndLaunch(context, bank))
+        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseForApp(context, bank))
         assertFalse(TrustedAppsPause.isPaused(context))
     }
 
     @Test
-    fun `pausing starts the watcher and opens the app`() = runTest {
-        assertEquals(Result.STARTED, TrustedAppsPause.pauseAndLaunch(context, bank))
+    fun `pausing starts the watcher for the foreground app`() {
+        assertEquals(Result.STARTED, TrustedAppsPause.pauseForApp(context, bank))
 
         assertTrue(TrustedAppsPause.isPaused(context))
         assertEquals(bank, TrustedAppsPause.getPausedPackage(context))
         val app = shadowOf(context as Application)
         assertEquals(TrustedAppsPauseService::class.java.name, app.nextStartedService.component?.className)
-        assertEquals(bank, app.nextStartedActivity.`package`)
+        assertTrue("$bank/" in TrustedAppsPause.visibleAtStart(context))
     }
 
     @Test
-    fun `pause runs out after the configured maximum`() = runTest {
+    fun `pause runs out after the configured maximum`() {
         TrustedApps.set(context, Limit.MAX_PAUSE_MINUTES, 45)
-        TrustedAppsPause.pauseAndLaunch(context, bank)
+        TrustedAppsPause.pauseForApp(context, bank)
 
         ShadowSystemClock.advanceBy(Duration.ofMinutes(44))
         assertEquals(Duration.ofMinutes(1).toMillis(), TrustedAppsPause.remainingMillis(context))
@@ -161,11 +163,11 @@ class TrustedAppsPauseTest {
     }
 
     @Test
-    fun `switching trusted apps keeps the pause's start and trip count`() = runTest {
-        TrustedAppsPause.pauseAndLaunch(context, bank)
+    fun `switching trusted apps keeps the pause's start and trip count`() {
+        TrustedAppsPause.pauseForApp(context, bank)
         TrustedAppsPause.startTrip(context)
         ShadowSystemClock.advanceBy(Duration.ofMinutes(4))
-        TrustedAppsPause.pauseAndLaunch(context, bank2)
+        TrustedAppsPause.pauseForApp(context, bank2)
 
         assertEquals(bank2, TrustedAppsPause.getPausedPackage(context))
         assertEquals(Duration.ofMinutes(6).toMillis(), TrustedAppsPause.remainingMillis(context))
@@ -173,9 +175,9 @@ class TrustedAppsPauseTest {
     }
 
     @Test
-    fun `trips are allowed up to the limit, the next one ends the pause`() = runTest {
+    fun `trips are allowed up to the limit, the next one ends the pause`() {
         TrustedApps.set(context, Limit.TRIPS_PER_PAUSE, 2)
-        TrustedAppsPause.pauseAndLaunch(context, bank)
+        TrustedAppsPause.pauseForApp(context, bank)
 
         assertTrue(TrustedAppsPause.startTrip(context))
         assertTrue(TrustedAppsPause.startTrip(context))
@@ -192,13 +194,13 @@ class TrustedAppsPauseTest {
     }
 
     @Test
-    fun `a new pause is refused during the cooldown, then allowed`() = runTest {
-        TrustedAppsPause.pauseAndLaunch(context, bank)
+    fun `a new pause is refused during the cooldown, then allowed`() {
+        TrustedAppsPause.pauseForApp(context, bank)
         TrustedAppsPause.resume(context)
 
-        assertEquals(Result.COOLDOWN, TrustedAppsPause.pauseAndLaunch(context, bank))
+        assertEquals(Result.COOLDOWN, TrustedAppsPause.pauseForApp(context, bank))
         ShadowSystemClock.advanceBy(Duration.ofMinutes(Limit.COOLDOWN_MINUTES.default.toLong()))
-        assertEquals(Result.STARTED, TrustedAppsPause.pauseAndLaunch(context, bank))
+        assertEquals(Result.STARTED, TrustedAppsPause.pauseForApp(context, bank))
         assertEquals(Limit.TRIPS_PER_PAUSE.default, TrustedAppsPause.tripsLeft(context))
     }
 
@@ -209,8 +211,8 @@ class TrustedAppsPauseTest {
     }
 
     @Test
-    fun `a reboot ends the pause and the cooldown`() = runTest {
-        TrustedAppsPause.pauseAndLaunch(context, bank)
+    fun `a reboot ends the pause and the cooldown`() {
+        TrustedAppsPause.pauseForApp(context, bank)
         Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 99)
 
         assertEquals(0L, TrustedAppsPause.remainingMillis(context))
@@ -221,11 +223,11 @@ class TrustedAppsPauseTest {
     }
 
     @Test
-    fun `resume re-enables the service and keeps other services`() = runTest {
+    fun `resume re-enables the service and keeps other services`() {
         Settings.Secure.putString(
             context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "$otherService:$selfService"
         )
-        TrustedAppsPause.pauseAndLaunch(context, bank)
+        TrustedAppsPause.pauseForApp(context, bank)
         assertEquals(otherService, enabledServices())
 
         TrustedAppsPause.resume(context)
@@ -237,9 +239,9 @@ class TrustedAppsPauseTest {
     }
 
     @Test
-    fun `resume leaves the service off if it was off before the pause`() = runTest {
+    fun `resume leaves the service off if it was off before the pause`() {
         Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, otherService)
-        TrustedAppsPause.pauseAndLaunch(context, bank)
+        TrustedAppsPause.pauseForApp(context, bank)
 
         TrustedAppsPause.resume(context)
 

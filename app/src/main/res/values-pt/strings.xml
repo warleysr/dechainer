@@ -809,13 +809,13 @@
     <string name="crash_logs_cleared">Logs de crash limpos</string>
 
     <string name="trusted_apps">Apps confiáveis</string>
-    <string name="trusted_apps_desc">Abra apps que se recusam a funcionar com um serviço de acessibilidade ativo, como apps de banco, pagamento ou trabalho.</string>
-    <string name="trusted_apps_explanation">Alguns apps, como apps de banco, pagamento ou trabalho, se recusam a funcionar enquanto qualquer serviço de acessibilidade está ativo. Abra-os pelo ícone Apps confiáveis, que aparece quando você adiciona um app: o monitoramento da tela é pausado e volta quando você passa o tempo de retorno fora dos apps confiáveis (em outro app, inclusive um ao lado na tela dividida, ou com a tela bloqueada), quando suas saídas se esgotam ou quando a pausa máxima termina. Uma nova pausa só pode começar depois do intervalo. As restrições de Device Owner continuam ativas o tempo todo. Adicionar um app ou afrouxar qualquer um desses limites exige o código de recuperação.</string>
+    <string name="trusted_apps_desc">Pausa automaticamente o monitoramento da tela enquanto apps confiáveis estiverem abertos.</string>
+    <string name="trusted_apps_explanation">Pausa automaticamente o monitoramento da tela ao abrir um app desta lista e retoma quando você sai dele. As restrições de Device Owner continuam ativas.</string>
     <string name="trusted_apps_empty">Nenhum app confiável adicionado.</string>
     <string name="trusted_apps_no_usage_access">Falta o acesso ao uso, então não é possível detectar quando você sai de um app confiável, e as pausas são recusadas até ele ser concedido. Inicie o Shizuku e reabra esta tela para concedê-lo.</string>
-    <string name="trusted_apps_launcher_label">Apps confiáveis</string>
-    <string name="trusted_apps_launcher_hint">Escolha um app. O monitoramento da tela fica pausado enquanto ele estiver aberto.</string>
-    <string name="trusted_apps_failed">Não foi possível pausar o monitoramento da tela. Verifique se a configuração do Déchaîner está completa e se o acesso ao uso foi concedido.</string>
+    <string name="trusted_apps_no_secure_settings">Falta a permissão de configurações seguras (WRITE_SECURE_SETTINGS), então não é possível pausar e retomar o serviço de acessibilidade. Inicie o Shizuku e reabra esta tela para concedê-la.</string>
+    <string name="trusted_apps_custom_value">Valor personalizado</string>
+    <string name="trusted_apps_range_hint">Permitido: %1$d–%2$d</string>
     <string name="trusted_apps_cooldown_active">Os apps confiáveis ficam disponíveis de novo em %1$d s.</string>
     <string name="trusted_apps_notification_title">Monitoramento da tela pausado</string>
     <string name="trusted_apps_notification_text">Usando %1$s. Saídas restantes: %2$d.</string>

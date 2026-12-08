@@ -11,8 +11,7 @@ Navigate to **Config > Trusted apps** to manage it. Requires Device Owner.
 ## How It Works
 
 ```
- Tap the "Trusted apps" icon ──> pick an app
- (shown once the list has an app)
+ Open a trusted app normally
         │
         ▼
  Pause recorded, watcher and deadline alarm started, then the
@@ -20,8 +19,8 @@ Navigate to **Config > Trusted apps** to manage it. Requires Device Owner.
  nothing is suspended, installs stay allowed)
         │
         ▼
- The app opens normally ──> notification "Screen monitoring paused"
-                            with a countdown and trips left
+ The app runs normally ──> notification "Screen monitoring paused"
+                           with a countdown and trips left
         │
         ▼
  Protection returns on whichever comes first:
@@ -34,7 +33,7 @@ Navigate to **Config > Trusted apps** to manage it. Requires Device Owner.
    • device reboot, or usage access revoked
         │
         ▼
- Cooldown: a new pause can't start until it has passed
+ Cooldown: trusted apps return to home until the cooldown passes
 ```
 
 - **Device Owner restrictions stay on throughout**: private DNS, VPN lock, browser policies, suspended apps and install rules are never paused. Only the screen-content features (word, visual and activity blocking, time limits, color modes) pause.
@@ -47,24 +46,21 @@ Navigate to **Config > Trusted apps** to manage it. Requires Device Owner.
 
 ## Step-by-Step Configuration
 
-1. Open **Config > Trusted apps**. Opening the screen grants *usage access* through Shizuku, which Déchaîner needs to notice when you leave a trusted app. Pausing is refused without it; if a red card says it's missing, start Shizuku and reopen the screen.
+1. Open **Config > Trusted apps**. Opening the screen grants *usage access* and `WRITE_SECURE_SETTINGS` through Shizuku if missing. Pausing is refused without them; if a red card says a permission is missing, start Shizuku and reopen the screen.
 2. Tap **Select apps** and choose the apps that need it. **Adding an app requires the recovery code**, because an app on this list runs without screen-content blocking. Removing an app is free.
-3. Adjust the limits if needed (see below).
-4. Use the **Trusted apps** icon on your home screen (or app drawer) to open these apps. Its shield icon and name don't identify Déchaîner, so it stays visible while the calendar disguise is on.
-
-> [!IMPORTANT]
-> Always open these apps through the **Trusted apps** icon. Opening one from its own icon starts it while the Accessibility Service is still on, and an app that rejects accessibility services will crash.
+3. Adjust the limits if needed (presets or custom values; see below).
+4. Open the app normally from your launcher. Screen monitoring pauses automatically while you use it.
 
 ---
 
 ## Limits
 
-| Setting | Choices | Default | What it controls |
+| Setting | Presets (allowed range) | Default | What it controls |
 |---|---|---|---|
-| **Maximum pause** | 5, 10, 15, 20, 30, 45, 60 min | 10 min | The longest a single pause can last, no matter what. |
-| **Return window** | None, 30 s, 60 s, 120 s | 30 s | How long you can be away from your trusted apps before protection returns. |
-| **Trips away per pause** | 1, 2, 3, 5 | 3 | How many times you can leave your trusted apps during one pause. The next time ends the pause immediately. Greyed out when the return window is *None*. |
-| **Cooldown between pauses** | None, 1, 2, 5 min | 2 min | How long after a pause ends before another can start, so pauses can't be chained back to back. |
+| **Maximum pause** | 5, 10, 15, 20, 30, 45, 60 min (1–180) | 10 min | The longest a single pause can last, no matter what. |
+| **Return window** | None, 30 s, 60 s, 120 s (0–600) | 30 s | How long you can be away from your trusted apps before protection returns. |
+| **Trips away per pause** | 1, 2, 3, 5 (1–50) | 3 | How many times you can leave your trusted apps during one pause. The next time ends the pause immediately. Greyed out when the return window is *None*. |
+| **Cooldown between pauses** | None, 1, 2, 5 min (0–120) | 2 min | How long after a pause ends before trusted apps can be opened again, so pauses can't be chained back to back. |
 
 **Relaxing any of these requires the recovery code** (a longer pause, window or more trips, or a shorter cooldown); tightening is free. There is deliberately no *unlimited* trips option.
 
