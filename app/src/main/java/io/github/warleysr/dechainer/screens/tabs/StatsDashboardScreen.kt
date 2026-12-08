@@ -39,6 +39,8 @@ import io.github.warleysr.dechainer.models.RelapseEntry
 import io.github.warleysr.dechainer.models.StreakBreakReason
 import io.github.warleysr.dechainer.models.StreakSummary
 import io.github.warleysr.dechainer.models.WeeklyUsageSummary
+import io.github.warleysr.dechainer.screens.common.DurationStyle
+import io.github.warleysr.dechainer.screens.common.durationText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -934,16 +936,9 @@ private fun LogRelapseDialog(
     )
 }
 
-private fun formatDurationMillis(millis: Long): String {
-    val totalMinutes = TimeUnit.MILLISECONDS.toMinutes(millis)
-    val h = totalMinutes / 60
-    val m = totalMinutes % 60
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
-}
+@Composable
+private fun formatDurationMillis(millis: Long): String =
+    durationText(TimeUnit.MILLISECONDS.toMinutes(millis), DurationStyle.SHORT)
 
 private fun formatShortMinutes(millis: Long): String {
     val mins = TimeUnit.MILLISECONDS.toMinutes(millis)

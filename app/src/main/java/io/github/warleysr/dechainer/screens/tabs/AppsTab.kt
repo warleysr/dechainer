@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.screens.common.NoDeviceOwnerPrivileges
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
+import io.github.warleysr.dechainer.screens.common.durationText
 import io.github.warleysr.dechainer.screens.common.isLooserLimit
 import io.github.warleysr.dechainer.screens.common.isLooserRestrictions
 import io.github.warleysr.dechainer.screens.common.isLooserWindows
@@ -390,9 +391,7 @@ fun LimitUsageRow(
 ) {
     val fmtLimit = timeLimitSummary(limit, compact = true)
 
-    val usedH = usedMinutes / 60
-    val usedM = usedMinutes % 60
-    val fmtUsed = "${if (usedH > 0) "${usedH}h " else ""}${if (usedM > 0) "${usedM}min" else ""}"
+    val fmtUsed = if (usedMinutes > 0) durationText(usedMinutes) else ""
 
     Row {
         Text(

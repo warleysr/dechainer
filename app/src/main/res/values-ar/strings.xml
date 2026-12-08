@@ -343,6 +343,9 @@
     <string name="time_minutes">%1$d د</string>
     <string name="time_seconds">%1$d ث</string>
     <string name="time_hours_minutes">%1$d س %2$d د</string>
+    <string name="time_minutes_short">%1$d د</string>
+    <string name="time_hours_minutes_short">%1$d س %2$d د</string>
+    <string name="time_hours_minutes_compact">%1$d س %2$d د</string>
     <string name="explicit_content">محتوى فاضح</string>
     <string name="suspended">معلّق</string>
     <string name="suspend">تعليق التطبيق</string>

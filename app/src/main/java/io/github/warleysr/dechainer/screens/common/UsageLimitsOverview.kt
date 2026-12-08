@@ -207,15 +207,8 @@ private fun LimitCard(entry: LimitEntry) {
     }
 }
 
-private fun formatMinutes(minutes: Long): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}min"
-        h > 0 -> "${h}h"
-        else -> "${m}min"
-    }
-}
+@Composable
+private fun formatMinutes(minutes: Long): String = durationText(minutes)
 
 private fun loadOverview(context: Context): LimitsOverview {
     val pm = context.packageManager

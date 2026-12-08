@@ -344,6 +344,9 @@
     <string name="time_minutes">%1$dmin</string>
     <string name="time_seconds">%1$ds</string>
     <string name="time_hours_minutes">%1$dh %2$dmin</string>
+    <string name="time_minutes_short">%1$dm</string>
+    <string name="time_hours_minutes_short">%1$dh %2$dm</string>
+    <string name="time_hours_minutes_compact">%1$dh%2$02d</string>
     <string name="explicit_content">Conteúdo explícito</string>
     <string name="suspended">Suspenso</string>
     <string name="suspend">Suspender</string>

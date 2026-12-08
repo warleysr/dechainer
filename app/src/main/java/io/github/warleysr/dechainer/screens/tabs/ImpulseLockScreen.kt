@@ -24,6 +24,7 @@ import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.screens.common.AppPickerDialog
 import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
+import io.github.warleysr.dechainer.screens.common.durationText
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.security.SecurityManager
 import io.github.warleysr.dechainer.viewmodels.ImpulseLockViewModel
@@ -455,12 +456,4 @@ private fun OptionRow(
 }
 
 @Composable
-private fun formatDuration(minutes: Int): String {
-    val hours = minutes / 60
-    val remaining = minutes % 60
-    return when {
-        hours == 0 -> stringResource(R.string.time_minutes, remaining)
-        remaining == 0 -> stringResource(R.string.time_hours, hours)
-        else -> stringResource(R.string.time_hours_minutes, hours, remaining)
-    }
-}
+private fun formatDuration(minutes: Int): String = durationText(minutes.toLong())
