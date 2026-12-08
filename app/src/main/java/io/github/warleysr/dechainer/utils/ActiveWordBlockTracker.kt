@@ -10,7 +10,8 @@ package io.github.warleysr.dechainer.utils
  * Jetpack Compose in Reddit, or custom search bars in Facebook) are still detected reliably.
  */
 class ActiveWordBlockTracker(
-    private val blockDebounceMs: Long = DEFAULT_BLOCK_DEBOUNCE_MS
+    private val blockDebounceMs: Long = DEFAULT_BLOCK_DEBOUNCE_MS,
+    private val postSessionWindowMs: Long = DEFAULT_POST_SESSION_WINDOW_MS
 ) {
 
     data class BlockDecision(
@@ -23,9 +24,11 @@ class ActiveWordBlockTracker(
     private var sawFocusedEditable: Boolean = false
     private var sawImeVisible: Boolean = false
     private var lastBlockElapsedMs: Long = 0L
+    private var postSessionPackage: String? = null
+    private var postSessionUntilMs: Long = 0L
 
     val isTracking: Boolean
-        get() = activePackage != null
+        get() = activePackage != null || postSessionPackage != null
 
     /**
      * Records a `TYPE_VIEW_TEXT_CHANGED` event for a monitored [packageName].
@@ -42,6 +45,7 @@ class ActiveWordBlockTracker(
         if (activePackage != null && activePackage != packageName) {
             reset()
         }
+        clearPostSession()
 
         activePackage = packageName
         if (hasEditableFocus) sawFocusedEditable = true
@@ -53,7 +57,7 @@ class ActiveWordBlockTracker(
     /**
      * Evaluates focus and IME state on `TYPE_WINDOW_CONTENT_CHANGED` or `TYPE_VIEW_FOCUSED`.
      * Returns a [BlockDecision] only once the user has left the input (focus lost or IME closed)
-     * and the typed text matches a forbidden word.
+     * and either the typed text or the submitted query bar matches a forbidden word.
      */
     fun onFocusOrContentUpdate(
         packageName: String,
@@ -61,18 +65,21 @@ class ActiveWordBlockTracker(
         focusedText: String,
         isImeVisible: Boolean,
         nowMs: Long,
-        findForbiddenWord: (String) -> String?
+        findForbiddenWord: (String) -> String?,
+        readSubmittedQuery: () -> String = { "" }
     ): BlockDecision? {
         if (activePackage == null) {
-            if (hasEditableFocus) {
+            if (hasEditableFocus || isImeVisible) {
+                clearPostSession()
                 activePackage = packageName
-                sawFocusedEditable = true
-                if (isImeVisible) sawImeVisible = true
-                if (focusedText.isNotBlank()) {
+                sawFocusedEditable = hasEditableFocus
+                sawImeVisible = isImeVisible
+                if (hasEditableFocus && focusedText.isNotBlank()) {
                     lastTypedText = focusedText
                 }
+                return null
             }
-            return null
+            return checkPostSession(packageName, nowMs, readSubmittedQuery, findForbiddenWord)
         }
 
         if (activePackage != packageName) return null
@@ -95,7 +102,7 @@ class ActiveWordBlockTracker(
             return null
         }
 
-        return finishSessionAndCheck(nowMs, findForbiddenWord)
+        return finishSessionAndCheck(nowMs, readSubmittedQuery, findForbiddenWord)
     }
 
     /**
@@ -108,9 +115,20 @@ class ActiveWordBlockTracker(
         hasEditableFocus: Boolean,
         isImeVisible: Boolean,
         nowMs: Long,
-        findForbiddenWord: (String) -> String?
+        findForbiddenWord: (String) -> String?,
+        readSubmittedQuery: () -> String = { "" }
     ): BlockDecision? {
-        val trackedPkg = activePackage ?: return null
+        val trackedPkg = activePackage
+        if (trackedPkg == null) {
+            if (postSessionPackage != null && newPackage != postSessionPackage) {
+                clearPostSession()
+                return null
+            }
+            if (!hasEditableFocus && !isImeVisible) {
+                return checkPostSession(newPackage, nowMs, readSubmittedQuery, findForbiddenWord)
+            }
+            return null
+        }
         if (newPackage != trackedPkg) {
             reset()
             return null
@@ -120,16 +138,50 @@ class ActiveWordBlockTracker(
         val focusLost = sawFocusedEditable && !hasEditableFocus
         val neitherActive = !hasEditableFocus && !isImeVisible
         if (keyboardClosed || focusLost || neitherActive) {
-            return finishSessionAndCheck(nowMs, findForbiddenWord)
+            return finishSessionAndCheck(nowMs, readSubmittedQuery, findForbiddenWord)
         }
         return null
     }
 
+    /**
+     * Evaluates a `TYPE_VIEW_CLICKED` event in a monitored [packageName] (e.g. tapping a search
+     * history entry or autocomplete suggestion).
+     *
+     * Ignores clicks on editable inputs so tapping into a text field only starts/focuses an
+     * editing session without prematurely blocking.
+     */
+    fun onViewClicked(
+        packageName: String,
+        clickedText: String,
+        isEditableTarget: Boolean,
+        nowMs: Long,
+        findForbiddenWord: (String) -> String?
+    ): BlockDecision? {
+        if (isEditableTarget || clickedText.isBlank()) return null
+
+        val forbiddenWord = findForbiddenWord(clickedText) ?: return null
+        if (nowMs - lastBlockElapsedMs < blockDebounceMs) return null
+
+        reset()
+        lastBlockElapsedMs = nowMs
+        return BlockDecision(packageName, forbiddenWord)
+    }
+
     fun reset() {
+        clearActiveSession()
+        clearPostSession()
+    }
+
+    private fun clearActiveSession() {
         activePackage = null
         lastTypedText = ""
         sawFocusedEditable = false
         sawImeVisible = false
+    }
+
+    private fun clearPostSession() {
+        postSessionPackage = null
+        postSessionUntilMs = 0L
     }
 
     private fun updateTypedText(newText: String, removedCount: Int, addedCount: Int) {
@@ -171,21 +223,66 @@ class ActiveWordBlockTracker(
 
     private fun finishSessionAndCheck(
         nowMs: Long,
+        readSubmittedQuery: () -> String,
         findForbiddenWord: (String) -> String?
     ): BlockDecision? {
         val pkg = activePackage ?: return null
         val text = lastTypedText
-        reset()
+        clearActiveSession()
 
-        if (text.isBlank()) return null
-        val forbiddenWord = findForbiddenWord(text) ?: return null
+        val typedForbidden = if (text.isNotBlank()) findForbiddenWord(text) else null
+        if (typedForbidden != null) {
+            clearPostSession()
+            if (nowMs - lastBlockElapsedMs < blockDebounceMs) return null
+            lastBlockElapsedMs = nowMs
+            return BlockDecision(pkg, typedForbidden)
+        }
+
+        // User may have tapped a search history suggestion (e.g. in Compose UIs like Reddit that
+        // don't emit TYPE_VIEW_TEXT_CHANGED or TYPE_VIEW_CLICKED for suggestions). Inspect the
+        // submitted search bar / editable fields immediately, and keep a short grace window in
+        // case the results header renders a frame later.
+        val submittedDecision = checkSubmittedQuery(pkg, nowMs, readSubmittedQuery, findForbiddenWord)
+        if (submittedDecision != null) return submittedDecision
+
+        if (postSessionWindowMs > 0L) {
+            postSessionPackage = pkg
+            postSessionUntilMs = nowMs + postSessionWindowMs
+        }
+        return null
+    }
+
+    private fun checkPostSession(
+        packageName: String,
+        nowMs: Long,
+        readSubmittedQuery: () -> String,
+        findForbiddenWord: (String) -> String?
+    ): BlockDecision? {
+        if (postSessionPackage != packageName) return null
+        if (nowMs > postSessionUntilMs) {
+            clearPostSession()
+            return null
+        }
+        return checkSubmittedQuery(packageName, nowMs, readSubmittedQuery, findForbiddenWord)
+    }
+
+    private fun checkSubmittedQuery(
+        packageName: String,
+        nowMs: Long,
+        readSubmittedQuery: () -> String,
+        findForbiddenWord: (String) -> String?
+    ): BlockDecision? {
+        val submittedText = readSubmittedQuery()
+        if (submittedText.isBlank()) return null
+        val forbiddenWord = findForbiddenWord(submittedText) ?: return null
+        clearPostSession()
         if (nowMs - lastBlockElapsedMs < blockDebounceMs) return null
-
         lastBlockElapsedMs = nowMs
-        return BlockDecision(pkg, forbiddenWord)
+        return BlockDecision(packageName, forbiddenWord)
     }
 
     companion object {
         const val DEFAULT_BLOCK_DEBOUNCE_MS = 1000L
+        const val DEFAULT_POST_SESSION_WINDOW_MS = 1500L
     }
 }

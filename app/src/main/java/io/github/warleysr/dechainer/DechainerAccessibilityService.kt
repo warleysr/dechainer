@@ -481,6 +481,11 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var colorFilterAppliedModes: Set<ColorFilterMode> = emptySet()
 
     companion object {
+        private const val MAX_CLICK_TEXT_NODES = 24
+        private const val MAX_CLICK_TEXT_DEPTH = 4
+        private const val MAX_QUERY_SCAN_NODES = 120
+        private const val TOP_SEARCH_BAR_HEIGHT_RATIO = 0.18f
+
         private const val NSFW_SCAN_INTERVAL_MS = 2000L
 
         private const val NSFW_CONFIRM_WINDOW_MS = 4000L
@@ -972,6 +977,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
             event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
             event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         ) {
             handleActiveBlockingEvent(event)
@@ -2044,12 +2050,157 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
     }
 
+    private data class ClickedNodeInfo(val isEditableTarget: Boolean, val text: String)
+
+    private fun extractClickedNodeInfo(event: AccessibilityEvent): ClickedNodeInfo {
+        val source = event.source
+        if (source != null && source.isEditable) {
+            source.recycle()
+            return ClickedNodeInfo(isEditableTarget = true, text = "")
+        }
+
+        val sb = StringBuilder()
+        event.text.forEach { item ->
+            val str = item?.toString()
+            if (!str.isNullOrBlank()) sb.append(str).append(' ')
+        }
+        event.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let {
+            sb.append(it).append(' ')
+        }
+
+        if (source != null) {
+            var visited = 0
+            fun traverse(node: AccessibilityNodeInfo, depth: Int) {
+                if (visited >= MAX_CLICK_TEXT_NODES || depth > MAX_CLICK_TEXT_DEPTH) return
+                visited++
+                if (node.isEditable) return
+
+                node.text?.toString()?.takeIf { it.isNotBlank() }?.let {
+                    sb.append(it).append(' ')
+                }
+                node.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let {
+                    sb.append(it).append(' ')
+                }
+
+                for (i in 0 until node.childCount) {
+                    if (visited >= MAX_CLICK_TEXT_NODES) break
+                    val child = node.getChild(i) ?: continue
+                    try {
+                        traverse(child, depth + 1)
+                    } finally {
+                        child.recycle()
+                    }
+                }
+            }
+            try {
+                traverse(source, 0)
+            } finally {
+                source.recycle()
+            }
+        }
+
+        return ClickedNodeInfo(isEditableTarget = false, text = sb.toString().trim())
+    }
+
+    private fun extractSubmittedQueryText(pkg: String): String {
+        val sb = StringBuilder()
+
+        fun scanRoot(root: AccessibilityNodeInfo) {
+            val windowBounds = Rect()
+            root.getBoundsInScreen(windowBounds)
+            val topBarLimit = if (windowBounds.height() > 0) {
+                windowBounds.top + (windowBounds.height() * TOP_SEARCH_BAR_HEIGHT_RATIO).toInt()
+            } else {
+                Int.MAX_VALUE
+            }
+
+            val nodeBounds = Rect()
+            var visited = 0
+            fun traverse(node: AccessibilityNodeInfo) {
+                if (visited >= MAX_QUERY_SCAN_NODES) return
+                visited++
+
+                node.getBoundsInScreen(nodeBounds)
+                val inTopBar = windowBounds.height() > 0 &&
+                    nodeBounds.bottom > windowBounds.top &&
+                    nodeBounds.bottom <= topBarLimit
+
+                if (node.isEditable || inTopBar) {
+                    node.text?.toString()?.takeIf { it.isNotBlank() }?.let {
+                        sb.append(it).append(' ')
+                    }
+                    node.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let {
+                        sb.append(it).append(' ')
+                    }
+                }
+
+                for (i in 0 until node.childCount) {
+                    if (visited >= MAX_QUERY_SCAN_NODES) break
+                    val child = node.getChild(i) ?: continue
+                    try {
+                        traverse(child)
+                    } finally {
+                        child.recycle()
+                    }
+                }
+            }
+
+            traverse(root)
+        }
+
+        try {
+            windows?.forEach { window ->
+                if (window.type == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    val root = window.root ?: return@forEach
+                    try {
+                        if (root.packageName?.toString() == pkg) {
+                            scanRoot(root)
+                        }
+                    } finally {
+                        root.recycle()
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        if (sb.isEmpty()) {
+            val root = rootInActiveWindow
+            if (root != null) {
+                try {
+                    if (root.packageName?.toString() == pkg) {
+                        scanRoot(root)
+                    }
+                } finally {
+                    root.recycle()
+                }
+            }
+        }
+
+        return sb.toString().trim()
+    }
+
     private fun handleActiveBlockingEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString()
             ?.takeUnless { it == SYSTEM_UI_PACKAGE || it in enabledInputMethodPackages() }
             ?: currentPackage
             ?: return
         if (pkg !in targetPackages) return
+
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            val clickedInfo = extractClickedNodeInfo(event)
+            val decision = activeWordBlockTracker.onViewClicked(
+                packageName = pkg,
+                clickedText = clickedInfo.text,
+                isEditableTarget = clickedInfo.isEditableTarget,
+                nowMs = SystemClock.elapsedRealtime(),
+                findForbiddenWord = ::checkForbiddenWord
+            )
+            if (decision != null) {
+                executeActiveWordBlocking(decision.packageName, decision.forbiddenWord)
+            }
+            return
+        }
 
         val focusState = findEditableFocus(pkg)
         val imeVisible = isImeWindowVisible()
@@ -2074,7 +2225,8 @@ class DechainerAccessibilityService : AccessibilityService() {
             focusedText = focusState.text,
             isImeVisible = imeVisible,
             nowMs = SystemClock.elapsedRealtime(),
-            findForbiddenWord = ::checkForbiddenWord
+            findForbiddenWord = ::checkForbiddenWord,
+            readSubmittedQuery = { extractSubmittedQueryText(pkg) }
         )
         if (decision != null) {
             executeActiveWordBlocking(decision.packageName, decision.forbiddenWord)
@@ -2094,7 +2246,8 @@ class DechainerAccessibilityService : AccessibilityService() {
             hasEditableFocus = focusState.hasFocus,
             isImeVisible = isImeWindowVisible(),
             nowMs = SystemClock.elapsedRealtime(),
-            findForbiddenWord = ::checkForbiddenWord
+            findForbiddenWord = ::checkForbiddenWord,
+            readSubmittedQuery = { extractSubmittedQueryText(newPackage) }
         )
         if (decision != null) {
             executeActiveWordBlocking(decision.packageName, decision.forbiddenWord)

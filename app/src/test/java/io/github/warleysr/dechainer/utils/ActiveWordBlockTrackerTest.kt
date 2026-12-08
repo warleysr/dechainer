@@ -114,4 +114,142 @@ class ActiveWordBlockTrackerTest {
         val duplicate = tracker.onFocusOrContentUpdate(pkg, hasEditableFocus = false, focusedText = "", isImeVisible = false, nowMs = 2500L, findForbiddenWord = ::match)
         assertNull(duplicate)
     }
+
+    @Test
+    fun `blocks when clicking search history suggestion with forbidden word`() {
+        val tracker = ActiveWordBlockTracker()
+        val pkg = "com.instagram.android"
+
+        val decision = tracker.onViewClicked(
+            packageName = pkg,
+            clickedText = "porn",
+            isEditableTarget = false,
+            nowMs = 2000L,
+            findForbiddenWord = ::match
+        )
+        assertEquals(ActiveWordBlockTracker.BlockDecision(pkg, "porn"), decision)
+    }
+
+    @Test
+    fun `ignores click on editable input field even if it contains forbidden word`() {
+        val tracker = ActiveWordBlockTracker()
+        val pkg = "com.instagram.android"
+
+        val decision = tracker.onViewClicked(
+            packageName = pkg,
+            clickedText = "porn",
+            isEditableTarget = true,
+            nowMs = 2000L,
+            findForbiddenWord = ::match
+        )
+        assertNull(decision)
+    }
+
+    @Test
+    fun `click block resets active typing session and respects debounce`() {
+        val tracker = ActiveWordBlockTracker(blockDebounceMs = 1000L)
+        val pkg = "com.reddit.frontpage"
+
+        tracker.onTextChanged(pkg, "po", removedCount = 0, addedCount = 2, hasEditableFocus = true, isImeVisible = true)
+        val clickDecision = tracker.onViewClicked(
+            packageName = pkg,
+            clickedText = "porn",
+            isEditableTarget = false,
+            nowMs = 2000L,
+            findForbiddenWord = ::match
+        )
+        assertEquals(ActiveWordBlockTracker.BlockDecision(pkg, "porn"), clickDecision)
+
+        // Closing keyboard right after click must not trigger a second block
+        val afterClick = tracker.onFocusOrContentUpdate(
+            packageName = pkg,
+            hasEditableFocus = false,
+            focusedText = "",
+            isImeVisible = false,
+            nowMs = 2200L,
+            findForbiddenWord = ::match
+        )
+        assertNull(afterClick)
+
+        // Rapid duplicate click within debounce window is ignored
+        val duplicateClick = tracker.onViewClicked(
+            packageName = pkg,
+            clickedText = "porn",
+            isEditableTarget = false,
+            nowMs = 2500L,
+            findForbiddenWord = ::match
+        )
+        assertNull(duplicateClick)
+    }
+
+    @Test
+    fun `blocks Reddit Compose history tap when IME opens without editable focus and query appears on results header`() {
+        val tracker = ActiveWordBlockTracker()
+        val pkg = "com.reddit.frontpage"
+
+        // User taps search bar in Compose: IME opens, findFocus(FOCUS_INPUT) returns false, nothing typed
+        assertNull(
+            tracker.onFocusOrContentUpdate(
+                packageName = pkg,
+                hasEditableFocus = false,
+                focusedText = "",
+                isImeVisible = true,
+                nowMs = 1000L,
+                findForbiddenWord = ::match
+            )
+        )
+
+        // User taps a recent search item (no TYPE_VIEW_CLICKED, no TYPE_VIEW_TEXT_CHANGED).
+        // Keyboard closes first while results header hasn't rendered yet.
+        assertNull(
+            tracker.onFocusOrContentUpdate(
+                packageName = pkg,
+                hasEditableFocus = false,
+                focusedText = "",
+                isImeVisible = false,
+                nowMs = 1200L,
+                findForbiddenWord = ::match,
+                readSubmittedQuery = { "Search Reddit" }
+            )
+        )
+
+        // 200ms later, search results screen renders the submitted query in the top bar
+        val decision = tracker.onFocusOrContentUpdate(
+            packageName = pkg,
+            hasEditableFocus = false,
+            focusedText = "",
+            isImeVisible = false,
+            nowMs = 1400L,
+            findForbiddenWord = ::match,
+            readSubmittedQuery = { "porn" }
+        )
+        assertEquals(ActiveWordBlockTracker.BlockDecision(pkg, "porn"), decision)
+    }
+
+    @Test
+    fun `post-session grace window expires and does not scan during normal browsing`() {
+        val tracker = ActiveWordBlockTracker(postSessionWindowMs = 1500L)
+        val pkg = "com.reddit.frontpage"
+
+        // Open and close search without submitting any forbidden word
+        assertNull(tracker.onFocusOrContentUpdate(pkg, false, "", isImeVisible = true, nowMs = 1000L, ::match))
+        assertNull(tracker.onFocusOrContentUpdate(pkg, false, "", isImeVisible = false, nowMs = 1200L, ::match, readSubmittedQuery = { "" }))
+
+        // After 1500ms grace window expires, normal browsing content updates must not block
+        var scanned = false
+        val afterExpiry = tracker.onFocusOrContentUpdate(
+            packageName = pkg,
+            hasEditableFocus = false,
+            focusedText = "",
+            isImeVisible = false,
+            nowMs = 3000L,
+            findForbiddenWord = ::match,
+            readSubmittedQuery = {
+                scanned = true
+                "porn"
+            }
+        )
+        assertNull(afterExpiry)
+        assertEquals(false, scanned)
+    }
 }
