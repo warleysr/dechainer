@@ -31,6 +31,7 @@ import io.github.warleysr.dechainer.screens.common.FocusScheduleDialog
 import io.github.warleysr.dechainer.screens.common.FocusSessionCard
 import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
+import io.github.warleysr.dechainer.screens.common.durationText
 import io.github.warleysr.dechainer.screens.common.isLooserSet
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.viewmodels.FocusModeViewModel
@@ -511,12 +512,4 @@ private fun SettingSlider(
 }
 
 @Composable
-private fun formatMinutes(minutes: Int): String {
-    val hours = minutes / 60
-    val remaining = minutes % 60
-    return when {
-        hours == 0 -> stringResource(R.string.time_minutes, remaining)
-        remaining == 0 -> stringResource(R.string.time_hours, hours)
-        else -> stringResource(R.string.time_hours_minutes, hours, remaining)
-    }
-}
+private fun formatMinutes(minutes: Int): String = durationText(minutes.toLong())

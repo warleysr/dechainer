@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.models.TimeLimit
+import io.github.warleysr.dechainer.screens.common.DurationStyle
+import io.github.warleysr.dechainer.screens.common.durationText
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -37,15 +39,8 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 
 /** Formats a duration as "1h 30min", "2h" or "45min". */
-fun formatLimitMinutes(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}min"
-        h > 0 -> "${h}h"
-        else -> "${m}min"
-    }
-}
+@Composable
+fun formatLimitMinutes(minutes: Int): String = durationText(minutes.toLong())
 
 /**
  * Short description of a limit, for buttons and list rows. Assumes [limit] is set. [compact]
@@ -212,15 +207,8 @@ fun DayChip(
 }
 
 /** Compact form for the day chips: "1h30", "2h", "45m". */
-private fun shortDuration(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return when {
-        h > 0 && m > 0 -> "${h}h${m.toString().padStart(2, '0')}"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
-}
+@Composable
+private fun shortDuration(minutes: Int): String = durationText(minutes.toLong(), DurationStyle.COMPACT)
 
 /** Hours and minutes wheels spanning the available width. */
 @Composable
