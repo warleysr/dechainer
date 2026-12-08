@@ -35,9 +35,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.security.SecurityManager
@@ -681,25 +683,28 @@ fun TetrisChallenge(minutes: Int, onSuccess: () -> Unit) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val buttonModifier = Modifier.weight(1f).height(56.dp)
-            ControlButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.tetris_move_left, buttonModifier, REPEAT_INTERVAL_MS) {
-                input { game.moveLeft() }
-            }
-            ControlButton(Icons.AutoMirrored.Filled.RotateRight, R.string.tetris_rotate, buttonModifier) {
-                input { game.rotate() }
-            }
-            ControlButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.tetris_move_right, buttonModifier, REPEAT_INTERVAL_MS) {
-                input { game.moveRight() }
-            }
-            ControlButton(Icons.Filled.KeyboardArrowDown, R.string.tetris_soft_drop, buttonModifier, SOFT_DROP_INTERVAL_MS) {
-                input { game.softDrop() }
-            }
-            ControlButton(Icons.Filled.KeyboardDoubleArrowDown, R.string.tetris_hard_drop, buttonModifier) {
-                input { game.hardDrop() }
+        // The board is drawn left to right in every language, so its controls must not mirror in RTL.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val buttonModifier = Modifier.weight(1f).height(56.dp)
+                ControlButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.tetris_move_left, buttonModifier, REPEAT_INTERVAL_MS) {
+                    input { game.moveLeft() }
+                }
+                ControlButton(Icons.AutoMirrored.Filled.RotateRight, R.string.tetris_rotate, buttonModifier) {
+                    input { game.rotate() }
+                }
+                ControlButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.tetris_move_right, buttonModifier, REPEAT_INTERVAL_MS) {
+                    input { game.moveRight() }
+                }
+                ControlButton(Icons.Filled.KeyboardArrowDown, R.string.tetris_soft_drop, buttonModifier, SOFT_DROP_INTERVAL_MS) {
+                    input { game.softDrop() }
+                }
+                ControlButton(Icons.Filled.KeyboardDoubleArrowDown, R.string.tetris_hard_drop, buttonModifier) {
+                    input { game.hardDrop() }
+                }
             }
         }
     }

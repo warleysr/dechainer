@@ -19,11 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.filled.AppBlocking
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.LockClock
-import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
                                             Icon(Icons.Outlined.Refresh, stringResource(R.string.renew_session))
                                         }
                                         IconButton(onClick = { SecurityManager.endSession() }) {
-                                            Icon(Icons.Outlined.Logout, null)
+                                            Icon(Icons.AutoMirrored.Outlined.Logout, null)
                                         }
                                     }
                                 }
