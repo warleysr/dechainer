@@ -28,6 +28,9 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -85,6 +88,11 @@ class MainActivity : ComponentActivity() {
                 val navViewModel: NavigationViewModel = viewModel()
 
                 val currentScreen = navViewModel.selectedTab()
+                val screenStates = rememberSaveableStateHolder()
+                // Saved with the holder, so screens closed before a rotation or process death are still dropped.
+                val seenScreens = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableSet() })) {
+                    mutableSetOf<String>()
+                }
                 val isRoot = currentScreen in listOf("restrictions", "apps", "config")
 
                 BackHandler(enabled = !isRoot) {
@@ -249,34 +257,46 @@ class MainActivity : ComponentActivity() {
                             }
                         else
                             Box(modifier = Modifier.padding(innerPadding)) {
-                                when (currentScreen) {
-                                    "restrictions" -> RestrictionsTab()
-                                    "apps" -> AppsTab()
-                                    "config" -> ConfigTab()
-                                    "setup_device_owner" -> SetupDeviceOwnerPrivileges()
-                                    "device_owner_texts" -> DeviceOwnerTextsScreen()
-                                    "activity_blocker" -> ActivityBlockerScreen()
-                                    "browser_restrictions" -> BrowserRestrictionsScreen()
-                                    "blocked_words" -> BlockedWordsScreen()
-                                    "visual_blocking" -> VisualBlockingScreen()
-                                    "impulse_lock" -> ImpulseLockScreen()
-                                    "focus_mode" -> FocusModeScreen()
-                                    "usage_warning" -> UsageWarningScreen()
-                                    "color_filters" -> ColorFilterScreen()
-                                    "suspension_logs" -> SuspensionLogsScreen()
-                                    "stats_dashboard" -> StatsDashboardScreen()
-                                    "permanent_restrictions" -> PermanentRestrictionsScreen()
-                                    "hide_apps" -> HideAppsScreen()
-                                    "trusted_apps" -> TrustedAppsScreen()
-                                    "app_restrictions" -> {
-                                        navViewModel.selectedAppForRestrictions?.let { app ->
-                                            AppRestrictionsScreen(
-                                                app = app,
-                                                viewModel = viewModel,
-                                                onBack = { navViewModel.goBack() }
-                                            )
-                                        } ?: run {
-                                            LaunchedEffect(Unit) { navViewModel.goBack() }
+                                // Each open screen keeps its state (e.g. scroll position) while another is on
+                                // top, so going back returns to where it was; a closed screen starts fresh.
+                                val openScreens = navViewModel.openScreens()
+                                LaunchedEffect(openScreens) {
+                                    NavigationViewModel.closedScreens(seenScreens, openScreens).forEach {
+                                        screenStates.removeState(it)
+                                        seenScreens -= it
+                                    }
+                                }
+                                seenScreens += currentScreen
+                                screenStates.SaveableStateProvider(currentScreen) {
+                                    when (currentScreen) {
+                                        "restrictions" -> RestrictionsTab()
+                                        "apps" -> AppsTab()
+                                        "config" -> ConfigTab()
+                                        "setup_device_owner" -> SetupDeviceOwnerPrivileges()
+                                        "device_owner_texts" -> DeviceOwnerTextsScreen()
+                                        "activity_blocker" -> ActivityBlockerScreen()
+                                        "browser_restrictions" -> BrowserRestrictionsScreen()
+                                        "blocked_words" -> BlockedWordsScreen()
+                                        "visual_blocking" -> VisualBlockingScreen()
+                                        "impulse_lock" -> ImpulseLockScreen()
+                                        "focus_mode" -> FocusModeScreen()
+                                        "usage_warning" -> UsageWarningScreen()
+                                        "color_filters" -> ColorFilterScreen()
+                                        "suspension_logs" -> SuspensionLogsScreen()
+                                        "stats_dashboard" -> StatsDashboardScreen()
+                                        "permanent_restrictions" -> PermanentRestrictionsScreen()
+                                        "hide_apps" -> HideAppsScreen()
+                                        "trusted_apps" -> TrustedAppsScreen()
+                                        "app_restrictions" -> {
+                                            navViewModel.selectedAppForRestrictions?.let { app ->
+                                                AppRestrictionsScreen(
+                                                    app = app,
+                                                    viewModel = viewModel,
+                                                    onBack = { navViewModel.goBack() }
+                                                )
+                                            } ?: run {
+                                                LaunchedEffect(Unit) { navViewModel.goBack() }
+                                            }
                                         }
                                     }
                                 }
