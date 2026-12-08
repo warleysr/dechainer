@@ -29,8 +29,8 @@
     <string name="recovery_wizard_store_tip_old">Throw away the paper with the old code</string>
     <string name="recovery_wizard_stored">I stored the paper in a safe place</string>
     <string name="restrictions">Restrictions</string>
-    <string name="apps" translatable="false">Apps</string>
-    <string name="config" translatable="false">Config</string>
+    <string name="apps">Apps</string>
+    <string name="config">Config</string>
     <string name="not_device_owner">No Device Owner privileges</string>
     <string name="config_device_owner">Get in settings</string>
     <string name="device_owner_state">Owner privileges</string>
@@ -753,6 +753,7 @@
     <string name="embedded_browser_blocked_description">An embedded browser was detected in this app, so it will be suspended as an unsupported browser. If you want to use it, manually remove the suspension in Dechainer.</string>
     <string name="calendar_app_name_en" translatable="false">Calendar</string>
     <string name="calendar_app_name_pt" translatable="false">Calendário</string>
+    <string name="calendar_app_name_ar" translatable="false">التقويم</string>
     <string name="calendar_disguise">Calendar disguise</string>
     <string name="calendar_disguise_desc">Appear as a generic Calendar app. Long-press the year at the top to open Déchaîner.</string>
     <string name="calendar_disguise_enable_title">Enable calendar disguise?</string>
