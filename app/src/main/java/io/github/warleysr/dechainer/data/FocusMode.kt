@@ -387,7 +387,7 @@ object FocusMode {
         if (dropped.isNotEmpty()) release(context, dropped)
 
         val toClaim = targets.filter { pkg ->
-            pkg in claimed || !isSuspended(dpm, pkg) || isTrackedElsewhere(context, pkg)
+            pkg in claimed || !DeviceAdmin.isPackageSuspended(pkg) || isTrackedElsewhere(context, pkg)
         }
         val failed = if (toClaim.isEmpty()) emptyArray()
         else dpm.setPackagesSuspended(admin, toClaim.toTypedArray(), true)
@@ -482,12 +482,6 @@ object FocusMode {
         pkg in SecurityManager.getActiveImpulseSuspension(context) ||
             VisualBlockingSuspensionTracker(context).isSuspended(pkg) ||
             AppRepository.isManuallySuspended(pkg)
-
-    private fun isSuspended(dpm: DevicePolicyManager, pkg: String) = try {
-        dpm.isPackageSuspended(DeviceAdmin.component, pkg)
-    } catch (_: Exception) {
-        false
-    }
 
     private fun alarmIntent(context: Context) = PendingIntent.getBroadcast(
         context, 0,

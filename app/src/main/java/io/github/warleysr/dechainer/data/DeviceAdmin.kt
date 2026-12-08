@@ -15,4 +15,11 @@ object DeviceAdmin {
     val policyManager: DevicePolicyManager
         get() = DechainerApplication.getInstance()
             .getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+
+    /** Whether Android has [pkg] suspended; [ifUnreadable] when it can't be read. */
+    fun isPackageSuspended(pkg: String, ifUnreadable: Boolean = false): Boolean = try {
+        policyManager.isPackageSuspended(component, pkg)
+    } catch (_: Exception) {
+        ifUnreadable
+    }
 }

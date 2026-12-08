@@ -54,6 +54,7 @@ import io.github.warleysr.dechainer.data.ColorFilterSettings
 import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.data.CrashLogRepository
+import io.github.warleysr.dechainer.data.DeviceAdmin
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.data.StatsRepository
@@ -1745,8 +1746,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         // screen belongs to us (so it never updates currentPackage) — the app therefore keeps
         // emitting content-changed events for a while after a suspension starts, and each one
         // would otherwise be counted as a fresh block *and* run the un-suspend of the default
-        // path below, cutting the suspension short. Ignore everything until it's over.
-        if (nsfwSuspensionTracker.isSuspended(pkg)) {
+        // path below, cutting the suspension short. Ignore everything while Android still has it
+        // suspended; a suspension lifted early drops its record and blocking resumes.
+        if (isServingNsfwSuspension(pkg)) {
             Timber.d("NSFW scan: $pkg is already suspended, block ignored")
             return
         }
@@ -1791,20 +1793,31 @@ class DechainerAccessibilityService : AccessibilityService() {
     }
 
     /**
+     * Whether [pkg] is serving a visual-blocking suspension. A record past its deadline, or one
+     * Android no longer applies, is ended along with its pending release, so blocking resumes.
+     * When Android's state can't be read the suspension is kept, so its timer still lifts it.
+     */
+    private fun isServingNsfwSuspension(pkg: String): Boolean {
+        if (nsfwSuspensionTracker.isStillSuspended(pkg) { DeviceAdmin.isPackageSuspended(pkg, ifUnreadable = true) }) {
+            return true
+        }
+        nsfwSuspensionReleases.remove(pkg)?.let { handler.removeCallbacks(it) }
+        return false
+    }
+
+    /**
      * Re-applies (or lifts) the suspensions recorded by [VisualBlockingSuspensionTracker] after
      * the service is recreated — without this, a suspension whose release timer died with the
      * previous process would never be lifted.
      */
     private fun restoreNsfwSuspensions() {
-        val now = System.currentTimeMillis()
-        nsfwSuspensionTracker.activeSuspensions().forEach { (pkg, until) ->
-            if (until <= now) {
-                nsfwSuspensionTracker.endSuspension(pkg)
-                if (!isHeldByOtherBlock(pkg)) suspendPackage(pkg, suspend = false)
-            } else {
-                suspendPackage(pkg, reason = SuspensionReason.VISUAL_BLOCKING)
-                scheduleNsfwSuspensionRelease(pkg, until)
-            }
+        val restore = nsfwSuspensionTracker.restore()
+        restore.expired.forEach { pkg ->
+            if (!isHeldByOtherBlock(pkg)) suspendPackage(pkg, suspend = false)
+        }
+        restore.reapply.forEach { (pkg, until) ->
+            suspendPackage(pkg, reason = SuspensionReason.VISUAL_BLOCKING)
+            scheduleNsfwSuspensionRelease(pkg, until)
         }
     }
 
@@ -1945,7 +1958,7 @@ class DechainerAccessibilityService : AccessibilityService() {
      */
     private fun pulseSuspension(pkg: String) {
         if (isHeldByOtherBlock(pkg) ||
-            nsfwSuspensionTracker.isSuspended(pkg) ||
+            isServingNsfwSuspension(pkg) ||
             AppRepository.isManuallySuspended(pkg)
         ) {
             return

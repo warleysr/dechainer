@@ -89,6 +89,40 @@ class VisualBlockingSuspensionTracker(context: Context) {
     fun isSuspended(pkg: String, now: Long = System.currentTimeMillis()): Boolean =
         prefs.getLong(KEY_UNTIL_PREFIX + pkg, 0L) > now
 
+    /**
+     * Whether [pkg] is still serving its recorded suspension. [actuallySuspended] (Android's view)
+     * is only asked when an unexpired record exists. A record past its deadline, or one whose
+     * suspension Android no longer applies, is ended here, so blocking resumes and no orphan
+     * record is left for [activeSuspensions].
+     */
+    fun isStillSuspended(
+        pkg: String,
+        now: Long = System.currentTimeMillis(),
+        actuallySuspended: () -> Boolean
+    ): Boolean {
+        val until = prefs.getLong(KEY_UNTIL_PREFIX + pkg, 0L)
+        if (until == 0L) return false
+        if (until > now && actuallySuspended()) return true
+        endSuspension(pkg)
+        return false
+    }
+
+    /** What [restore] leaves for the caller: apps to un-suspend, and suspensions to re-apply until their deadline. */
+    data class Restore(val expired: List<String>, val reapply: Map<String, Long>)
+
+    /**
+     * Sorts the recorded suspensions after the service is recreated: records past their deadline
+     * are ended ([Restore.expired], the caller lifts them), and the rest are [Restore.reapply].
+     * Android's own state isn't consulted: the service lifts every controlled package just before
+     * restoring, so it would report these as not suspended. A manual unsuspend ends its record
+     * itself ([io.github.warleysr.dechainer.data.AppRepository.setAppSuspended]).
+     */
+    fun restore(now: Long = System.currentTimeMillis()): Restore {
+        val (expired, live) = activeSuspensions().entries.partition { it.value <= now }
+        expired.forEach { endSuspension(it.key) }
+        return Restore(expired.map { it.key }, live.associate { it.key to it.value })
+    }
+
     /** Every package with a recorded suspension, mapped to its deadline (expired ones included). */
     fun activeSuspensions(): Map<String, Long> {
         val suspensions = mutableMapOf<String, Long>()
