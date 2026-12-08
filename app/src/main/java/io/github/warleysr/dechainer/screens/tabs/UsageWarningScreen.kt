@@ -28,6 +28,7 @@ import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.UsageWarningSettings
 import io.github.warleysr.dechainer.models.UsageAlertStage
 import io.github.warleysr.dechainer.models.UsageAlertType
+import io.github.warleysr.dechainer.utils.westernDigits
 import io.github.warleysr.dechainer.viewmodels.UsageWarningViewModel
 
 private fun hasNotificationPermission(context: android.content.Context) =
@@ -158,7 +159,8 @@ private fun UsageAlertStageRow(
                 OutlinedTextField(
                     value = minutesText,
                     enabled = enabled,
-                    onValueChange = { newValue ->
+                    onValueChange = { typed ->
+                        val newValue = typed.westernDigits()
                         if (newValue.matches(Regex("^\\d{0,3}([.,]\\d{0,2})?$"))) {
                             minutesText = newValue
                             newValue.replace(',', '.').toFloatOrNull()?.let {
@@ -212,7 +214,8 @@ private fun UsageAlertStageRow(
                     OutlinedTextField(
                         value = countText,
                         enabled = enabled,
-                        onValueChange = { newValue ->
+                        onValueChange = { typed ->
+                            val newValue = typed.westernDigits()
                             if (newValue.all { it.isDigit() } && newValue.length <= 2) {
                                 countText = newValue
                                 newValue.toIntOrNull()?.let {

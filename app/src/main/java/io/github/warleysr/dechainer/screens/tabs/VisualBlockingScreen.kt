@@ -34,6 +34,7 @@ import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.isLooserSet
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
+import io.github.warleysr.dechainer.utils.westernDigits
 import io.github.warleysr.dechainer.viewmodels.VisualBlockingViewModel
 import kotlin.math.roundToInt
 
@@ -480,7 +481,8 @@ private fun NumberSettingField(
         }
         OutlinedTextField(
             value = textFieldValue,
-            onValueChange = { newValue ->
+            onValueChange = { typed ->
+                val newValue = typed.westernDigits()
                 if (newValue.all { it.isDigit() } && newValue.length <= 4) {
                     textFieldValue = newValue
                 }

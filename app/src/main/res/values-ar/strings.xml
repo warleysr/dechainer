@@ -482,8 +482,8 @@
     <string name="visual_blocking_group_body_parts_note">ليست جنسية في ذاتها، لكنها لمن يريد معايير شخصية أشد صرامة. توقّع حظر صور عادية، مثل صور الشاطئ أو الرياضة. وما دام حظر المحتوى المرئي خاضعًا لقيد دائم، فلا يمكن إيقاف أي منها بعد تفعيله.</string>
     <string name="visual_blocking_confirm_body_part_title">هل تريد تفعيل «%1$s»؟</string>
     <string name="visual_blocking_confirm_body_part_message">قد تشمل هذه الفئة صورًا عادية، مثل صور الشاطئ أو الرياضة. ولأن حظر المحتوى المرئي خاضع لقيد دائم، فلا يمكن إيقافها بعد تفعيلها.</string>
-    <string name="visual_blocking_custom_threshold">عتبة مخصّصة: %1$d٪</string>
-    <string name="visual_blocking_threshold_use_global">استخدام العتبة العامة (%1$d٪)</string>
+    <string name="visual_blocking_custom_threshold">عتبة مخصّصة: %1$d%%</string>
+    <string name="visual_blocking_threshold_use_global">استخدام العتبة العامة (%1$d%%)</string>
     <string name="visual_blocking_category_threshold_title">العتبة: %1$s</string>
     <string name="visual_blocking_category_threshold_desc">يبدأ الحظر عندما تتجاوز هذه الفئة هذه القيمة. كلما انخفضت القيمة زادت الصرامة، ورفعها يتطلب رمز الاسترداد.</string>
 
