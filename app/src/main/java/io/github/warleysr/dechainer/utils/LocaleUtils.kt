@@ -30,6 +30,24 @@ object LocaleUtils {
         }
     }
 
+    /** True for an app locale saved as Arabic without a numbering system (before Western digits). */
+    fun needsWesternDigits(appLocaleTags: String): Boolean =
+        appLocaleTags.startsWith("ar") && "-u-nu-" !in appLocaleTags
+
+    /**
+     * Moves an app locale saved as plain Arabic (picked before Western digits, or in Android's per-app
+     * language settings) to [appLocaleTag], so numbers match the strings. A phone just following an
+     * Arabic system language is left alone, since pinning the app to Arabic would change behaviour.
+     */
+    fun ensureWesternDigits(context: Context) {
+        val saved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()
+        } else {
+            AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        }
+        if (needsWesternDigits(saved)) setLocale(context, "ar")
+    }
+
     fun getLocale(context: Context): String {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()

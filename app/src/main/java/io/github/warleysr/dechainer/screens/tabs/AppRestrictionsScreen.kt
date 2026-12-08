@@ -44,6 +44,7 @@ import io.github.warleysr.dechainer.models.AppItem
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.isLooserRestrictions
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
+import io.github.warleysr.dechainer.utils.westernDigits
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
 
 class ManagedRestrictionState(
@@ -575,7 +576,7 @@ fun ManagedRestrictionCard(state: ManagedRestrictionState) {
                     RestrictionEntry.TYPE_INTEGER -> {
                         OutlinedTextField(
                             value = state.intValue,
-                            onValueChange = { state.intValue = it.filter { ch -> ch.isDigit() } },
+                            onValueChange = { state.intValue = it.westernDigits().filter { ch -> ch.isDigit() } },
                             label = { Text(entry.title ?: entry.key) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,

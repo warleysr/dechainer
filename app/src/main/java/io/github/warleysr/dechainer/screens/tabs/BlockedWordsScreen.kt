@@ -65,7 +65,7 @@ fun BlockedWordsScreen(
                         headlineContent = { Text(stringResource(R.string.apply_to_apps)) },
                         supportingContent = {
                             val count = viewModel.targetPackages.size
-                            Text(if (count == 0) stringResource(R.string.no_apps) else "$count apps")
+                            Text(if (count == 0) stringResource(R.string.no_apps) else stringResource(R.string.group_apps_count, count))
                         },
                         trailingContent = {
                             Button(onClick = {

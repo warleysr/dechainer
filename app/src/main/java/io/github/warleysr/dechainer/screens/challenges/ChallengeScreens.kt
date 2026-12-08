@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.utils.westernDigits
 import kotlin.random.Random
 
 @Composable
@@ -79,8 +80,8 @@ fun MathChallenge(onSuccess: () -> Unit) {
         
         OutlinedTextField(
             value = answer,
-            onValueChange = { 
-                answer = it
+            onValueChange = {
+                answer = it.westernDigits()
                 isError = false
             },
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),

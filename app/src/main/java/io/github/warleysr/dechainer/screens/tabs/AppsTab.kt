@@ -35,6 +35,7 @@ import io.github.warleysr.dechainer.models.AppItem
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.TimeWindows
+import io.github.warleysr.dechainer.utils.westernDigits
 import io.github.warleysr.dechainer.viewmodels.AppsViewModel
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
 import io.github.warleysr.dechainer.viewmodels.NavigationViewModel
@@ -772,7 +773,8 @@ fun SecondInputField(
 
         OutlinedTextField(
             value = textFieldValue,
-            onValueChange = { newValue ->
+            onValueChange = { typed ->
+                val newValue = typed.westernDigits()
                 if (newValue.all { it.isDigit() } || newValue.isEmpty()) {
                     textFieldValue = newValue
                     val parsed = newValue.toIntOrNull() ?: 0

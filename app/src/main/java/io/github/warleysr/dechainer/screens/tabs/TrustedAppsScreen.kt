@@ -37,6 +37,7 @@ import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.utils.UsageAccess
+import io.github.warleysr.dechainer.utils.westernDigits
 import io.github.warleysr.dechainer.viewmodels.AppsViewModel
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
 import io.github.warleysr.dechainer.viewmodels.NavigationViewModel
@@ -295,7 +296,8 @@ private fun LimitDialog(
                 }
                 OutlinedTextField(
                     value = inputText,
-                    onValueChange = { value ->
+                    onValueChange = { typed ->
+                        val value = typed.westernDigits()
                         if (value.all { it.isDigit() } && value.length <= 4) {
                             inputText = value
                         }

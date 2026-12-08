@@ -17,6 +17,7 @@ import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
 import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
+import io.github.warleysr.dechainer.utils.LocaleUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,6 +56,8 @@ class DechainerApplication : Application() {
         instance = this
 
         CrashLogRepository.install(this)
+
+        LocaleUtils.ensureWesternDigits(this)
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
