@@ -74,6 +74,13 @@ class SystemRestrictionsTest {
     }
 
     @Test
+    fun `excludedKeys are not present in restriction lists`() {
+        assertFalse(SystemRestrictions.restrictionFieldNames.containsKey("no_oem_unlock"))
+        assertFalse(SystemRestrictions.otherKeys.contains("no_oem_unlock"))
+        assertFalse(SystemRestrictions.allKeys.contains("no_oem_unlock"))
+    }
+
+    @Test
     fun `normalizeForSearch removes diacritics and matches unaccented queries`() {
         assertEquals("desativar camera", SystemRestrictions.normalizeForSearch("Desativar câmera"))
         assertEquals("camera", SystemRestrictions.normalizeForSearch("Câmera"))

@@ -22,6 +22,11 @@ object SystemRestrictions {
         "no_non_market_app_by_knox"
     )
 
+    // Restrictions that Android forbids Device Owners from setting (IMMUTABLE_BY_OWNERS)
+    val excludedKeys = setOf(
+        "no_oem_unlock"
+    )
+
     val restrictionFieldNames: Map<String, String> by lazy {
         val map = mutableMapOf<String, String>()
         val fields = UserManager::class.java.declaredFields + UserManager::class.java.fields
@@ -35,20 +40,22 @@ object SystemRestrictions {
                 try {
                     field.isAccessible = true
                     val constantVal = field.get(null) as? String
-                    if (constantVal != null) {
+                    if (constantVal != null && constantVal !in excludedKeys) {
                         map[constantVal] = field.name.lowercase()
                     }
                 } catch (_: Exception) {}
             }
         additionalKeys.forEach { key ->
-            map.putIfAbsent(key, key.lowercase())
+            if (key !in excludedKeys) {
+                map.putIfAbsent(key, key.lowercase())
+            }
         }
         map
     }
 
     val otherKeys: List<String> by lazy {
         val keys = (restrictionFieldNames.keys + additionalKeys).distinct()
-        keys.filter { it !in recommendedKeys }.sorted()
+        keys.filter { it !in recommendedKeys && it !in excludedKeys }.sorted()
     }
 
     val allKeys: List<String> by lazy {
