@@ -89,4 +89,16 @@ class ManualSuspensionTest {
         assertFalse(AppRepository.isManuallyControlled(pkg))
         assertFalse(AppRepository.isManuallyUnsuspended(pkg))
     }
+
+    @Test
+    fun `manually unsuspending an app ends its visual-blocking suspension`() {
+        val pkg = "com.example.feed"
+        shadowDpm.setDeviceOwner(DeviceAdmin.component)
+        val tracker = VisualBlockingSuspensionTracker(context)
+        tracker.startSuspension(pkg, durationMinutes = 30)
+
+        AppRepository.setAppSuspended(pkg, false)
+
+        assertTrue(tracker.activeSuspensions().isEmpty())
+    }
 }
