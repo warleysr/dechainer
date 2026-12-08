@@ -1004,11 +1004,12 @@ fun LanguageSelectionDialog(
     val currentLocale = LocaleUtils.getLocale(context)
     val options = listOf(
         "en" to "English",
-        "pt" to "Português"
+        "pt" to "Português",
+        "ar" to "العربية"
     )
     
     var selectedOption by remember { 
-        mutableStateOf(if (currentLocale.startsWith("pt")) "pt" else "en")
+        mutableStateOf(options.firstOrNull { currentLocale.startsWith(it.first) }?.first ?: "en")
     }
 
     AlertDialog(

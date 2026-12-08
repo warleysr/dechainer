@@ -14,6 +14,7 @@ object CalendarDisguiseManager {
     const val DEFAULT_ALIAS = "io.github.warleysr.dechainer.activities.DefaultLauncherAlias"
     const val CALENDAR_EN_ALIAS = "io.github.warleysr.dechainer.activities.CalendarLauncherEnAlias"
     const val CALENDAR_PT_ALIAS = "io.github.warleysr.dechainer.activities.CalendarLauncherPtAlias"
+    const val CALENDAR_AR_ALIAS = "io.github.warleysr.dechainer.activities.CalendarLauncherArAlias"
 
     fun isEnabled(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -36,11 +37,12 @@ object CalendarDisguiseManager {
         val activeAlias = when {
             !enabled -> DEFAULT_ALIAS
             languageCode.startsWith("pt", ignoreCase = true) -> CALENDAR_PT_ALIAS
+            languageCode.startsWith("ar", ignoreCase = true) -> CALENDAR_AR_ALIAS
             else -> CALENDAR_EN_ALIAS
         }
 
         val pm = context.packageManager
-        val allAliases = listOf(DEFAULT_ALIAS, CALENDAR_EN_ALIAS, CALENDAR_PT_ALIAS)
+        val allAliases = listOf(DEFAULT_ALIAS, CALENDAR_EN_ALIAS, CALENDAR_PT_ALIAS, CALENDAR_AR_ALIAS)
 
         setAliasState(pm, ComponentName(context.packageName, activeAlias), enable = true)
         allAliases

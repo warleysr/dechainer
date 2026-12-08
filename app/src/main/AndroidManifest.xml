@@ -86,6 +86,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias
+            android:name=".activities.CalendarLauncherArAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_calendar_launcher"
+            android:label="@string/calendar_app_name_ar"
+            android:roundIcon="@mipmap/ic_calendar_launcher_round"
+            android:targetActivity=".activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <activity
             android:name=".activities.TimeUpActivity"
             android:showOnLockScreen="true"

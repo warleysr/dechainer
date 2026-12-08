@@ -11,12 +11,19 @@ import java.util.Locale
 
 object LocaleUtils {
 
+    /**
+     * The app locale tag for a language picked in the app. Arabic uses Western digits (1, 2, 3), as the
+     * Arabic strings do, so numbers Android formats into them match.
+     */
+    fun appLocaleTag(languageCode: String): String = if (languageCode == "ar") "ar-u-nu-latn" else languageCode
+
     fun setLocale(context: Context, languageCode: String) {
+        val tag = appLocaleTag(languageCode)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.getSystemService(LocaleManager::class.java).applicationLocales =
-                LocaleList.forLanguageTags(languageCode)
+                LocaleList.forLanguageTags(tag)
         } else {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageCode))
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
         }
         if (CalendarDisguiseManager.isEnabled(context)) {
             CalendarDisguiseManager.syncLauncherAlias(context, languageCode)
