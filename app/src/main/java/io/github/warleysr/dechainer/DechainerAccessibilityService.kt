@@ -306,6 +306,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                         handler.postDelayed(unlockRetryRunnable, UNLOCK_RETRY_MS)
                     }
                     // A video already playing sends no events, so scan without waiting for one.
+                    handler.removeCallbacks(nsfwUnlockScanRunnable)
                     handler.postDelayed(nsfwUnlockScanRunnable, NSFW_UNLOCK_SCAN_DELAY_MS)
                     // Again, in case the window list was still catching up; the gap must exceed
                     // NSFW_SCAN_INTERVAL_MS.
@@ -1251,6 +1252,7 @@ class DechainerAccessibilityService : AccessibilityService() {
      * [nsfwRescanSeconds] (if on), since videos change without accessibility events.
      */
     private fun maybeScanForNsfwContent() {
+        if (!nsfwEnabled || !bound) return
         if (nsfwScanInFlight) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastNsfwScanElapsedMs < NSFW_SCAN_INTERVAL_MS) return
@@ -1260,37 +1262,48 @@ class DechainerAccessibilityService : AccessibilityService() {
         // The tree walks make many cross-process AccessibilityNodeInfo calls, too slow for the main
         // thread, so the whole scan runs in the background.
         serviceScope.launch {
-            val plan = planNsfwScan()
+            val plan = try {
+                planNsfwScan()
+            } catch (e: Exception) {
+                Timber.e(e, "NSFW scan planning failed")
+                finishNsfwScan(false)
+                return@launch
+            }
             if (plan.crops.isEmpty()) {
                 finishNsfwScan(plan.rescan)
                 return@launch
             }
 
-            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
-                override fun onSuccess(result: ScreenshotResult) {
-                    val hardwareBitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
-                    result.hardwareBuffer.close()
-                    if (hardwareBitmap == null) {
-                        Timber.w("NSFW scan: failed to wrap screenshot hardware buffer")
-                        finishNsfwScan(plan.rescan)
-                        return
-                    }
-                    serviceScope.launch(nsfwDispatcher) {
-                        try {
-                            classifyAndAct(hardwareBitmap, plan.crops)
-                        } catch (e: Exception) {
-                            Timber.e(e, "NSFW scan failed")
-                        } finally {
+            try {
+                takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                    override fun onSuccess(result: ScreenshotResult) {
+                        val hardwareBitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                        result.hardwareBuffer.close()
+                        if (hardwareBitmap == null) {
+                            Timber.w("NSFW scan: failed to wrap screenshot hardware buffer")
                             finishNsfwScan(plan.rescan)
+                            return
+                        }
+                        serviceScope.launch(nsfwDispatcher) {
+                            try {
+                                classifyAndAct(hardwareBitmap, plan.crops)
+                            } catch (e: Exception) {
+                                Timber.e(e, "NSFW scan failed")
+                            } finally {
+                                finishNsfwScan(plan.rescan)
+                            }
                         }
                     }
-                }
 
-                override fun onFailure(errorCode: Int) {
-                    Timber.w("NSFW scan: takeScreenshot failed, errorCode=$errorCode")
-                    finishNsfwScan(plan.rescan)
-                }
-            })
+                    override fun onFailure(errorCode: Int) {
+                        Timber.w("NSFW scan: takeScreenshot failed, errorCode=$errorCode")
+                        finishNsfwScan(plan.rescan)
+                    }
+                })
+            } catch (e: Exception) {
+                Timber.e(e, "NSFW scan: takeScreenshot threw")
+                finishNsfwScan(plan.rescan)
+            }
         }
     }
 
@@ -1365,8 +1378,10 @@ class DechainerAccessibilityService : AccessibilityService() {
             serviceScope.launch {
                 kotlinx.coroutines.delay(NSFW_CONFIRM_RESCAN_DELAY_MS)
                 if (!hasVisibleWindow(pkg)) return@launch
-                lastNsfwScanElapsedMs = 0L
-                withContext(Dispatchers.Main) { maybeScanForNsfwContent() }
+                withContext(Dispatchers.Main) {
+                    lastNsfwScanElapsedMs = 0L
+                    maybeScanForNsfwContent()
+                }
             }
         }
     }
@@ -1437,8 +1452,16 @@ class DechainerAccessibilityService : AccessibilityService() {
             },
             fallbackPkg = inFront,
             fallback = {
-                rootInActiveWindow?.takeIf { it.packageName?.toString() == inFront }?.let(::findNsfwMediaRegions)
-            }
+                rootInActiveWindow?.let { root ->
+                    if (root.packageName?.toString() == inFront) {
+                        findNsfwMediaRegions(root)
+                    } else {
+                        root.recycle()
+                        null
+                    }
+                }
+            },
+            minSidePx = minSidePx
         )
     }
 

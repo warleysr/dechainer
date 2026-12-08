@@ -85,9 +85,13 @@ object NsfwScanWindows {
         return windowArea > 0 && visible.width().toLong() * visible.height() >= windowArea * LARGE_REGION_FRACTION
     }
 
-    /** [regions] found in [window], clipped to it; regions outside it are dropped. */
-    fun clipToWindow(regions: List<Rect>, window: ScanWindow): List<Rect> =
-        regions.mapNotNull { region -> Rect(region).takeIf { it.intersect(window.bounds) } }
+    /** [regions] found in [window], clipped to it; regions outside it or smaller than [minSidePx] are dropped. */
+    fun clipToWindow(regions: List<Rect>, window: ScanWindow, minSidePx: Int = 0): List<Rect> =
+        regions.mapNotNull { region ->
+            Rect(region).takeIf {
+                it.intersect(window.bounds) && it.width() >= minSidePx && it.height() >= minSidePx
+            }
+        }
 
     /** One crop to classify: [rect] in screen pixels, attributed to [pkg]. */
     data class Crop(val pkg: String, val rect: Rect)
@@ -120,6 +124,7 @@ object NsfwScanWindows {
         front: ScanWindow?,
         regionsOf: (ScanWindow) -> Regions?,
         fallbackPkg: String?,
+        minSidePx: Int = 0,
         fallback: () -> Regions?
     ): Plan {
         val frontCrops = mutableListOf<Crop>()
@@ -134,14 +139,15 @@ object NsfwScanWindows {
                 listOf(window.bounds)
             } else {
                 val found = regionsOf(window) ?: continue
-                rescan = rescan || found.videoLike
-                clipToWindow(found.rects, window)
+                val clipped = clipToWindow(found.rects, window, minSidePx)
+                if (clipped.isNotEmpty() && found.videoLike) rescan = true
+                clipped
             }
             (if (isFront) frontCrops else extraCrops) += rects.map { Crop(pkg, it) }
         }
         if (front == null && fallbackPkg != null) {
             fallback()?.let { found ->
-                rescan = rescan || found.videoLike
+                if (found.rects.isNotEmpty() && found.videoLike) rescan = true
                 frontCrops += found.rects.map { Crop(fallbackPkg, it) }
             }
         }

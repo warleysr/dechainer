@@ -79,6 +79,22 @@ class NsfwScanWindowsTest {
         assertEquals(listOf(Rect(0, 800, 1000, 1000)), regions)
     }
 
+    @Test
+    fun `regions reduced below minSidePx by clipping are dropped and don't trigger rescan`() {
+        val half = window(feed, bounds = Rect(0, 0, 1000, 1000), focused = true)
+        val sliver = NsfwScanWindows.Regions(listOf(Rect(0, 950, 1000, 1400)), videoLike = true)
+        val plan = NsfwScanWindows.plan(
+            targets = select(half),
+            front = half,
+            regionsOf = { sliver },
+            fallbackPkg = null,
+            fallback = { null },
+            minSidePx = 100
+        )
+        assertTrue(plan.crops.isEmpty())
+        assertFalse(plan.rescan)
+    }
+
     private fun regions(n: Int, videoLike: Boolean = false) =
         NsfwScanWindows.Regions((0 until n).map { Rect(0, it * 200, 1000, it * 200 + 150) }, videoLike)
 
@@ -118,13 +134,13 @@ class NsfwScanWindowsTest {
     fun `the active window is scanned only when no target window is in front`() {
         var used = false
         val fallback = { used = true; regions(2) }
-        val none = NsfwScanWindows.plan(emptyList(), null, { null }, feed, fallback)
+        val none = NsfwScanWindows.plan(emptyList(), null, { null }, feed, fallback = fallback)
         assertTrue(used)
         assertEquals(2, none.crops.size)
 
         used = false
         val front = window(feed, focused = true)
-        NsfwScanWindows.plan(select(front), front, { regions(1) }, feed, fallback)
+        NsfwScanWindows.plan(select(front), front, { regions(1) }, feed, fallback = fallback)
         assertFalse(used)
     }
 
