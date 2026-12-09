@@ -3,4 +3,7 @@
     <cache-path
         name="crash_exports"
         path="crash_exports/" />
+    <cache-path
+        name="feedback_exports"
+        path="feedback_exports/" />
 </paths>

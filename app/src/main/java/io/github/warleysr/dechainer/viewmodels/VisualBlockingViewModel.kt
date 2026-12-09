@@ -1,18 +1,29 @@
 package io.github.warleysr.dechainer.viewmodels
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.warleysr.dechainer.BuildConfig
 import io.github.warleysr.dechainer.DechainerApplication
 import io.github.warleysr.dechainer.data.AppRepository
+import io.github.warleysr.dechainer.data.FeedbackReason
 import io.github.warleysr.dechainer.data.VisualBlockingSettings
+import io.github.warleysr.dechainer.data.VisualBlockingTriggerLog
 import io.github.warleysr.dechainer.models.AppItem
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,6 +149,62 @@ class VisualBlockingViewModel : ViewModel() {
     fun updateRescanSeconds(value: Int) {
         rescanSeconds = value
         prefs.edit { putInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, value) }
+    }
+
+    var showTriggers by mutableStateOf(
+        prefs.getBoolean(VisualBlockingSettings.KEY_SHOW_TRIGGERS, false)
+    )
+        private set
+
+    fun updateShowTriggers(value: Boolean) {
+        showTriggers = value
+        prefs.edit { putBoolean(VisualBlockingSettings.KEY_SHOW_TRIGGERS, value) }
+        if (!value) VisualBlockingTriggerLog.keepOnlyWronglyBlocked(context)
+        refreshBlockHistory()
+    }
+
+    /** The block history, newest first; read again whenever it's shown, since blocks arrive from the service. */
+    var blockHistory by mutableStateOf(VisualBlockingTriggerLog.entries(context))
+        private set
+
+    fun refreshBlockHistory() {
+        blockHistory = VisualBlockingTriggerLog.entries(context)
+    }
+
+    /** Marks [entry] as wrongly blocked with what it was, or unmarks it when [reason] is null. */
+    fun setFeedbackReason(entry: VisualBlockingTriggerLog.Entry, reason: FeedbackReason?) {
+        VisualBlockingTriggerLog.setReason(context, entry, reason)
+        refreshBlockHistory()
+    }
+
+    fun clearBlockHistory() {
+        VisualBlockingTriggerLog.clear(context)
+        refreshBlockHistory()
+    }
+
+    /**
+     * The share sheet with the wrongly blocked ones attached as a JSON file (with a one-line summary for
+     * apps that only take text), or null when the file can't be written.
+     */
+    fun feedbackShareIntent(chooserTitle: String, summary: String): Intent? = runCatching {
+        val json = VisualBlockingTriggerLog.feedbackJson(
+            blockHistory, BuildConfig.VERSION_NAME, Build.VERSION.SDK_INT, System.currentTimeMillis(), TimeZone.getDefault()
+        )
+        val name = "dechainer-feedback-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date()) + ".json"
+        val dir = File(context.cacheDir, FEEDBACK_EXPORT_DIR).apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, name).apply { writeText(json) }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val send = Intent(Intent.ACTION_SEND).setType("application/json")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_SUBJECT, name)
+            .putExtra(Intent.EXTRA_TEXT, summary)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        Intent.createChooser(send, chooserTitle)
+    }.getOrNull()
+
+    private companion object {
+        const val FEEDBACK_EXPORT_DIR = "feedback_exports"
     }
 
     fun updateSuspendEnabled(value: Boolean) {

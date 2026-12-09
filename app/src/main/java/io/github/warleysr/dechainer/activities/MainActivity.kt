@@ -219,7 +219,7 @@ class MainActivity : ComponentActivity() {
                         val selectedBaseTab = when (currentScreen) {
                             "restrictions" -> "restrictions"
                             "apps", "app_restrictions" -> "apps"
-                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps" -> "config"
+                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps", "block_history" -> "config"
                             else -> "restrictions"
                         }
 
@@ -278,6 +278,7 @@ class MainActivity : ComponentActivity() {
                                         "browser_restrictions" -> BrowserRestrictionsScreen()
                                         "blocked_words" -> BlockedWordsScreen()
                                         "visual_blocking" -> VisualBlockingScreen()
+                                        "block_history" -> BlockHistoryScreen()
                                         "impulse_lock" -> ImpulseLockScreen()
                                         "focus_mode" -> FocusModeScreen()
                                         "usage_warning" -> UsageWarningScreen()

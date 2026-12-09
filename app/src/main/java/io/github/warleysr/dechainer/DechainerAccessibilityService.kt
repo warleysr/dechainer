@@ -32,6 +32,8 @@ import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.warleysr.dechainer.data.VisualBlockingTrigger
+import io.github.warleysr.dechainer.data.VisualBlockingTriggerLog
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
@@ -165,6 +167,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var nsfwRescanSeconds: Int = VisualBlockingSettings.DEFAULT_RESCAN_SECONDS
     private var nsfwCategoryThresholds: Map<String, Float> = emptyMap()
     private var nsfwSuspendEnabled: Boolean = false
+    private var nsfwShowTriggers: Boolean = false
     private var nsfwSuspendBlockCount: Int = VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT
     private var nsfwSuspendWindowMinutes: Int = VisualBlockingSettings.DEFAULT_SUSPEND_WINDOW_MINUTES
     private var nsfwSuspendDurationMinutes: Int = VisualBlockingSettings.DEFAULT_SUSPEND_DURATION_MINUTES
@@ -414,6 +417,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         nsfwSuspendEnabled = visualBlockingPrefs.getBoolean(
             VisualBlockingSettings.KEY_SUSPEND_ENABLED, false
         )
+        nsfwShowTriggers = visualBlockingPrefs.getBoolean(VisualBlockingSettings.KEY_SHOW_TRIGGERS, false)
         nsfwSuspendBlockCount = visualBlockingPrefs.getInt(
             VisualBlockingSettings.KEY_SUSPEND_BLOCK_COUNT,
             VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT
@@ -1496,8 +1500,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** The first region where a selected category is over its threshold: its package and `category=score`. */
-    private fun firstHit(bitmap: Bitmap, regions: List<NsfwScanWindows.Crop>): Pair<String, String>? {
+    /** The first region where a selected category is over its threshold: its package and what triggered it. */
+    private fun firstHit(bitmap: Bitmap, regions: List<NsfwScanWindows.Crop>): Pair<String, VisualBlockingTrigger>? {
         val detector = nsfwDetector ?: NsfwContentDetector(applicationContext).also { nsfwDetector = it }
         for (region in regions) {
             val crop = cropToBitmap(bitmap, region.rect) ?: continue
@@ -1524,29 +1528,32 @@ class DechainerAccessibilityService : AccessibilityService() {
                 )
             }
             val hit = VisualBlockingSettings.highestOverThreshold(scoreByCategory, categories, global, overrides)
-            if (hit != null) return region.pkg to "${hit.first}=${"%.3f".format(hit.second)}"
+            if (hit != null) {
+                val threshold = VisualBlockingSettings.effectiveThreshold(hit.first, global, overrides)
+                return region.pkg to VisualBlockingTrigger(hit.first, hit.second, threshold)
+            }
         }
         return null
     }
 
     /** A first hit on [pkg] waits for a second within [NSFW_CONFIRM_WINDOW_MS]; a second one blocks. */
-    private suspend fun onNsfwHit(pkg: String, hitText: String, nowMs: Long) {
+    private suspend fun onNsfwHit(pkg: String, trigger: VisualBlockingTrigger, nowMs: Long) {
         val confirmed = NsfwScanWindows.isConfirmed(
             pendingNsfwViolationPkg, pendingNsfwViolationTimestamp, pkg, nowMs, NSFW_CONFIRM_WINDOW_MS
         )
         if (confirmed) {
             pendingNsfwViolationPkg = null
             pendingNsfwViolationTimestamp = 0L
-            Timber.d("NSFW scan: confirmed violation on $pkg ($hitText), blocking")
+            Timber.d("NSFW scan: confirmed violation on $pkg ($trigger), blocking")
             // The hit app may have closed since the screenshot.
             val stillShown = hasVisibleWindow(pkg)
             withContext(Dispatchers.Main) {
-                if (pkg in nsfwTargetPackages && stillShown) executeNsfwBlocking(pkg)
+                if (pkg in nsfwTargetPackages && stillShown) executeNsfwBlocking(pkg, trigger)
             }
         } else {
             pendingNsfwViolationPkg = pkg
             pendingNsfwViolationTimestamp = nowMs
-            Timber.d("NSFW scan: suspected violation on $pkg ($hitText), awaiting frame confirmation")
+            Timber.d("NSFW scan: suspected violation on $pkg ($trigger), awaiting frame confirmation")
             serviceScope.launch {
                 kotlinx.coroutines.delay(NSFW_CONFIRM_RESCAN_DELAY_MS)
                 if (!hasVisibleWindow(pkg)) return@launch
@@ -1759,7 +1766,7 @@ class DechainerAccessibilityService : AccessibilityService() {
      * [nsfwSuspendBlockCount] times within [nsfwSuspendWindowMinutes], the suspension is left in
      * place for [nsfwSuspendDurationMinutes] instead of being lifted straight away.
      */
-    private fun executeNsfwBlocking(pkg: String) {
+    private fun executeNsfwBlocking(pkg: String, trigger: VisualBlockingTrigger) {
         // Suspending a package doesn't tear its window down instantly, and the blocked-content
         // screen belongs to us (so it never updates currentPackage) — the app therefore keeps
         // emitting content-changed events for a while after a suspension starts, and each one
@@ -1772,6 +1779,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
 
         StatsRepository.recordBlockEvent(applicationContext, BlockEventType.VISUAL, pkg)
+        // Kept in the block history only when the user opted in; the block screen can still mark it.
+        val block = VisualBlockingTriggerLog.Entry(System.currentTimeMillis(), pkg, trigger)
+        if (nsfwShowTriggers) VisualBlockingTriggerLog.record(applicationContext, block)
 
         if (nsfwSuspendEnabled) {
             val shouldSuspend = nsfwSuspensionTracker.registerBlock(
@@ -1782,13 +1792,13 @@ class DechainerAccessibilityService : AccessibilityService() {
                 suspendPackage(pkg, reason = SuspensionReason.VISUAL_BLOCKING)
                 scheduleNsfwSuspensionRelease(pkg, until)
                 Timber.d("NSFW scan: $pkg suspended for $nsfwSuspendDurationMinutes min (until $until)")
-                showNsfwBlockedActivity(nsfwSuspendDurationMinutes)
+                showNsfwBlockedActivity(nsfwSuspendDurationMinutes, block)
                 return
             }
         }
 
         pulseSuspension(pkg)
-        showNsfwBlockedActivity()
+        showNsfwBlockedActivity(block = block)
     }
 
     /**
@@ -1839,10 +1849,11 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun showNsfwBlockedActivity(suspendedMinutes: Int = 0) {
+    private fun showNsfwBlockedActivity(suspendedMinutes: Int = 0, block: VisualBlockingTriggerLog.Entry? = null) {
         startActivity(Intent(this, NsfwContentBlockedActivity::class.java).apply {
             flags = FLAG_ACTIVITY_NEW_TASK
             putExtra(NsfwContentBlockedActivity.EXTRA_SUSPENDED_MINUTES, suspendedMinutes)
+            block?.let { NsfwContentBlockedActivity.putBlock(this, it, showDetail = nsfwShowTriggers) }
         })
     }
 

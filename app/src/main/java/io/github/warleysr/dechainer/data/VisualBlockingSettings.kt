@@ -29,6 +29,14 @@ object VisualBlockingSettings {
     // KEY_SUSPEND_WINDOW_MINUTES, for KEY_SUSPEND_DURATION_MINUTES. Off by default, so the
     // behaviour without it stays exactly what it was.
     const val KEY_SUSPEND_ENABLED = "suspend_enabled"
+
+    /**
+     * Show the category and score behind each block (hidden until tapped) and keep a short log of
+     * recent blocks. Off by default; turning it on reveals detail a user may not want in a weak
+     * moment, so it counts as loosening. Marking a block as wrongly blocked is only offered while it's
+     * on; turning it off clears the history except those, which stay hidden until it's on again.
+     */
+    const val KEY_SHOW_TRIGGERS = "show_triggers"
     const val KEY_SUSPEND_BLOCK_COUNT = "suspend_block_count"
     const val KEY_SUSPEND_WINDOW_MINUTES = "suspend_window_minutes"
     const val KEY_SUSPEND_DURATION_MINUTES = "suspend_duration_minutes"
