@@ -43,6 +43,7 @@ import io.github.warleysr.dechainer.activities.NsfwContentBlockedActivity
 import io.github.warleysr.dechainer.activities.OutsideTimeWindowActivity
 import io.github.warleysr.dechainer.activities.ReopeningLimitActivity
 import io.github.warleysr.dechainer.activities.TimeUpActivity
+import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
 import io.github.warleysr.dechainer.data.AppGroupRepository
 import io.github.warleysr.dechainer.data.AppRepository
@@ -71,6 +72,7 @@ import io.github.warleysr.dechainer.models.ScreenBlockMode
 import io.github.warleysr.dechainer.models.ScreenBlockRule
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.UsageAlertStage
+import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
 import io.github.warleysr.dechainer.notifications.FocusService
 import io.github.warleysr.dechainer.notifications.UsageWarningNotifier
 import io.github.warleysr.dechainer.security.SecurityManager
@@ -591,6 +593,13 @@ class DechainerAccessibilityService : AccessibilityService() {
         /** Undoes [prepareServiceDisable] when the disable didn't happen, so a later one is punished again. */
         fun cancelServiceDisable() { disablingService = false }
 
+        fun isServiceEnabled(context: Context): Boolean {
+            val service = ComponentName(context, DechainerAccessibilityService::class.java)
+            return android.provider.Settings.Secure.getString(
+                context.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            )?.split(':')?.any { ComponentName.unflattenFromString(it) == service } == true
+        }
+
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 
         private const val UNLOCK_RETRY_MS = 1000L
@@ -831,6 +840,10 @@ class DechainerAccessibilityService : AccessibilityService() {
         syncImpulseSuspension()
         FocusMode.sync(applicationContext)
 
+        if (AccessibilityKeepAliveSettings.isEnabled(this)) {
+            AccessibilityKeepAliveService.start(this)
+        }
+
         val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
         val admin = ComponentName(this, DechainerDeviceAdminReceiver::class.java)
         if (securityPrefs.getBoolean(KEY_ACCESSIBILITY_ADDED_DISALLOW_INSTALL_APPS, false)) {
@@ -872,6 +885,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                     }
                     SecurityManager.suspendUnknownSourcesRestrictionForDebugInstall(context)
                     FocusService.stopForDebugInstall(context)
+                    AccessibilityKeepAliveService.stopForDebugInstall(context)
                     disableSelf()
                 }
             }
@@ -931,6 +945,10 @@ class DechainerAccessibilityService : AccessibilityService() {
         isRunning = false
         // An old instance can unbind after a newer one connected; only clear the reference to this one.
         if (instance?.get() === this) instance = null
+
+        if (disablingService) {
+            AccessibilityKeepAliveService.stop(applicationContext)
+        }
 
         // Saved so a penalty applied while the service is off covers the same apps.
         securityPrefs.edit(commit = true) { putStringSet(KEY_CONTROLLED_PACKAGES, getControlledPackages().toSet()) }

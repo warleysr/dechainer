@@ -834,6 +834,13 @@
     <string name="trusted_apps_cooldown_desc">How long after a pause ends before another can start.</string>
     <string name="trusted_apps_permanent">Trusted apps list and limits</string>
     <string name="trusted_apps_permanent_desc">Prevents adding trusted apps or relaxing their pause limits.</string>
+
+    <string name="persistent_notification">Persistent notification</string>
+    <string name="persistent_notification_desc">Runs a foreground service to prevent aggressive battery optimizations from killing the accessibility service</string>
+    <string name="keep_alive_channel_name">Persistent service</string>
+    <string name="keep_alive_channel_desc">Maintains the accessibility service running in the background</string>
+    <string name="keep_alive_notification_title">Advanced blocking active</string>
+    <string name="keep_alive_notification_text">Running in background to prevent the service from being killed</string>
 </resources>
 
 

@@ -1,7 +1,10 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -24,6 +27,7 @@ import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.NoAdultContent
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material.icons.outlined.Web
@@ -43,15 +47,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.BuildConfig
 import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.BatteryOptimization
 import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
 import io.github.warleysr.dechainer.screens.common.PermanentBadge
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
@@ -146,6 +153,17 @@ fun ConfigTab(
 
     val advancedBlocking = DechainerAccessibilityService.isRunning
     val permanentKeys = remember { PermanentRestrictionsManager.getPermanentKeys(context) }
+    var persistentNotification by remember {
+        mutableStateOf(AccessibilityKeepAliveSettings.isEnabled(context))
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            AccessibilityKeepAliveService.start(context)
+        }
+    }
 
     var forcedRemovalRemaining by remember { mutableLongStateOf(SecurityManager.getForcedRemovalRemainingTime(context)) }
     LaunchedEffect(Unit) {
@@ -218,10 +236,48 @@ fun ConfigTab(
                                 return@Switch
                             }
                             recoveryGate.changeForFeature(PermanentRestrictionsManager.KEY_ACTIVITY_BLOCKER, loosening = !checked) {
-                                if (!checked) DechainerAccessibilityService.prepareServiceDisable()
+                                if (!checked) {
+                                    AccessibilityKeepAliveService.stop(context)
+                                    DechainerAccessibilityService.prepareServiceDisable()
+                                }
                                 viewModel.changeAccessibilityPermission(checked)
                                 if (checked) {
                                     batteryExempt = BatteryOptimization.isExempt(context)
+                                }
+                            }
+                        })
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.persistent_notification)) },
+                    supportingContent = { Text(stringResource(R.string.persistent_notification_desc)) },
+                    leadingContent = { Icon(Icons.Outlined.Shield, "") },
+                    trailingContent = {
+                        Switch(persistentNotification, onCheckedChange = { checked ->
+                            if (checked && !advancedBlocking) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
+                                }
+                                return@Switch
+                            }
+                            if (checked) {
+                                persistentNotification = true
+                                AccessibilityKeepAliveSettings.setEnabled(context, true)
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                                    PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                                AccessibilityKeepAliveService.start(context)
+                            } else {
+                                recoveryGate.change(loosening = true) {
+                                    persistentNotification = false
+                                    AccessibilityKeepAliveSettings.setEnabled(context, false)
+                                    AccessibilityKeepAliveService.stop(context)
                                 }
                             }
                         })
