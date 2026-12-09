@@ -480,7 +480,9 @@
     <string name="visual_blocking_group_explicit">Explicit</string>
     <string name="visual_blocking_group_suggestive">Suggestive (covered)</string>
     <string name="visual_blocking_group_body_parts">Other body parts (exposed)</string>
-    <string name="visual_blocking_group_body_parts_note">Not sexual on their own: for stricter personal standards. Expect blocks of ordinary photos, such as beach or sports. While visual blocking is a permanent restriction, an enabled one can\'t be turned off.</string>
+    <string name="visual_blocking_group_body_parts_note">Not sexual on their own: for stricter personal standards. Expect blocks of ordinary photos, such as beach or sports. While visual blocking is a permanent restriction, an enabled category can\'t be turned off.</string>
+    <string name="visual_blocking_confirm_body_part_title">Enable %1$s?</string>
+    <string name="visual_blocking_confirm_body_part_message">This category can match ordinary photos (such as beach or sports). Because visual blocking is a permanent restriction, once enabled it can\'t be turned off.</string>
     <string name="visual_blocking_custom_threshold">Custom threshold: %1$d%%</string>
     <string name="visual_blocking_threshold_use_global">Use global (%1$d%%)</string>
     <string name="visual_blocking_category_threshold_title">Threshold: %1$s</string>
