@@ -26,6 +26,7 @@ class LocaleUtilsTest {
         assertEquals(false, LocaleUtils.needsWesternDigits("ar-u-nu-latn"))
         assertEquals(false, LocaleUtils.needsWesternDigits(""))
         assertEquals(false, LocaleUtils.needsWesternDigits("en"))
+        assertEquals(false, LocaleUtils.needsWesternDigits("arc"))
     }
 
     @Test
