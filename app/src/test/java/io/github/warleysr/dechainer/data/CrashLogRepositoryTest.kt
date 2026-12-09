@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.data
 
+import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -80,6 +81,30 @@ class CrashLogRepositoryTest {
         assertFalse(CrashLogRepository.isAbnormalExit(ApplicationExitInfo.REASON_EXIT_SELF, 0, null))
         assertFalse(CrashLogRepository.isAbnormalExit(ApplicationExitInfo.REASON_USER_REQUESTED, 0, null))
         assertFalse(CrashLogRepository.isAbnormalExit(ApplicationExitInfo.REASON_OTHER, 0, null))
+        assertFalse(
+            CrashLogRepository.isAbnormalExit(
+                ApplicationExitInfo.REASON_OTHER,
+                0,
+                "cached idle & background restricted",
+                ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED
+            )
+        )
+        assertFalse(
+            CrashLogRepository.isAbnormalExit(
+                ApplicationExitInfo.REASON_OTHER,
+                0,
+                "too many empty",
+                ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED
+            )
+        )
+        assertTrue(
+            CrashLogRepository.isAbnormalExit(
+                ApplicationExitInfo.REASON_OTHER,
+                0,
+                "killed while service active",
+                ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE
+            )
+        )
     }
 
     @Test

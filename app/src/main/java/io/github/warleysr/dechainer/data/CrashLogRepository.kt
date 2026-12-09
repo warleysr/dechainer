@@ -104,7 +104,7 @@ object CrashLogRepository {
             if (exit.timestamp > maxTimestamp) {
                 maxTimestamp = exit.timestamp
             }
-            if (!isAbnormalExit(exit.reason, exit.status, exit.description)) continue
+            if (!isAbnormalExit(exit.reason, exit.status, exit.description, exit.importance)) continue
 
             val trace = readTraceSafely(exit)
             saveProcessExit(
@@ -128,7 +128,12 @@ object CrashLogRepository {
         return captured
     }
 
-    internal fun isAbnormalExit(reason: Int, status: Int, description: String?): Boolean {
+    internal fun isAbnormalExit(
+        reason: Int,
+        status: Int,
+        description: String?,
+        importance: Int = ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    ): Boolean {
         return when (reason) {
             ApplicationExitInfo.REASON_CRASH,
             ApplicationExitInfo.REASON_CRASH_NATIVE,
@@ -137,7 +142,11 @@ object CrashLogRepository {
             ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
             ApplicationExitInfo.REASON_SIGNALED,
             ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> true
-            ApplicationExitInfo.REASON_OTHER -> status != 0 || !description.isNullOrBlank()
+            ApplicationExitInfo.REASON_OTHER -> {
+                if (status != 0) return true
+                if (importance >= ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED) return false
+                !description.isNullOrBlank()
+            }
             else -> false
         }
     }
