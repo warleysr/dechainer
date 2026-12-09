@@ -97,9 +97,21 @@ Closing an app may not be enough if it gets reopened compulsively. With **suspen
 
 ---
 
+## Seeing What Triggered a Block
+
+**Show what triggered blocks** (off by default) shows, on the block screen, the category that fired with its score and the threshold it crossed, shown as the category with **Detected** (its score) and **Blocks above** (the threshold) under it. It stays hidden behind a **Tap to show what triggered it** box until you tap it, and **Hide details** hides it again. A score just over its threshold is a sign that category's threshold could go up a little.
+
+With it on, **Block history** (Visual blocking › Block history) lists the last 100 blocks (app, time and the same detail, hidden until **Show details**: blurred on Android 12 and newer, grey bars on Android 11), kept only on the device. No screenshots or screen text are stored, and **Clear** empties it.
+
+**Wrongly blocked:** if a block shouldn't have happened, tap **Wrongly blocked?** on the block screen or on its row in Block history and pick what it was (a clothed person, face or hands; no people, such as objects, food, animals or text; some bare skin, nothing private; swimwear or underwear; a cartoon, anime or game; art, a statue or medical; or something else). Picking an answer is what marks it; **Change** and **Undo** (or **Remove** in Block history) take it back. Wrongly blocked ones are kept until cleared, with no limit, and **Share wrong blocks** attaches only those as a JSON file (`dechainer-feedback-<date>.json`: app, time, category, raw score and threshold, the answer as a fixed code and the model that scored it, plus the app and Android versions), through Android's share sheet to wherever you choose. Marking a block never unblocks or loosens anything.
+
+Turning it on needs the recovery code, since it shows detail you may not want to see in a weak moment, and is refused while Visual Blocking is a permanent restriction. Turning it off is free and clears the history, except the wrongly blocked ones, which stay hidden until it's turned on again. The history is excluded from Android backups.
+
+---
+
 ## Diagnosing Detection
 
-The app has no on-screen view of scan results. **Debug builds** log every scan to the system log, so you can watch it live over adb while using a target app:
+For every scan rather than only blocks, **debug builds** log each scan to the system log, so you can watch it live over adb while using a target app:
 
 ```bash
 adb logcat -T 1 -v time | grep --line-buffered "NSFW scan"
