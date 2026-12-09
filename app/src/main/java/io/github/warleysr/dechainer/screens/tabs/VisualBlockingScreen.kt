@@ -49,6 +49,7 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
 
     val accessibilityActive = DechainerAccessibilityService.isRunning
     var editingThresholdCategory by remember { mutableStateOf<String?>(null) }
+    var pendingPermanentBodyPartCategory by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (isPermanent) {
@@ -138,8 +139,12 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
                     selected = isSelected,
                     override = viewModel.categoryThresholds[category],
                     onToggle = {
-                        recoveryGate.change(loosening = isSelected) {
-                            viewModel.setCategoryEnabled(category, !isSelected)
+                        if (!isSelected && isPermanent && category in VisualBlockingSettings.BODY_PART_CATEGORIES) {
+                            pendingPermanentBodyPartCategory = category
+                        } else {
+                            recoveryGate.change(loosening = isSelected) {
+                                viewModel.setCategoryEnabled(category, !isSelected)
+                            }
                         }
                     },
                     onEditThreshold = { editingThresholdCategory = category }
@@ -351,6 +356,38 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
         )
     }
 
+    pendingPermanentBodyPartCategory?.let { category ->
+        AlertDialog(
+            onDismissRequest = { pendingPermanentBodyPartCategory = null },
+            title = {
+                Text(
+                    stringResource(
+                        R.string.visual_blocking_confirm_body_part_title,
+                        categoryLabel(category)
+                    )
+                )
+            },
+            text = {
+                Text(stringResource(R.string.visual_blocking_confirm_body_part_message))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingPermanentBodyPartCategory = null
+                        viewModel.setCategoryEnabled(category, true)
+                    }
+                ) {
+                    Text(stringResource(R.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPermanentBodyPartCategory = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     RecoveryGateDialog(recoveryGate)
 }
 
@@ -503,7 +540,8 @@ private fun CategoryGroupHeader(group: CategoryGroup) {
             Text(
                 stringResource(it),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
     }

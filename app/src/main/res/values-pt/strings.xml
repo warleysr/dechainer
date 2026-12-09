@@ -478,6 +478,8 @@
     <string name="visual_blocking_group_suggestive">Sugestivo (coberto)</string>
     <string name="visual_blocking_group_body_parts">Outras partes do corpo (expostas)</string>
     <string name="visual_blocking_group_body_parts_note">Não são sexuais por si só: para um critério pessoal mais rígido. Espere bloqueios de fotos comuns, como de praia ou esportes. Enquanto o bloqueio visual for uma restrição permanente, uma categoria ativada não pode ser desativada.</string>
+    <string name="visual_blocking_confirm_body_part_title">Ativar %1$s?</string>
+    <string name="visual_blocking_confirm_body_part_message">Esta categoria pode detectar fotos comuns (como de praia ou esportes). Como o bloqueio visual é uma restrição permanente, depois de ativada não poderá ser desativada.</string>
     <string name="visual_blocking_custom_threshold">Limite próprio: %1$d%%</string>
     <string name="visual_blocking_threshold_use_global">Usar o global (%1$d%%)</string>
     <string name="visual_blocking_category_threshold_title">Limite: %1$s</string>

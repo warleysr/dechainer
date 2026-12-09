@@ -30,6 +30,10 @@ class VisualBlockingCategoryThresholdsTest {
     fun `exposed body parts can be selected`() {
         val saved = setOf("BELLY_EXPOSED", "ARMPITS_EXPOSED", "MALE_BREAST_EXPOSED", "FEET_EXPOSED")
         assertEquals(saved, VisualBlockingSettings.sanitizeCategories(saved))
+        assertEquals(
+            mapOf("BELLY_EXPOSED" to 0.6f),
+            VisualBlockingSettings.parseCategoryThresholds(setOf("BELLY_EXPOSED=0.6"))
+        )
     }
 
     @Test
@@ -39,7 +43,10 @@ class VisualBlockingCategoryThresholdsTest {
             VisualBlockingSettings.DEFAULT_CATEGORIES,
             VisualBlockingSettings.sanitizeCategories(setOf("FACE_MALE"))
         )
-        assertEquals(emptyMap<String, Float>(), VisualBlockingSettings.parseCategoryThresholds(setOf("FACE_FEMALE=0.3")))
+        assertEquals(
+            emptyMap<String, Float>(),
+            VisualBlockingSettings.parseCategoryThresholds(setOf("FACE_FEMALE=0.3", "BELLY_COVERED=0.3"))
+        )
     }
 
     @Test
