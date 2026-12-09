@@ -8,7 +8,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ImageSearch
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
@@ -29,17 +31,23 @@ import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.data.VisualBlockingSettings
+import io.github.warleysr.dechainer.data.VisualBlockingTriggerLog
 import io.github.warleysr.dechainer.screens.common.AppPickerDialog
 import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.isLooserSet
+import io.github.warleysr.dechainer.screens.common.nsfwCategoryLabel
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.utils.westernDigits
+import io.github.warleysr.dechainer.viewmodels.NavigationViewModel
 import io.github.warleysr.dechainer.viewmodels.VisualBlockingViewModel
 import kotlin.math.roundToInt
 
 @Composable
-fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
+fun VisualBlockingScreen(
+    viewModel: VisualBlockingViewModel = viewModel(),
+    navViewModel: NavigationViewModel = viewModel()
+) {
     var showAppSelectionDialog by remember { mutableStateOf(false) }
     var showRescanDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -277,10 +285,40 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
+        }
+
+        item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+
+        item {
+            // Turning it on reveals detail a user may not want in a weak moment, so it's loosening.
+            val toggleShowTriggers = {
+                val target = !viewModel.showTriggers
+                recoveryGate.change(loosening = target) { viewModel.updateShowTriggers(target) }
+            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.visual_blocking_show_triggers)) },
+                supportingContent = { Text(stringResource(R.string.visual_blocking_show_triggers_desc)) },
+                leadingContent = { Icon(Icons.Outlined.Info, null) },
+                trailingContent = {
+                    Switch(checked = viewModel.showTriggers, onCheckedChange = { toggleShowTriggers() })
+                },
+                modifier = Modifier.clickable { toggleShowTriggers() }
+            )
+            if (viewModel.showTriggers) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.visual_blocking_recent_triggers)) },
+                    supportingContent = {
+                        Text(stringResource(R.string.visual_blocking_recent_triggers_desc))
+                    },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
+                    modifier = Modifier.clickable { navViewModel.navigateTo("block_history") }
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
         }
     }
+
 
     if (showAppSelectionDialog) {
         var draftApps by remember(showAppSelectionDialog) { mutableStateOf(viewModel.targetPackages) }
@@ -364,7 +402,7 @@ fun VisualBlockingScreen(viewModel: VisualBlockingViewModel = viewModel()) {
                 Text(
                     stringResource(
                         R.string.visual_blocking_confirm_body_part_title,
-                        categoryLabel(category)
+                        nsfwCategoryLabel(category)
                     )
                 )
             },
@@ -409,7 +447,7 @@ private fun CategoryThresholdDialog(
     var draft by remember(category) { mutableFloatStateOf(current ?: global) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.visual_blocking_category_threshold_title, categoryLabel(category))) },
+        title = { Text(stringResource(R.string.visual_blocking_category_threshold_title, nsfwCategoryLabel(category))) },
         text = {
             Column {
                 Text(
@@ -558,7 +596,7 @@ private fun CategoryRow(
     onToggle: () -> Unit,
     onEditThreshold: () -> Unit
 ) {
-    val label = categoryLabel(category)
+    val label = nsfwCategoryLabel(category)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -587,26 +625,4 @@ private fun CategoryRow(
             }
         }
     }
-}
-
-@Composable
-private fun categoryLabel(category: String): String = when (category) {
-    "FEMALE_GENITALIA_EXPOSED" -> stringResource(R.string.nudenet_category_female_genitalia_exposed)
-    "MALE_GENITALIA_EXPOSED" -> stringResource(R.string.nudenet_category_male_genitalia_exposed)
-    "ANUS_EXPOSED" -> stringResource(R.string.nudenet_category_anus_exposed)
-    "FEMALE_BREAST_EXPOSED" -> stringResource(R.string.nudenet_category_female_breast_exposed)
-    "BUTTOCKS_EXPOSED" -> stringResource(R.string.nudenet_category_buttocks_exposed)
-    "FEMALE_BREAST_COVERED" -> stringResource(R.string.nudenet_category_female_breast_covered)
-    "BUTTOCKS_COVERED" -> stringResource(R.string.nudenet_category_buttocks_covered)
-    "FEMALE_GENITALIA_COVERED" -> stringResource(R.string.nudenet_category_female_genitalia_covered)
-    "ANUS_COVERED" -> stringResource(R.string.nudenet_category_anus_covered)
-    "BELLY_EXPOSED" -> stringResource(R.string.nudenet_category_belly_exposed)
-    "ARMPITS_EXPOSED" -> stringResource(R.string.nudenet_category_armpits_exposed)
-    "MALE_BREAST_EXPOSED" -> stringResource(R.string.nudenet_category_male_breast_exposed)
-    "FEET_EXPOSED" -> stringResource(R.string.nudenet_category_feet_exposed)
-    "drawings" -> stringResource(R.string.nsfw_category_drawings)
-    "hentai" -> stringResource(R.string.nsfw_category_hentai)
-    "porn" -> stringResource(R.string.nsfw_category_porn)
-    "sexy" -> stringResource(R.string.nsfw_category_sexy)
-    else -> category
 }

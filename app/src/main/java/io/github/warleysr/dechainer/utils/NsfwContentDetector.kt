@@ -24,6 +24,8 @@ class NsfwContentDetector(context: Context) {
 
     companion object {
         private const val MODEL_PATH = "models/nsfw_model.tflite"
+        /** Identifies the bundled model in block records; change it whenever the model file changes. */
+        const val MODEL_ID = "nudenet-v3-320n"
         const val INPUT_SIZE = 320
         private const val BYTES_PER_CHANNEL = 4 // float32
         private const val NUM_CHANNELS = 22
