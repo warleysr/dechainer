@@ -437,15 +437,15 @@
 
     <string name="visual_blocking">حظر المحتوى المرئي</string>
     <string name="visual_blocking_desc">يرصد الصور وصور GIF ومقاطع الفيديو غير اللائقة بنموذج تعلّم آلي يعمل على جهازك</string>
-    <string name="visual_blocking_explanation">تفحص هذه الميزة الصور وصور GIF ومقاطع الفيديو المعروضة على الشاشة في التطبيقات المحدَّدة، بنموذج تعلّم آلي يعمل بالكامل على جهازك، فلا يُرفع أي شيء ولا يُرسَل إلى أي مكان. وعندما تتجاوز إحدى الفئات المحدَّدة عتبتها، يُغلق التطبيق تلقائيًا.</string>
+    <string name="visual_blocking_explanation">تفحص هذه الميزة الصور وصور GIF ومقاطع الفيديو المعروضة على الشاشة في التطبيقات المحدَّدة، بنموذج تعلّم آلي يعمل بالكامل على جهازك، فلا يُرفع أي شيء ولا يُرسَل إلى أي مكان. وعندما تتجاوز نسبة إحدى الفئات المحدَّدة حدَّ حظرها، يُغلق التطبيق تلقائيًا.</string>
     <string name="visual_blocking_enable">تفعيل حظر المحتوى المرئي</string>
     <string name="visual_blocking_requires_accessibility">يتطلب تفعيل الحظر المتقدّم (خدمة إمكانية الوصول، Accessibility)</string>
     <string name="visual_blocking_apps_section">التطبيقات الخاضعة للمراقبة</string>
     <string name="visual_blocking_apps_selected">تم اختيار %1$d</string>
     <string name="visual_blocking_categories_section">الفئات المراد حظرها</string>
-    <string name="visual_blocking_categories_desc">اختر أجزاء الجسم التي يؤدي رصدها إلى الحظر. انقر على أيقونة الضبط بجوار أي فئة مفعّلة لتحدّد لها عتبة خاصة.</string>
-    <string name="visual_blocking_threshold_section">العتبة العامة</string>
-    <string name="visual_blocking_threshold_desc">يبدأ الحظر عندما تتجاوز فئة مفعّلة عتبتها، وتستخدم الفئات التي ليس لها عتبة خاصة هذه العتبة. وكلما انخفضت القيمة زاد الحظر.</string>
+    <string name="visual_blocking_categories_desc">اختر أجزاء الجسم التي يؤدي رصدها إلى الحظر. انقر على أيقونة الضبط بجوار أي فئة مفعّلة لتحدّد لها حد حظر خاصًا.</string>
+    <string name="visual_blocking_threshold_section">حد الحظر العام</string>
+    <string name="visual_blocking_threshold_desc">يبدأ الحظر عندما تتجاوز نسبة فئة مفعّلة حدَّ حظرها، وتستخدم الفئات التي ليس لها حد خاص هذا الحد. وكلما انخفضت القيمة زاد الحظر.</string>
     <string name="visual_blocking_rescan">إعادة فحص مقاطع الفيديو والمشغّلات العائمة</string>
     <string name="visual_blocking_rescan_desc">كثيرًا ما تتغير مقاطع الفيديو والمشغّلات العائمة (Picture-in-picture) دون أن يتغير شيء آخر على الشاشة، فلا تُفحص إلا عند لمسها. عند تفعيل هذا الخيار، يُعاد فحص ما يظهر منها في تطبيق مراقَب كل بضع ثوانٍ، وهذا يستهلك المزيد من البطارية. وعند إيقافه، يقتصر الفحص على تغيّر محتوى الشاشة.</string>
     <string name="visual_blocking_rescan_off">إيقاف</string>
@@ -482,9 +482,9 @@
     <string name="visual_blocking_group_body_parts_note">ليست جنسية في ذاتها، لكنها لمن يريد معايير شخصية أشد صرامة. توقّع حظر صور عادية، مثل صور الشاطئ أو الرياضة. وما دام حظر المحتوى المرئي خاضعًا لقيد دائم، فلا يمكن إيقاف أي منها بعد تفعيله.</string>
     <string name="visual_blocking_confirm_body_part_title">هل تريد تفعيل «%1$s»؟</string>
     <string name="visual_blocking_confirm_body_part_message">قد تشمل هذه الفئة صورًا عادية، مثل صور الشاطئ أو الرياضة. ولأن حظر المحتوى المرئي خاضع لقيد دائم، فلا يمكن إيقافها بعد تفعيلها.</string>
-    <string name="visual_blocking_custom_threshold">عتبة مخصّصة: %1$d%%</string>
-    <string name="visual_blocking_threshold_use_global">استخدام العتبة العامة (%1$d%%)</string>
-    <string name="visual_blocking_category_threshold_title">العتبة: %1$s</string>
+    <string name="visual_blocking_custom_threshold">حد حظر مخصّص: %1$d%%</string>
+    <string name="visual_blocking_threshold_use_global">استخدام حد الحظر العام (%1$d%%)</string>
+    <string name="visual_blocking_category_threshold_title">حد الحظر: %1$s</string>
     <string name="visual_blocking_category_threshold_desc">يبدأ الحظر عندما تتجاوز هذه الفئة هذه القيمة. كلما انخفضت القيمة زادت الصرامة، ورفعها يتطلب رمز الاسترداد.</string>
 
     <string name="usage_warning_channel_silent">تحذير الاستخدام (صامت)</string>
