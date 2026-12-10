@@ -6,9 +6,13 @@ import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.utils.ShizukuRunner
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import rikka.shizuku.Shizuku
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceOwnerSetupBypassTest {
@@ -40,5 +44,20 @@ class DeviceOwnerSetupBypassTest {
     fun `restoreStuckUserSetupComplete does not crash when Shizuku binder is unavailable`() {
         // Shizuku is not running in pure unit test environment, so this should return safely without throwing
         DeviceOwnerRepository.restoreStuckUserSetupComplete()
+    }
+
+    @Test
+    fun `checkShizukuPermission and restoreStuckUserSetupComplete handle unattached Shizuku client`() {
+        mockkStatic(Shizuku::class)
+        try {
+            every { Shizuku.pingBinder() } returns true
+            every { Shizuku.isPreV11() } returns false
+            every { Shizuku.checkSelfPermission() } throws IllegalStateException("Not an attached client")
+
+            DeviceOwnerRepository.checkShizukuPermission() shouldBe false
+            DeviceOwnerRepository.restoreStuckUserSetupComplete()
+        } finally {
+            unmockkStatic(Shizuku::class)
+        }
     }
 }

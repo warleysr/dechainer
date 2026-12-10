@@ -62,8 +62,13 @@ object DeviceOwnerRepository {
     }
 
     fun checkShizukuPermission(): Boolean {
-        if (Shizuku.isPreV11()) return false
-        return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        return try {
+            if (!Shizuku.pingBinder() || Shizuku.isPreV11()) return false
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to check Shizuku permission")
+            false
+        }
     }
 
     fun getUserId(): Int = Process.myUid() / 100000
@@ -215,13 +220,17 @@ object DeviceOwnerRepository {
     }
 
     fun restoreStuckUserSetupComplete() {
-        if (!Shizuku.pingBinder() || !checkShizukuPermission()) return
-        val userId = getUserId()
-        val setup = ShizukuRunner.exec("settings", "--user", "$userId", "get", "secure", "user_setup_complete")?.output?.trim()
-        if (setup != "0") return
-        val provisioned = ShizukuRunner.exec("settings", "--user", "$userId", "get", "global", "device_provisioned")?.output?.trim()
-        if (provisioned != "1") return
-        restoreUserSetupComplete(userId)
+        try {
+            if (!Shizuku.pingBinder() || !checkShizukuPermission()) return
+            val userId = getUserId()
+            val setup = ShizukuRunner.exec("settings", "--user", "$userId", "get", "secure", "user_setup_complete")?.output?.trim()
+            if (setup != "0") return
+            val provisioned = ShizukuRunner.exec("settings", "--user", "$userId", "get", "global", "device_provisioned")?.output?.trim()
+            if (provisioned != "1") return
+            restoreUserSetupComplete(userId)
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to restore stuck user_setup_complete")
+        }
     }
 
     /** Removes device-owner status, or requests it via Shizuku with setup bypass — returns the command output. */

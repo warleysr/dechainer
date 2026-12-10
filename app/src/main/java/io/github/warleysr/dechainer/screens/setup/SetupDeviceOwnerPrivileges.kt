@@ -103,7 +103,7 @@ private fun ShizukuNoPermissionCard() {
         text = stringResource(R.string.no_permission_shizuku),
         buttonText = stringResource(R.string.ask_shizuku_permission),
         buttonIcon = Icons.Outlined.QuestionMark,
-        onClick = { Shizuku.requestPermission(911) }
+        onClick = { runCatching { Shizuku.requestPermission(911) } }
     )
 }
 
