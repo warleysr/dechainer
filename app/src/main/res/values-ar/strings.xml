@@ -826,6 +826,11 @@
     <string name="trusted_apps_empty">لم تُضف أي تطبيقات موثوقة.</string>
     <string name="trusted_apps_no_usage_access">إذن الوصول إلى بيانات الاستخدام (Usage access) غير ممنوح، فلا يمكن معرفة متى تغادر تطبيقًا موثوقًا، ولن تتوقف مراقبة الشاشة حتى تمنحه. شغّل Shizuku ثم أعد فتح هذه الشاشة لمنح الإذن.</string>
     <string name="trusted_apps_no_secure_settings">إذن الإعدادات الآمنة (WRITE_SECURE_SETTINGS) غير ممنوح، لذا لا يمكن إيقاف خدمة إمكانية الوصول (Accessibility) مؤقتًا ثم استئنافها. شغّل Shizuku ثم أعد فتح هذه الشاشة لمنحه.</string>
+    <string name="trusted_apps_launcher_label">التطبيقات الموثوقة</string>
+    <string name="trusted_apps_launcher_hint">اختر تطبيقًا. تتوقف مراقبة الشاشة مؤقتًا قبل فتحه.</string>
+    <string name="trusted_apps_launcher_entry">أيقونة التطبيقات الموثوقة</string>
+    <string name="trusted_apps_launcher_entry_desc">إظهار أيقونة «التطبيقات الموثوقة» في الشاشة الرئيسية لإيقاف الحماية مؤقتًا قبل فتح التطبيقات التي تتحقق عند تشغيلها من وجود خدمات إمكانية الوصول (Accessibility).</string>
+    <string name="trusted_apps_failed">تعذّر إيقاف مراقبة الشاشة مؤقتًا. تأكد من اكتمال إعداد Déchaîner ومن منح إذن الوصول إلى بيانات الاستخدام (Usage access).</string>
     <string name="trusted_apps_custom_value">قيمة مخصّصة</string>
     <string name="trusted_apps_range_hint">المسموح به: من %1$d إلى %2$d</string>
     <string name="trusted_apps_cooldown_active">تتوفر التطبيقات الموثوقة مجددًا بعد %1$d ث</string>
