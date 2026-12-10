@@ -99,9 +99,9 @@ fun AppsScreen(
     var showGroupsManagementDialog by remember { mutableStateOf(false) }
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var showEditGroupDialog by remember { mutableStateOf<AppGroup?>(null) }
-    var selectedGroupFilter by remember { mutableStateOf<String?>(null) }
+    var selectedGroupFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val recoveryGate = rememberRecoveryGate()
-    var showSystemApps by remember { mutableStateOf(false) }
+    var showSystemApps by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
 
     // Suspension/hidden state can change while this screen is in the background (the accessibility

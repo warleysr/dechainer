@@ -265,8 +265,8 @@ class MainActivity : ComponentActivity() {
                                         screenStates.removeState(it)
                                         seenScreens -= it
                                     }
+                                    seenScreens += openScreens
                                 }
-                                seenScreens += currentScreen
                                 screenStates.SaveableStateProvider(currentScreen) {
                                     when (currentScreen) {
                                         "restrictions" -> RestrictionsTab()
