@@ -1,11 +1,13 @@
 package io.github.warleysr.dechainer.data
 
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -23,6 +25,7 @@ class BrowserRestrictionsManagerTest {
     @Before
     fun setUp() {
         manager = BrowserRestrictionsManager(context)
+        context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test
@@ -136,5 +139,36 @@ class BrowserRestrictionsManagerTest {
         shadowPm.addResolveInfoForIntent(httpsIntent, resolveInfo)
 
         assertFalse(manager.isBrowser(pkg))
+    }
+
+    @Test
+    fun `applyRestrictions pushes ExtensionInstallBlocklist wildcard even without blocked site lists`() {
+        val shadowPm = shadowOf(context.packageManager)
+        val pkg = "com.microsoft.emmx"
+        val resolveInfo = ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = pkg
+                name = "$pkg.MainActivity"
+            }
+            filter = IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_APP_BROWSER)
+            }
+        }
+        shadowPm.addResolveInfoForIntent(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER),
+            resolveInfo
+        )
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        manager.applyRestrictions(installed = true)
+
+        val applied = dpm.getApplicationRestrictions(DeviceAdmin.component, pkg)
+        assertArrayEquals(
+            arrayOf("*"),
+            applied.getStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
+        )
+        assertTrue(applied.getBoolean("ForceGoogleSafeSearch", false))
     }
 }

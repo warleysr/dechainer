@@ -13,6 +13,10 @@ import androidx.core.net.toUri
 
 class BrowserRestrictionsManager(private val context: Context) {
 
+    companion object {
+        const val EXTENSION_INSTALL_BLOCKLIST_KEY = "ExtensionInstallBlocklist"
+    }
+
     private fun isGenericWebFilter(filter: IntentFilter?): Boolean {
         if (filter == null) return false
 
@@ -137,8 +141,10 @@ class BrowserRestrictionsManager(private val context: Context) {
     fun supportsRestrictions(packageName: String): Boolean {
         return try {
             val rm = context.getSystemService(Context.RESTRICTIONS_SERVICE) as RestrictionsManager
-            rm.getManifestRestrictions(packageName).any { it.key == "URLBlocklist" }
-                    && rm.getManifestRestrictions(packageName).any { it.key == "ForceGoogleSafeSearch" }
+            val restrictions = rm.getManifestRestrictions(packageName) ?: return false
+            restrictions.any { it.key == "URLBlocklist" }
+                    && restrictions.any { it.key == "ForceGoogleSafeSearch" }
+                    && restrictions.any { it.key == EXTENSION_INSTALL_BLOCKLIST_KEY }
         } catch (_: Exception) {
             false
         }
@@ -146,28 +152,31 @@ class BrowserRestrictionsManager(private val context: Context) {
 
     fun applyRestrictions(installed: Boolean = false) {
         val prefs = context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE)
-        val json = prefs.getString("blocked_lists_json", null) ?: return
+        val json = prefs.getString("blocked_lists_json", null)
 
-        val allSites = mutableSetOf<String>()
-        try {
-            val array = JSONArray(json)
-            for (i in 0 until array.length()) {
-                val sitesArray = array.getJSONObject(i).getJSONArray("sites")
-                for (j in 0 until sitesArray.length()) {
-                    allSites.add(sitesArray.getString(j))
-                }
+        val restrictions = Bundle().apply {
+            if (json != null) {
+                val allSites = mutableSetOf<String>()
+                try {
+                    val array = JSONArray(json)
+                    for (i in 0 until array.length()) {
+                        val sitesArray = array.getJSONObject(i).getJSONArray("sites")
+                        for (j in 0 until sitesArray.length()) {
+                            allSites.add(sitesArray.getString(j))
+                        }
+                    }
+                } catch (e: Exception) { e.printStackTrace() }
+                putStringArray("URLBlocklist", allSites.toTypedArray())
             }
-        } catch (e: Exception) { e.printStackTrace() }
 
-        val urlRestrictions = Bundle().apply {
-            putStringArray("URLBlocklist", allSites.toTypedArray())
+            putStringArray(EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("*"))
 
             if (installed)
                 putBoolean("ForceGoogleSafeSearch", true)
         }
 
         getPossibleBrowsers().forEach { info ->
-            AppRepository.setApplicationRestrictions(info.activityInfo.packageName, urlRestrictions, merge = true)
+            AppRepository.setApplicationRestrictions(info.activityInfo.packageName, restrictions, merge = true)
         }
     }
 }

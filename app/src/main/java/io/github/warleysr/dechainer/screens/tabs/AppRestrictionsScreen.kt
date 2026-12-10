@@ -46,6 +46,7 @@ import io.github.warleysr.dechainer.screens.common.isLooserRestrictions
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.utils.westernDigits
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
+import org.json.JSONArray
 
 class ManagedRestrictionState(
     val entry: RestrictionEntry,
@@ -60,8 +61,13 @@ class ManagedRestrictionState(
     )
 
     var stringValue by mutableStateOf(
-        if (currentRestrictions.containsKey(entry.key)) currentRestrictions.getString(entry.key).orEmpty()
-        else entry.selectedString.orEmpty()
+        if (currentRestrictions.containsKey(entry.key) &&
+            (entry.type == RestrictionEntry.TYPE_STRING || entry.type == RestrictionEntry.TYPE_CHOICE)
+        ) {
+            currentRestrictions.getString(entry.key)
+                ?: currentRestrictions.getStringArray(entry.key)?.let { JSONArray(it).toString() }
+                ?: ""
+        } else entry.selectedString.orEmpty()
     )
 
     var intValue by mutableStateOf(
@@ -118,7 +124,21 @@ class ManagedRestrictionState(
                 bundle.putBoolean(entry.key, booleanValue)
             }
             RestrictionEntry.TYPE_STRING, RestrictionEntry.TYPE_CHOICE -> {
-                bundle.putString(entry.key, stringValue)
+                if (entry.key.equals(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY, ignoreCase = true)) {
+                    val parsed = try {
+                        val arr = JSONArray(stringValue)
+                        Array(arr.length()) { i -> arr.getString(i) }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (parsed != null) {
+                        bundle.putStringArray(entry.key, parsed)
+                    } else {
+                        bundle.putString(entry.key, stringValue)
+                    }
+                } else {
+                    bundle.putString(entry.key, stringValue)
+                }
             }
             RestrictionEntry.TYPE_INTEGER -> {
                 intValue.toIntOrNull()?.let {
