@@ -830,6 +830,11 @@
     <string name="trusted_apps_empty">No trusted apps added.</string>
     <string name="trusted_apps_no_usage_access">Usage access is missing, so leaving a trusted app can\'t be detected, and pauses are refused until it\'s granted. Start Shizuku and reopen this screen to grant it.</string>
     <string name="trusted_apps_no_secure_settings">Secure settings permission (WRITE_SECURE_SETTINGS) is missing, so the accessibility service can\'t be paused and resumed. Start Shizuku and reopen this screen to grant it.</string>
+    <string name="trusted_apps_launcher_label">Trusted apps</string>
+    <string name="trusted_apps_launcher_hint">Choose an app. Screen monitoring pauses before it opens.</string>
+    <string name="trusted_apps_launcher_entry">Trusted apps launcher</string>
+    <string name="trusted_apps_launcher_entry_desc">Show a \"Trusted apps\" icon in your launcher to pause protection before opening apps that check for accessibility services at startup.</string>
+    <string name="trusted_apps_failed">Could not pause screen monitoring. Check that Déchaîner\'s setup is complete and usage access is granted.</string>
     <string name="trusted_apps_custom_value">Custom value</string>
     <string name="trusted_apps_range_hint">Allowed: %1$d–%2$d</string>
     <string name="trusted_apps_cooldown_active">Trusted apps are available again in %1$d s.</string>

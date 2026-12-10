@@ -80,6 +80,7 @@ fun TrustedAppsScreen(
     }
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_TRUSTED_APPS)
     var packages by remember { mutableStateOf(TrustedApps.getPackages(context)) }
+    var launcherEntryEnabled by remember { mutableStateOf(TrustedApps.isLauncherEntryEnabled(context)) }
     var hasUsageAccess by remember { mutableStateOf(UsageAccess.isGranted(context)) }
     var hasSecureSettings by remember { mutableStateOf(DechainerAccessibilityService.hasSecureSettingsPermission(context)) }
     var limitValues by remember { mutableStateOf(Limit.entries.associateWith { TrustedApps.get(context, it) }) }
@@ -88,6 +89,7 @@ fun TrustedAppsScreen(
 
     LifecycleResumeEffect(Unit) {
         packages = TrustedApps.getPackages(context)
+        launcherEntryEnabled = TrustedApps.isLauncherEntryEnabled(context)
         hasUsageAccess = UsageAccess.isGranted(context)
         hasSecureSettings = DechainerAccessibilityService.hasSecureSettingsPermission(context)
         if (appsViewModel.apps.isEmpty()) appsViewModel.loadApps()
@@ -126,6 +128,28 @@ fun TrustedAppsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
+        }
+
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.trusted_apps_launcher_entry)) },
+                supportingContent = { Text(stringResource(R.string.trusted_apps_launcher_entry_desc)) },
+                trailingContent = {
+                    Switch(
+                        checked = launcherEntryEnabled,
+                        onCheckedChange = { enabled ->
+                            TrustedApps.setLauncherEntryEnabled(context, enabled)
+                            launcherEntryEnabled = enabled
+                        }
+                    )
+                },
+                modifier = Modifier.clickable {
+                    val next = !launcherEntryEnabled
+                    TrustedApps.setLauncherEntryEnabled(context, next)
+                    launcherEntryEnabled = next
+                }
+            )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         }
 
         item {

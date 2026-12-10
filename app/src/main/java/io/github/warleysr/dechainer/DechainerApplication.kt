@@ -14,6 +14,7 @@ import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
+import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
 import io.github.warleysr.dechainer.notifications.HiddenAppsNotifier
@@ -104,6 +105,7 @@ class DechainerApplication : Application() {
         applicationScope.launch {
             TrustedAppsPause.sync(this@DechainerApplication)
         }
+        TrustedApps.syncLauncherEntry(this)
 
         if (AccessibilityKeepAliveSettings.isEnabled(this) && DechainerAccessibilityService.isServiceEnabled(this)) {
             AccessibilityKeepAliveService.start(this)

@@ -214,6 +214,22 @@
                 android:value="Pomodoro focus timer: keeps the countdown of the current focus or break period on screen" />
         </service>
 
+        <activity
+            android:name=".activities.TrustedAppsLauncherActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_trusted_apps"
+            android:label="@string/trusted_apps_launcher_label"
+            android:roundIcon="@mipmap/ic_trusted_apps"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Dechainer">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".notifications.TrustedAppsPauseService"
             android:exported="false"

@@ -16,6 +16,7 @@ import android.os.Process
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.DechainerAccessibilityService
+import io.github.warleysr.dechainer.activities.TrustedAppsLauncherActivity
 import io.github.warleysr.dechainer.data.TrustedApps.Limit
 import io.github.warleysr.dechainer.data.TrustedAppsPause.Result
 import io.github.warleysr.dechainer.notifications.TrustedAppsPauseService
@@ -348,5 +349,59 @@ class TrustedAppsPauseTest {
     fun `removing an app from the list makes leaving to it count`() {
         TrustedApps.removePackage(context, bank)
         assertTrue(TrustedAppsPause.hasLeftTrustedApps(context, setOf(bank), later))
+    }
+
+    @Test
+    fun `launcher entry is disabled by default and enabled only when toggled on with apps in the list`() {
+        val component = ComponentName(context, TrustedAppsLauncherActivity::class.java)
+        assertFalse(TrustedApps.isLauncherEntryEnabled(context))
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            context.packageManager.getComponentEnabledSetting(component)
+        )
+
+        TrustedApps.setLauncherEntryEnabled(context, true)
+        assertTrue(TrustedApps.isLauncherEntryEnabled(context))
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            context.packageManager.getComponentEnabledSetting(component)
+        )
+
+        TrustedApps.removePackage(context, bank)
+        TrustedApps.removePackage(context, bank2)
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            context.packageManager.getComponentEnabledSetting(component)
+        )
+
+        TrustedApps.addPackage(context, bank)
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            context.packageManager.getComponentEnabledSetting(component)
+        )
+
+        TrustedApps.setLauncherEntryEnabled(context, false)
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            context.packageManager.getComponentEnabledSetting(component)
+        )
+    }
+
+    @Test
+    fun `pauseAndLaunch pauses the accessibility service and starts the trusted app`() = runTest {
+        Settings.Secure.putString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "$otherService:$selfService")
+        assertEquals(Result.STARTED, TrustedAppsPause.pauseAndLaunch(context, bank))
+        assertTrue(TrustedAppsPause.isPaused(context))
+        assertEquals(otherService, enabledServices())
+        val started = shadowOf(context as Application).nextStartedActivity
+        assertEquals(bank, started?.component?.packageName)
+    }
+
+    @Test
+    fun `pauseAndLaunch refuses apps not on the trusted list`() = runTest {
+        installApp("com.example.other", system = false, launchable = true)
+        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseAndLaunch(context, "com.example.other"))
+        assertFalse(TrustedAppsPause.isPaused(context))
+        assertNull(shadowOf(context as Application).nextStartedActivity)
     }
 }

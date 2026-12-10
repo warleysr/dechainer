@@ -825,6 +825,11 @@
     <string name="trusted_apps_empty">Nenhum app confiável adicionado.</string>
     <string name="trusted_apps_no_usage_access">Falta o acesso ao uso, então não é possível detectar quando você sai de um app confiável, e as pausas são recusadas até ele ser concedido. Inicie o Shizuku e reabra esta tela para concedê-lo.</string>
     <string name="trusted_apps_no_secure_settings">Falta a permissão de configurações seguras (WRITE_SECURE_SETTINGS), então não é possível pausar e retomar o serviço de acessibilidade. Inicie o Shizuku e reabra esta tela para concedê-la.</string>
+    <string name="trusted_apps_launcher_label">Apps confiáveis</string>
+    <string name="trusted_apps_launcher_hint">Escolha um app. O monitoramento da tela pausa antes de abri-lo.</string>
+    <string name="trusted_apps_launcher_entry">Janela de apps confiáveis</string>
+    <string name="trusted_apps_launcher_entry_desc">Mostra um ícone \"Apps confiáveis\" no launcher para pausar o monitoramento antes de abrir apps que verificam acessibilidade ao iniciar.</string>
+    <string name="trusted_apps_failed">Não foi possível pausar o monitoramento da tela. Verifique se a configuração do Déchaîner está completa e se o acesso ao uso foi concedido.</string>
     <string name="trusted_apps_custom_value">Valor personalizado</string>
     <string name="trusted_apps_range_hint">Permitido: %1$d–%2$d</string>
     <string name="trusted_apps_cooldown_active">Os apps confiáveis ficam disponíveis de novo em %1$d s.</string>

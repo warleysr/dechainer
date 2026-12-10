@@ -17,6 +17,9 @@ import io.github.warleysr.dechainer.notifications.TrustedAppsPauseReceiver
 import io.github.warleysr.dechainer.notifications.TrustedAppsPauseService
 import io.github.warleysr.dechainer.utils.ShizukuRunner
 import io.github.warleysr.dechainer.utils.UsageAccess
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -35,6 +38,9 @@ object TrustedAppsPause {
 
     /** Time a trusted app gets to come to the foreground before leaving it counts. */
     const val LAUNCH_GRACE_MS = 5_000L
+
+    private const val UNBIND_WAIT_MS = 3_000L
+    private const val UNBIND_POLL_MS = 50L
 
     private const val PREFS_NAME = "trusted_apps_pause"
     private const val KEY_PAUSED_PACKAGE = "paused_package"
@@ -206,6 +212,27 @@ object TrustedAppsPause {
             prefs(context).edit(commit = true) { putBoolean(KEY_SERVICE_DISABLED, true) }
         }
         Result.STARTED
+    }
+
+    /**
+     * Starts a pause, waits for the Accessibility Service to unbind, and opens [packageName]. Used by
+     * [io.github.warleysr.dechainer.activities.TrustedAppsLauncherActivity] for apps that check for
+     * accessibility services at startup before auto-pause can react.
+     */
+    suspend fun pauseAndLaunch(context: Context, packageName: String): Result {
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return Result.NOT_ALLOWED
+        return withContext(NonCancellable) {
+            val result = pauseForApp(context, packageName)
+            if (result != Result.STARTED) return@withContext result
+            var waited = 0L
+            while (DechainerAccessibilityService.isRunning && waited < UNBIND_WAIT_MS) {
+                delay(UNBIND_POLL_MS)
+                waited += UNBIND_POLL_MS
+            }
+            context.startActivity(launchIntent)
+            Result.STARTED
+        }
     }
 
     /**

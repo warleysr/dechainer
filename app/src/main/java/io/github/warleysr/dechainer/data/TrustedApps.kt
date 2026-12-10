@@ -1,7 +1,10 @@
 package io.github.warleysr.dechainer.data
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.core.content.edit
+import io.github.warleysr.dechainer.activities.TrustedAppsLauncherActivity
 
 /**
  * Trusted apps: apps that refuse to run alongside an accessibility service (e.g. banking, payment or
@@ -51,8 +54,17 @@ object TrustedApps {
 
     private const val PREFS_NAME = "trusted_apps_prefs"
     private const val KEY_PACKAGES = "packages"
+    private const val KEY_LAUNCHER_ENTRY_ENABLED = "launcher_entry_enabled"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun isLauncherEntryEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_LAUNCHER_ENTRY_ENABLED, false)
+
+    fun setLauncherEntryEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(KEY_LAUNCHER_ENTRY_ENABLED, enabled) }
+        syncLauncherEntry(context)
+    }
 
     fun getPackages(context: Context): Set<String> =
         prefs(context).getStringSet(KEY_PACKAGES, emptySet()).orEmpty()
@@ -61,10 +73,22 @@ object TrustedApps {
     fun addPackage(context: Context, packageName: String) {
         if (packageName == context.packageName) return
         prefs(context).edit { putStringSet(KEY_PACKAGES, getPackages(context) + packageName) }
+        syncLauncherEntry(context)
     }
 
     fun removePackage(context: Context, packageName: String) {
         prefs(context).edit { putStringSet(KEY_PACKAGES, getPackages(context) - packageName) }
+        syncLauncherEntry(context)
+    }
+
+    /** Shows the "Trusted apps" launcher entry only when enabled in settings and the list has apps. */
+    fun syncLauncherEntry(context: Context) {
+        val show = isLauncherEntryEnabled(context) && getPackages(context).isNotEmpty()
+        val state = if (show) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        context.packageManager.setComponentEnabledSetting(
+            ComponentName(context, TrustedAppsLauncherActivity::class.java), state, PackageManager.DONT_KILL_APP
+        )
     }
 
     fun get(context: Context, limit: Limit): Int = prefs(context).getInt(limit.key, limit.default)
