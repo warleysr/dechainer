@@ -356,6 +356,13 @@
     <string name="impulse_lock_desc">Desafios para afrouxar restrições e o que o botão de pânico faz</string>
     <string name="having_impulses">Estou tendo impulsos</string>
     <string name="having_impulses_subtitle">Trancar tudo agora</string>
+    <string name="impulse_confirm_title">Iniciar bloqueio de impulsos?</string>
+    <string name="impulse_confirm_message">O Déchaîner ficará trancado por %1$s e não há como desfazer antes do tempo acabar.</string>
+    <string name="impulse_confirm_message_with_apps">O Déchaîner ficará trancado e %2$d app(s) selecionado(s) ficarão suspensos por %1$s. Não há como desfazer antes do tempo acabar.</string>
+    <string name="impulse_confirm_button">Trancar agora</string>
+    <string name="tile_impulse_tap_again">Toque de novo p/ trancar</string>
+    <string name="tile_focus_tap_again_start">Toque de novo p/ iniciar</string>
+    <string name="tile_tap_again_confirm">Toque de novo p/ confirmar</string>
     <string name="access_app">Acessar Déchaîner</string>
     <string name="access_app_subtitle">Requer autenticação</string>
     <string name="view_usage_limits">Ver limites</string>

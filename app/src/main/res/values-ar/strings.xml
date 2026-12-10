@@ -355,6 +355,13 @@
     <string name="impulse_lock_desc">تحديات لتخفيف القيود، ووظيفة زر الطوارئ</string>
     <string name="having_impulses">أمرّ بلحظة ضعف</string>
     <string name="having_impulses_subtitle">اقفل كل شيء فورًا</string>
+    <string name="impulse_confirm_title">بدء قفل لحظة الضعف؟</string>
+    <string name="impulse_confirm_message">سيبقى Déchaîner مقفلًا لمدة %1$s ولا يمكن التراجع عن ذلك قبل انتهاء الوقت.</string>
+    <string name="impulse_confirm_message_with_apps">سيبقى Déchaîner مقفلًا وسيُعلَّق %2$d من التطبيقات المحدَّدة لمدة %1$s. لا يمكن التراجع عن ذلك قبل انتهاء الوقت.</string>
+    <string name="impulse_confirm_button">اقفل الآن</string>
+    <string name="tile_impulse_tap_again">اضغط مجددًا للقفل</string>
+    <string name="tile_focus_tap_again_start">اضغط مجددًا للبدء</string>
+    <string name="tile_tap_again_confirm">اضغط مجددًا للتأكيد</string>
     <string name="access_app">فتح Déchaîner</string>
     <string name="access_app_subtitle">يتطلب التحقق من هويتك</string>
     <string name="view_usage_limits">حدود الاستخدام</string>

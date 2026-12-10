@@ -356,6 +356,13 @@
     <string name="impulse_lock_desc">Challenges to loosen restrictions, and what the panic button does</string>
     <string name="having_impulses">I\'m having impulses</string>
     <string name="having_impulses_subtitle">Lock everything right now</string>
+    <string name="impulse_confirm_title">Start impulse lock?</string>
+    <string name="impulse_confirm_message">Déchaîner will stay locked for %1$s and this cannot be undone early.</string>
+    <string name="impulse_confirm_message_with_apps">Déchaîner will stay locked and %2$d selected app(s) will be suspended for %1$s. This cannot be undone early.</string>
+    <string name="impulse_confirm_button">Lock now</string>
+    <string name="tile_impulse_tap_again">Tap again to lock</string>
+    <string name="tile_focus_tap_again_start">Tap again to start</string>
+    <string name="tile_tap_again_confirm">Tap again to confirm</string>
     <string name="access_app">Open Déchaîner</string>
     <string name="access_app_subtitle">Requires authentication</string>
     <string name="view_usage_limits">View limits</string>

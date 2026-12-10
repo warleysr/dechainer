@@ -3,14 +3,17 @@ package io.github.warleysr.dechainer.tiles
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Looper
 import android.service.quicksettings.Tile
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.DechainerDeviceAdminReceiver
+import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.security.SecurityManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -19,6 +22,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDevicePolicyManager
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class QuickSettingsTilesTest {
@@ -50,32 +54,68 @@ class QuickSettingsTilesTest {
     }
 
     @Test
-    fun `impulse lock tile activates impulse block and cannot be cancelled early`() {
+    fun `impulse lock tile requires two taps to activate and cannot be cancelled early`() {
         grantSetupAndDeviceOwner()
         val service = Robolectric.buildService(ImpulseLockTileService::class.java).create().get()
 
         service.onStartListening()
         assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
 
+        // First tap only arms confirmation so an accidental tap doesn't trigger the lock.
+        service.onClick()
+        assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
+        assertTrue(SecurityManager.getImpulseBlockRemainingTime(context) <= 0L)
+        assertEquals(context.getString(R.string.tile_impulse_tap_again), service.qsTile.subtitle)
+
+        // Second tap within the confirmation window activates the impulse block.
         service.onClick()
         assertEquals(Tile.STATE_ACTIVE, service.qsTile.state)
         assertTrue(SecurityManager.getImpulseBlockRemainingTime(context) > 0L)
 
-        // Second tap must not cancel the active impulse block.
+        // Subsequent tap must not cancel the active impulse block.
         service.onClick()
         assertEquals(Tile.STATE_ACTIVE, service.qsTile.state)
         assertTrue(SecurityManager.getImpulseBlockRemainingTime(context) > 0L)
     }
 
     @Test
-    fun `focus mode tile starts pauses without releasing and resumes`() {
+    fun `impulse lock tile disarms confirmation after timeout or closing panel`() {
+        grantSetupAndDeviceOwner()
+        val service = Robolectric.buildService(ImpulseLockTileService::class.java).create().get()
+
+        service.onStartListening()
+        service.onClick()
+        assertEquals(context.getString(R.string.tile_impulse_tap_again), service.qsTile.subtitle)
+
+        // Letting the confirmation window expire disarms it.
+        shadowOf(Looper.getMainLooper()).idleFor(ImpulseLockTileService.CONFIRM_WINDOW_MS + 100L, TimeUnit.MILLISECONDS)
+        service.onClick()
+        assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
+        assertTrue(SecurityManager.getImpulseBlockRemainingTime(context) <= 0L)
+
+        // Closing the shade (onStopListening) also disarms it.
+        service.onStopListening()
+        service.onStartListening()
+        service.onClick()
+        assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
+        assertTrue(SecurityManager.getImpulseBlockRemainingTime(context) <= 0L)
+    }
+
+    @Test
+    fun `focus mode tile requires two taps to start pause and resume`() {
         grantSetupAndDeviceOwner()
         val service = Robolectric.buildService(FocusModeTileService::class.java).create().get()
 
         service.onStartListening()
         assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
 
-        // Tap 1: start focus
+        // First tap arms start without starting focus
+        service.onClick()
+        assertNull(FocusMode.getStatus(context))
+        assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
+        assertEquals(context.getString(R.string.tile_focus_tap_again_start), service.qsTile.subtitle)
+
+        // Second tap starts focus
         service.onClick()
         val started = FocusMode.getStatus(context)
         assertNotNull(started)
@@ -83,17 +123,47 @@ class QuickSettingsTilesTest {
         assertFalse(started.paused)
         assertEquals(Tile.STATE_ACTIVE, service.qsTile.state)
 
-        // Tap 2: plain pause (apps stay suspended)
+        // First tap while running arms pause without pausing yet
+        service.onClick()
+        assertFalse(FocusMode.getStatus(context)!!.paused)
+        assertEquals(context.getString(R.string.tile_tap_again_confirm), service.qsTile.subtitle)
+
+        // Second tap pauses (apps stay suspended)
         service.onClick()
         val paused = FocusMode.getStatus(context)!!
         assertTrue(paused.paused)
         assertFalse(paused.releasedApps)
         assertEquals(Tile.STATE_ACTIVE, service.qsTile.state)
 
-        // Tap 3: resume focus
+        // Two taps resume focus
+        service.onClick()
+        assertTrue(FocusMode.getStatus(context)!!.paused)
         service.onClick()
         val resumed = FocusMode.getStatus(context)!!
         assertFalse(resumed.paused)
         assertEquals(Tile.STATE_ACTIVE, service.qsTile.state)
+    }
+
+    @Test
+    fun `focus mode tile disarms confirmation after timeout or closing panel`() {
+        grantSetupAndDeviceOwner()
+        val service = Robolectric.buildService(FocusModeTileService::class.java).create().get()
+
+        service.onStartListening()
+        service.onClick()
+        assertEquals(context.getString(R.string.tile_focus_tap_again_start), service.qsTile.subtitle)
+
+        // Timeout disarms confirmation
+        shadowOf(Looper.getMainLooper()).idleFor(FocusModeTileService.CONFIRM_WINDOW_MS + 100L, TimeUnit.MILLISECONDS)
+        service.onClick()
+        assertNull(FocusMode.getStatus(context))
+        assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
+
+        // Closing the panel disarms confirmation
+        service.onStopListening()
+        service.onStartListening()
+        service.onClick()
+        assertNull(FocusMode.getStatus(context))
+        assertEquals(Tile.STATE_INACTIVE, service.qsTile.state)
     }
 }

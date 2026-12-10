@@ -44,6 +44,7 @@ import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
 import io.github.warleysr.dechainer.screens.common.UsageLimitsOverview
 import io.github.warleysr.dechainer.screens.common.FocusSessionCard
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
+import io.github.warleysr.dechainer.screens.common.durationText
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.security.SecurityManager
 import kotlinx.coroutines.delay
@@ -59,6 +60,7 @@ import kotlin.time.Duration.Companion.seconds
 fun LockScreen(onAuthenticated: () -> Unit) {
     var authError by remember { mutableStateOf<String?>(null) }
     var impulseRemaining by remember { mutableLongStateOf(-1L) }
+    var confirmingImpulse by remember { mutableStateOf(false) }
     var showingLimits by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
@@ -213,10 +215,7 @@ fun LockScreen(onAuthenticated: () -> Unit) {
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                         height = 104.dp,
-                        onClick = {
-                            SecurityManager.startImpulseBlock(context)
-                            impulseRemaining = SecurityManager.getImpulseBlockRemainingTime(context)
-                        }
+                        onClick = { confirmingImpulse = true }
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -237,6 +236,53 @@ fun LockScreen(onAuthenticated: () -> Unit) {
                 }
             }
         }
+        }
+
+        if (confirmingImpulse) {
+            val durationLabel = durationText(SecurityManager.getImpulseDurationMinutes(context).toLong())
+            val suspendApps = SecurityManager.getImpulseAction(context) ==
+                SecurityManager.ImpulseAction.TIMER_AND_SUSPEND
+            val appCount = if (suspendApps) SecurityManager.getImpulseSuspendedApps(context).size else 0
+            AlertDialog(
+                onDismissRequest = { confirmingImpulse = false },
+                icon = {
+                    Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                title = { Text(stringResource(R.string.impulse_confirm_title)) },
+                text = {
+                    Text(
+                        if (appCount > 0) {
+                            stringResource(R.string.impulse_confirm_message_with_apps, durationLabel, appCount)
+                        } else {
+                            stringResource(R.string.impulse_confirm_message, durationLabel)
+                        }
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            confirmingImpulse = false
+                            SecurityManager.startImpulseBlock(context)
+                            impulseRemaining = SecurityManager.getImpulseBlockRemainingTime(context)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        )
+                    ) {
+                        Text(stringResource(R.string.impulse_confirm_button))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmingImpulse = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
         }
 
         if (showingApkIntro) {
