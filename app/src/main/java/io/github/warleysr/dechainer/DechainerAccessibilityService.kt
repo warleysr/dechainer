@@ -1779,9 +1779,13 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
 
         StatsRepository.recordBlockEvent(applicationContext, BlockEventType.VISUAL, pkg)
-        // Kept in the block history only when the user opted in; the block screen can still mark it.
-        val block = VisualBlockingTriggerLog.Entry(System.currentTimeMillis(), pkg, trigger)
-        if (nsfwShowTriggers) VisualBlockingTriggerLog.record(applicationContext, block)
+        if (nsfwShowTriggers) {
+            VisualBlockingTriggerLog.record(
+                applicationContext,
+                VisualBlockingTriggerLog.Entry(System.currentTimeMillis(), pkg, trigger)
+            )
+        }
+        val shownTrigger = trigger.takeIf { nsfwShowTriggers }
 
         if (nsfwSuspendEnabled) {
             val shouldSuspend = nsfwSuspensionTracker.registerBlock(
@@ -1792,13 +1796,13 @@ class DechainerAccessibilityService : AccessibilityService() {
                 suspendPackage(pkg, reason = SuspensionReason.VISUAL_BLOCKING)
                 scheduleNsfwSuspensionRelease(pkg, until)
                 Timber.d("NSFW scan: $pkg suspended for $nsfwSuspendDurationMinutes min (until $until)")
-                showNsfwBlockedActivity(nsfwSuspendDurationMinutes, block)
+                showNsfwBlockedActivity(nsfwSuspendDurationMinutes, shownTrigger)
                 return
             }
         }
 
         pulseSuspension(pkg)
-        showNsfwBlockedActivity(block = block)
+        showNsfwBlockedActivity(trigger = shownTrigger)
     }
 
     /**
@@ -1849,11 +1853,11 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun showNsfwBlockedActivity(suspendedMinutes: Int = 0, block: VisualBlockingTriggerLog.Entry? = null) {
+    private fun showNsfwBlockedActivity(suspendedMinutes: Int = 0, trigger: VisualBlockingTrigger? = null) {
         startActivity(Intent(this, NsfwContentBlockedActivity::class.java).apply {
             flags = FLAG_ACTIVITY_NEW_TASK
             putExtra(NsfwContentBlockedActivity.EXTRA_SUSPENDED_MINUTES, suspendedMinutes)
-            block?.let { NsfwContentBlockedActivity.putBlock(this, it, showDetail = nsfwShowTriggers) }
+            trigger?.putInto(this)
         })
     }
 

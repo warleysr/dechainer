@@ -33,8 +33,7 @@ object VisualBlockingSettings {
     /**
      * Show the category and score behind each block (hidden until tapped) and keep a short log of
      * recent blocks. Off by default; turning it on reveals detail a user may not want in a weak
-     * moment, so it counts as loosening. Marking a block as wrongly blocked is only offered while it's
-     * on; turning it off clears the history except those, which stay hidden until it's on again.
+     * moment, so it counts as loosening. Turning it off clears the history.
      */
     const val KEY_SHOW_TRIGGERS = "show_triggers"
     const val KEY_SUSPEND_BLOCK_COUNT = "suspend_block_count"
