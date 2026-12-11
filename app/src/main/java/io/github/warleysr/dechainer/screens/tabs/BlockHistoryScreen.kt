@@ -1,6 +1,5 @@
 package io.github.warleysr.dechainer.screens.tabs
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,19 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,20 +38,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.R
-import io.github.warleysr.dechainer.data.VisualBlockingTriggerLog
-import io.github.warleysr.dechainer.screens.common.FeedbackReasonOptions
 import io.github.warleysr.dechainer.screens.common.HiddenDetail
 import io.github.warleysr.dechainer.screens.common.TriggerDetail
-import io.github.warleysr.dechainer.screens.common.feedbackReasonLabel
 import io.github.warleysr.dechainer.utils.labelOrPackage
 import io.github.warleysr.dechainer.viewmodels.VisualBlockingViewModel
 import java.text.DateFormat
 import java.util.Date
 
 /**
- * Visual blocking's block history: recent blocks and the wrongly blocked ones, with what triggered them
- * hidden until "Show details". Any block can be marked as wrongly blocked by saying what it was, and only
- * those can be shared.
+ * Visual blocking's block history: recent blocks, with what triggered them hidden until "Show details".
  */
 @Composable
 fun BlockHistoryScreen(viewModel: VisualBlockingViewModel = viewModel()) {
@@ -67,12 +55,7 @@ fun BlockHistoryScreen(viewModel: VisualBlockingViewModel = viewModel()) {
     val entries = viewModel.blockHistory
     var revealed by rememberSaveable { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
-    var askReasonFor by remember { mutableStateOf<VisualBlockingTriggerLog.Entry?>(null) }
     val timeFormat = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-    val feedbackCount = entries.count { it.wronglyBlocked }
-    val shareChooserTitle = stringResource(R.string.visual_blocking_share_feedback_chooser)
-    val shareSummary = stringResource(R.string.visual_blocking_share_feedback_summary)
-    val shareFailed = stringResource(R.string.visual_blocking_share_feedback_failed)
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
@@ -115,7 +98,7 @@ fun BlockHistoryScreen(viewModel: VisualBlockingViewModel = viewModel()) {
             }
         }
 
-        items(entries, key = { "${it.timeMillis}/${it.packageName}" }) { entry ->
+        itemsIndexed(entries, key = { index, it -> "${it.timeMillis}/${it.packageName}/$index" }) { _, entry ->
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -133,21 +116,6 @@ fun BlockHistoryScreen(viewModel: VisualBlockingViewModel = viewModel()) {
                     )
                 }
                 HiddenDetail(revealed, Modifier.fillMaxWidth().padding(top = 4.dp)) { TriggerDetail(entry.trigger, showBar = revealed) }
-                // "Wrongly blocked?", or "Wrongly blocked · <what it was>" once marked; either opens the answers.
-                FilterChip(
-                    selected = entry.wronglyBlocked,
-                    onClick = { askReasonFor = entry },
-                    label = {
-                        Text(
-                            entry.reason?.let { stringResource(R.string.visual_blocking_wrongly_blocked, feedbackReasonLabel(it)) }
-                                ?: stringResource(R.string.visual_blocking_wrongly_blocked_ask)
-                        )
-                    },
-                    leadingIcon = if (entry.wronglyBlocked) {
-                        { Icon(Icons.Outlined.Check, null, modifier = Modifier.size(18.dp)) }
-                    } else null,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
             }
             HorizontalDivider()
         }
@@ -155,26 +123,6 @@ fun BlockHistoryScreen(viewModel: VisualBlockingViewModel = viewModel()) {
         if (entries.isNotEmpty()) {
             item {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        stringResource(R.string.visual_blocking_feedback_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        enabled = feedbackCount > 0,
-                        onClick = {
-                            val intent = viewModel.feedbackShareIntent(shareChooserTitle, shareSummary)
-                            if (intent != null) context.startActivity(intent)
-                            else Toast.makeText(context, shareFailed, Toast.LENGTH_LONG).show()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Outlined.Share, null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.visual_blocking_share_feedback, feedbackCount), modifier = Modifier.padding(start = 8.dp))
-                    }
-                    Spacer(Modifier.height(4.dp))
                     TextButton(
                         onClick = { confirmClear = true },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
@@ -184,30 +132,6 @@ fun BlockHistoryScreen(viewModel: VisualBlockingViewModel = viewModel()) {
         }
     }
 
-    askReasonFor?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { askReasonFor = null },
-            title = { Text(stringResource(R.string.feedback_reason_question)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    // Picking an answer is what marks it.
-                    FeedbackReasonOptions(
-                        selected = entry.reason,
-                        onSelect = { reason -> viewModel.setFeedbackReason(entry, reason); askReasonFor = null }
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { askReasonFor = null }) { Text(stringResource(R.string.cancel)) } },
-            dismissButton = if (entry.wronglyBlocked) {
-                {
-                    TextButton(
-                        onClick = { viewModel.setFeedbackReason(entry, null); askReasonFor = null },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text(stringResource(R.string.remove)) }
-                }
-            } else null
-        )
-    }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
