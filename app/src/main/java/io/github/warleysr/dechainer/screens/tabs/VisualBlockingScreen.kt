@@ -289,10 +289,8 @@ fun VisualBlockingScreen(
         item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
 
         item {
-            // Turning it on reveals detail a user may not want in a weak moment, so it's loosening.
             val toggleShowTriggers = {
-                val target = !viewModel.showTriggers
-                recoveryGate.change(loosening = target) { viewModel.updateShowTriggers(target) }
+                viewModel.updateShowTriggers(!viewModel.showTriggers)
             }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.visual_blocking_show_triggers)) },

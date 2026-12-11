@@ -103,7 +103,7 @@ Closing an app may not be enough if it gets reopened compulsively. With **suspen
 
 With it on, **Block history** (Visual blocking › Block history) lists the last 100 blocks (app, time and the same detail, hidden until **Show details**: blurred on Android 12 and newer, grey bars on Android 11), kept only on the device. No screenshots or screen text are stored, and **Clear history** empties it.
 
-Turning it on needs the recovery code, since it shows detail you may not want to see in a weak moment, and is refused while Visual Blocking is a permanent restriction. Turning it off is free and clears the history. The history is excluded from Android backups.
+Turning it on or off does not require the recovery code. Turning it off clears the history. The history is excluded from Android backups.
 
 ---
 
