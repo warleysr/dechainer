@@ -36,8 +36,10 @@ object ApkUpdateInstaller {
     private const val INSTALL_ALLOW_DOWNGRADE = 0x00100000
 
     private val unknownSourcesRestrictions = listOf(
+        UserManager.DISALLOW_INSTALL_APPS,
         UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES,
-        UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY
+        UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY,
+        "no_non_market_app_by_knox"
     )
 
     private val downgradeRestrictions = unknownSourcesRestrictions + UserManager.DISALLOW_UNINSTALL_APPS
@@ -124,19 +126,30 @@ object ApkUpdateInstaller {
     }
 
     fun install(context: Context, update: Inspection.Update): Boolean {
-        val uninstallFirst = update.isDowngrade &&
-            needsUninstallForDowngrade(context, update.file, update.packageName)
-
         val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            .apply {
-                setAppPackageName(update.packageName)
-                if (update.isDowngrade) requestDowngrade(this)
-            }
-        val sessionId = installer.createSession(params)
+        var sessionId: Int? = null
 
         return try {
-            installer.openSession(sessionId).use { session ->
+            if (installedInfo(context, update.packageName) == null) {
+                return false
+            }
+
+            val uninstallFirst = update.isDowngrade &&
+                needsUninstallForDowngrade(context, update.file, update.packageName)
+
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                .apply {
+                    setAppPackageName(update.packageName)
+                    if (update.isDowngrade) requestDowngrade(this)
+                }
+
+            // PackageInstallerService.createSessionInternal enforces install user restrictions,
+            // so they must be lifted before creating the session.
+            liftUnknownSourcesRestrictions(context, includeUninstall = false)
+            val createdSessionId = installer.createSession(params)
+            sessionId = createdSessionId
+
+            installer.openSession(createdSessionId).use { session ->
                 update.file.inputStream().use { input ->
                     session.openWrite("base.apk", 0, update.file.length()).use { output ->
                         input.copyTo(output)
@@ -145,6 +158,7 @@ object ApkUpdateInstaller {
                 }
                 if (installedInfo(context, update.packageName) == null) {
                     session.abandon()
+                    restoreUnknownSourcesRestrictionsIfIdle(context, createdSessionId)
                     return false
                 }
                 if (uninstallFirst) {
@@ -152,14 +166,13 @@ object ApkUpdateInstaller {
                     liftUnknownSourcesRestrictions(context, includeUninstall = true)
                     installer.uninstall(
                         update.packageName,
-                        downgradeUninstallSender(context, sessionId, update.packageName)
+                        downgradeUninstallSender(context, createdSessionId, update.packageName)
                     )
                 } else {
-                    liftUnknownSourcesRestrictions(context, includeUninstall = false)
                     session.commit(
                         resultSender(
                             context,
-                            sessionId,
+                            createdSessionId,
                             update.packageName,
                             isDowngrade = update.isDowngrade
                         )
@@ -168,7 +181,7 @@ object ApkUpdateInstaller {
             }
             true
         } catch (_: Exception) {
-            runCatching { installer.abandonSession(sessionId) }
+            sessionId?.let { runCatching { installer.abandonSession(it) } }
             restorePreDowngradeState(context, update.packageName)
             restoreUnknownSourcesRestrictionsIfIdle(context, sessionId)
             false

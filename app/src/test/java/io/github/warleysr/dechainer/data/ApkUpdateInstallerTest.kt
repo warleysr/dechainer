@@ -2,15 +2,24 @@ package io.github.warleysr.dechainer.data
 
 import android.app.admin.DevicePolicyManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.UserManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.models.SuspensionReason
 import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class ApkUpdateInstallerTest {
@@ -57,5 +66,100 @@ class ApkUpdateInstallerTest {
         logs.size shouldBe 1
         logs.first().packageName shouldBe pkg
         logs.first().reason shouldBe SuspensionReason.RATED_18_PLUS
+    }
+
+    private fun fakeDpm(restrictions: MutableSet<String>): DevicePolicyManager {
+        val dpm = mockk<DevicePolicyManager>(relaxed = true)
+        every { dpm.isAdminActive(any()) } returns true
+        every { dpm.getUserRestrictions(any()) } answers {
+            Bundle().apply { restrictions.forEach { putBoolean(it, true) } }
+        }
+        every { dpm.addUserRestriction(any(), any()) } answers {
+            restrictions.add(secondArg())
+        }
+        every { dpm.clearUserRestriction(any(), any()) } answers {
+            restrictions.remove(secondArg())
+        }
+        return dpm
+    }
+
+    @Test
+    fun `isUnknownSourcesRestricted returns true when DISALLOW_INSTALL_APPS is active`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val restrictions = mutableSetOf(UserManager.DISALLOW_INSTALL_APPS)
+        val dpm = fakeDpm(restrictions)
+
+        mockkObject(DeviceAdmin)
+        try {
+            every { DeviceAdmin.policyManager } returns dpm
+            ApkUpdateInstaller.isUnknownSourcesRestricted(context) shouldBe true
+        } finally {
+            unmockkObject(DeviceAdmin)
+        }
+    }
+
+    @Test
+    fun `install lifts install restrictions before createSession and restores them on SecurityException`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val restrictions = mutableSetOf(
+            UserManager.DISALLOW_INSTALL_APPS,
+            UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY
+        )
+        val dpm = fakeDpm(restrictions)
+
+        val pkg = "com.example.updated"
+        val installedInfo = PackageInfo().apply {
+            packageName = pkg
+            versionCode = 1
+        }
+
+        var disallowInstallAppsDuringCreateSession: Boolean? = null
+        var disallowUnknownSourcesDuringCreateSession: Boolean? = null
+
+        val mockInstaller = mockk<PackageInstaller>(relaxed = true)
+        every { mockInstaller.mySessions } returns emptyList()
+        every { mockInstaller.createSession(any()) } answers {
+            disallowInstallAppsDuringCreateSession = UserManager.DISALLOW_INSTALL_APPS in restrictions
+            disallowUnknownSourcesDuringCreateSession =
+                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY in restrictions
+            throw SecurityException("User restriction prevents installing")
+        }
+
+        val mockPm = mockk<PackageManager>(relaxed = true)
+        every { mockPm.packageInstaller } returns mockInstaller
+        every { mockPm.getPackageInfo(pkg, 0) } returns installedInfo
+
+        val wrappedContext = object : ContextWrapper(baseContext) {
+            override fun getPackageManager(): PackageManager = mockPm
+        }
+
+        val tempApk = File.createTempFile("test-update", ".apk", baseContext.cacheDir).apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+        }
+        val update = ApkUpdateInstaller.Inspection.Update(
+            file = tempApk,
+            packageName = pkg,
+            label = "Example",
+            icon = null,
+            installedVersion = "1.0",
+            newVersion = "2.0",
+            isDowngrade = false
+        )
+
+        mockkObject(DeviceAdmin)
+        try {
+            every { DeviceAdmin.policyManager } returns dpm
+
+            val result = ApkUpdateInstaller.install(wrappedContext, update)
+
+            result shouldBe false
+            disallowInstallAppsDuringCreateSession shouldBe false
+            disallowUnknownSourcesDuringCreateSession shouldBe false
+            (UserManager.DISALLOW_INSTALL_APPS in restrictions) shouldBe true
+            (UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY in restrictions) shouldBe true
+            tempApk.exists() shouldBe false
+        } finally {
+            unmockkObject(DeviceAdmin)
+        }
     }
 }
