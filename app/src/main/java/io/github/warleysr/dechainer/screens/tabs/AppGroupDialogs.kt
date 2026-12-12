@@ -30,6 +30,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,19 +38,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.models.AppGroup
 import io.github.warleysr.dechainer.models.AppItem
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindows
+import io.github.warleysr.dechainer.notifications.MediaSessionMonitorService
 import io.github.warleysr.dechainer.screens.common.AppPickerDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun GroupsManagementDialog(
@@ -92,6 +100,13 @@ fun GroupsManagementDialog(
                                                 ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.tertiary
+                                            )
+                                        }
+                                        if (group.trackBackgroundMedia) {
+                                            Text(
+                                                stringResource(R.string.track_background_media_summary),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.secondary
                                             )
                                         }
                                     }
@@ -175,16 +190,20 @@ fun EditGroupDialog(
     group: AppGroup,
     allApps: List<AppItem>,
     onDismiss: () -> Unit,
-    onSave: (name: String, limit: TimeLimit, windows: TimeWindows, packageNames: Set<String>) -> Unit,
+    onSave: (name: String, limit: TimeLimit, windows: TimeWindows, packageNames: Set<String>, trackBackgroundMedia: Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(group.name) }
     var limit by remember { mutableStateOf(group.timeLimit) }
     var windows by remember { mutableStateOf(group.timeWindows) }
+    var trackBackgroundMedia by remember { mutableStateOf(group.trackBackgroundMedia) }
     val selectedPackages = remember { mutableStateListOf(*group.packageNames.toTypedArray()) }
     var showTimeLimitDialog by remember { mutableStateOf(false) }
     var showTimeWindowsDialog by remember { mutableStateOf(false) }
     var showAppPickerDialog by remember { mutableStateOf(false) }
+    var showNotificationAccessDialog by remember { mutableStateOf(false) }
 
     val memberApps = remember(allApps, selectedPackages.toList()) {
         allApps.filter { it.packageName in selectedPackages }.sortedBy { it.name.lowercase() }
@@ -217,6 +236,44 @@ fun EditGroupDialog(
                     Text(
                         if (windows.isNotEmpty()) timeWindowsSummary(windows)
                         else stringResource(R.string.group_time_windows)
+                    )
+                }
+                val onToggleBgMedia: (Boolean) -> Unit = { next ->
+                    trackBackgroundMedia = next
+                    if (next && !MediaSessionMonitorService.isEnabled(context)) {
+                        scope.launch {
+                            val granted = withContext(Dispatchers.IO) {
+                                MediaSessionMonitorService.grantViaShizuku(context)
+                            }
+                            if (granted) {
+                                DechainerAccessibilityService.syncBackgroundMedia()
+                            } else {
+                                showNotificationAccessDialog = true
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleBgMedia(!trackBackgroundMedia) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            stringResource(R.string.track_background_media),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            stringResource(R.string.track_background_media_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = trackBackgroundMedia,
+                        onCheckedChange = onToggleBgMedia
                     )
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -269,7 +326,7 @@ fun EditGroupDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                onSave(name.trim().ifBlank { group.name }, limit, windows, selectedPackages.toSet())
+                onSave(name.trim().ifBlank { group.name }, limit, windows, selectedPackages.toSet(), trackBackgroundMedia)
             }) {
                 Text(stringResource(R.string.confirm))
             }
@@ -312,6 +369,16 @@ fun EditGroupDialog(
                 if (pkg in selectedPackages) selectedPackages.remove(pkg) else selectedPackages.add(pkg)
             },
             onDismiss = { showAppPickerDialog = false }
+        )
+    }
+
+    if (showNotificationAccessDialog) {
+        NotificationAccessDialog(
+            onDismiss = { showNotificationAccessDialog = false },
+            onOpenSettings = {
+                showNotificationAccessDialog = false
+                MediaSessionMonitorService.openSettings(context)
+            }
         )
     }
 }

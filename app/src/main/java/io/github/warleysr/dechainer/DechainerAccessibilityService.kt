@@ -3,6 +3,8 @@ package io.github.warleysr.dechainer
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -47,6 +49,7 @@ import io.github.warleysr.dechainer.activities.ReopeningLimitActivity
 import io.github.warleysr.dechainer.activities.TimeUpActivity
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
+import io.github.warleysr.dechainer.data.AppBackgroundMediaSettings
 import io.github.warleysr.dechainer.data.AppGroupRepository
 import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.AppTimeLimits
@@ -76,11 +79,15 @@ import io.github.warleysr.dechainer.models.ScreenBlockRule
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.UsageAlertStage
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
+import io.github.warleysr.dechainer.notifications.BackgroundMediaDeadlineReceiver
+import io.github.warleysr.dechainer.notifications.BackgroundMediaMonitor
 import io.github.warleysr.dechainer.notifications.FocusService
+import io.github.warleysr.dechainer.notifications.MediaSessionMonitorService
 import io.github.warleysr.dechainer.notifications.UsageWarningNotifier
 import io.github.warleysr.dechainer.security.SecurityManager
 import io.github.warleysr.dechainer.utils.HomeScreenDetector
 import io.github.warleysr.dechainer.utils.NightLightOverlay
+import io.github.warleysr.dechainer.utils.ActiveUsageTracker
 import io.github.warleysr.dechainer.utils.ActiveWordBlockTracker
 import io.github.warleysr.dechainer.utils.BlockedWordMatcher
 import io.github.warleysr.dechainer.utils.EmbeddedBrowserDetector
@@ -105,9 +112,11 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var currentPackage: String? = null
-    private var sessionStartTime: Long = 0
     private var lastCheckDate: String = LocalDate.now().toString()
     private val lastClosedTimes = HashMap<String, Long>();
+
+    private var backgroundMediaMonitor: BackgroundMediaMonitor? = null
+    private var rawPlayingMediaPackages: Set<String> = emptySet()
 
     // Apps with a reopen interval that lost the screen, keyed to when. Leaving only counts as closing once
     // the home screen shows; coming back first (a popup, recents, an app opened from a notification) cancels it.
@@ -122,6 +131,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private lateinit var weeklyTimeWindowPrefs: SharedPreferences
     private lateinit var groupsPrefs: SharedPreferences
     private lateinit var groupUsagePrefs: SharedPreferences
+    private lateinit var backgroundMediaPrefs: SharedPreferences
     private lateinit var blockedWordsPrefs: SharedPreferences
     private lateinit var activityBlockerPrefs: SharedPreferences
     private lateinit var securityPrefs: SharedPreferences
@@ -293,20 +303,23 @@ class DechainerAccessibilityService : AccessibilityService() {
                     currentPackage = null
                     windowHierarchyTracker.reset()
                     activeWordBlockTracker.reset()
+                    evaluateBackgroundMedia()
                 }
 
                 Intent.ACTION_SCREEN_ON -> {
                     syncColorFilters()
                     lastForegroundPackage?.let {
+                        checkDateReset()
                         val now = SystemClock.elapsedRealtime()
                         synchronized(usageLock) {
                             currentPackage = it
-                            sessionStartTime = now
-                            activeTrackedPackage = it
-                            activeSessionStartMs = now
+                            val delta = usageTracker.setForeground(it, now) { pkg ->
+                                AppGroupRepository.getGroupForPackage(pkg)?.id
+                            }
+                            persistUsageDelta(delta)
                         }
-                        checkDateReset()
                         startTracking(it)
+                        evaluateBackgroundMedia()
                     }
                 }
 
@@ -344,6 +357,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                     handler.removeCallbacks(blockRunnable)
                     currentPackage?.let { startTracking(it) }
                 }
+                applyPlayingMediaPackages(rawPlayingMediaPackages)
             }
 
             timeWindowPrefs, weeklyTimeWindowPrefs -> {
@@ -352,12 +366,18 @@ class DechainerAccessibilityService : AccessibilityService() {
                     handler.removeCallbacks(windowEndRunnable)
                     currentPackage?.let { startTracking(it) }
                 }
+                applyPlayingMediaPackages(rawPlayingMediaPackages)
             }
 
             groupsPrefs -> {
                 handler.removeCallbacks(blockRunnable)
                 handler.removeCallbacks(windowEndRunnable)
                 currentPackage?.let { startTracking(it) }
+                syncBackgroundMediaMonitor()
+            }
+
+            backgroundMediaPrefs -> {
+                syncBackgroundMediaMonitor()
             }
 
             blockedWordsPrefs -> {
@@ -474,6 +494,10 @@ class DechainerAccessibilityService : AccessibilityService() {
         executeBlocking(outsideWindow = true)
     }
 
+    private val bgMediaDeadlineRunnable = Runnable {
+        evaluateBackgroundMedia()
+    }
+
     private val warnTickRunnable = Runnable {
         tickUsageWarning()
     }
@@ -567,30 +591,36 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         private val usageLock = Any()
 
-        @Volatile
-        private var activeTrackedPackage: String? = null
+        private val usageTracker = ActiveUsageTracker()
 
-        @Volatile
-        private var activeSessionStartMs: Long = 0L
+        private const val BG_MEDIA_DEADLINE_REQUEST_CODE = 0x0B6AED
+
+        fun onBackgroundMediaDeadline() {
+            instance?.get()?.let { service ->
+                service.handler.post { service.evaluateBackgroundMedia() }
+            }
+        }
+
+        fun syncBackgroundMedia() {
+            instance?.get()?.let { service ->
+                service.handler.post {
+                    service.syncBackgroundMediaMonitor()
+                    service.evaluateBackgroundMedia()
+                }
+            }
+        }
 
         fun getAppUsageMillis(context: Context, packageName: String): Long = synchronized(usageLock) {
             val saved = context.getSharedPreferences("internal_usage_stats", MODE_PRIVATE)
                 .getLong(packageName, 0L)
-            val live = if (activeTrackedPackage == packageName && activeSessionStartMs > 0L) {
-                (SystemClock.elapsedRealtime() - activeSessionStartMs).coerceAtLeast(0L)
-            } else 0L
-            saved + live
+            saved + usageTracker.liveMillisForApp(packageName, SystemClock.elapsedRealtime())
         }
 
         fun getGroupUsageMillis(context: Context, groupId: String, packageNames: Set<String>): Long =
             synchronized(usageLock) {
                 val saved = context.getSharedPreferences("group_usage_stats", MODE_PRIVATE)
                     .getLong(groupId, 0L)
-                val pkg = activeTrackedPackage
-                val live = if (pkg != null && pkg in packageNames && activeSessionStartMs > 0L) {
-                    (SystemClock.elapsedRealtime() - activeSessionStartMs).coerceAtLeast(0L)
-                } else 0L
-                saved + live
+                saved + usageTracker.liveMillisForGroup(packageNames, SystemClock.elapsedRealtime())
             }
 
         fun prepareServiceDisable() { disablingService = true }
@@ -792,6 +822,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         weeklyTimeWindowPrefs = getSharedPreferences(AppTimeWindows.WEEKLY_PREFS_NAME, MODE_PRIVATE)
         groupsPrefs = getSharedPreferences(AppGroupRepository.PREFS_NAME, MODE_PRIVATE)
         groupUsagePrefs = getSharedPreferences("group_usage_stats", MODE_PRIVATE)
+        backgroundMediaPrefs = getSharedPreferences(AppBackgroundMediaSettings.PREFS_NAME, MODE_PRIVATE)
 
         val persistedUsageDate = StatsRepository.getLiveUsageDate(applicationContext)
         if (persistedUsageDate != null) {
@@ -816,6 +847,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         timeWindowPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         weeklyTimeWindowPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         groupsPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        backgroundMediaPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         blockedWordsPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         activityBlockerPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         visualBlockingPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
@@ -880,6 +912,15 @@ class DechainerAccessibilityService : AccessibilityService() {
             if (nsfwEnabled) maybeScanForNsfwContent()
         }
 
+        backgroundMediaMonitor = BackgroundMediaMonitor(applicationContext, handler) { playing ->
+            rawPlayingMediaPackages = playing
+            applyPlayingMediaPackages(playing)
+        }
+        MediaSessionMonitorService.onConnectionChanged = { _ ->
+            handler.post { syncBackgroundMediaMonitor() }
+        }
+        syncBackgroundMediaMonitor()
+
         if (BuildConfig.DEBUG) {
             val filter = IntentFilter("io.github.warleysr.dechainer.DEBUG_INSTALL")
             val receiver = object : BroadcastReceiver() {
@@ -916,6 +957,12 @@ class DechainerAccessibilityService : AccessibilityService() {
         timeWindowPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         weeklyTimeWindowPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         groupsPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        backgroundMediaPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        MediaSessionMonitorService.onConnectionChanged = null
+        backgroundMediaMonitor?.stop()
+        backgroundMediaMonitor = null
+        rawPlayingMediaPackages = emptySet()
+        cancelBackgroundMediaDeadline()
         blockedWordsPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         activityBlockerPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         visualBlockingPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
@@ -939,6 +986,12 @@ class DechainerAccessibilityService : AccessibilityService() {
         nsfwSuspensionReleases.values.forEach { handler.removeCallbacks(it) }
         nsfwSuspensionReleases.clear()
         stopTrackingAndSave()
+        synchronized(usageLock) {
+            val delta = usageTracker.clear(SystemClock.elapsedRealtime()) { pkg ->
+                AppGroupRepository.getGroupForPackage(pkg)?.id
+            }
+            persistUsageDelta(delta)
+        }
         // Close on the same thread that created/drove it (GPU delegate requirement), then let
         // that queued close finish before shutting the dispatcher's executor down.
         val detectorToClose = nsfwDetector
@@ -968,6 +1021,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         handler.removeCallbacks(blockRunnable)
         handler.removeCallbacks(windowEndRunnable)
         handler.removeCallbacks(warnTickRunnable)
+        cancelBackgroundMediaDeadline()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -983,6 +1037,8 @@ class DechainerAccessibilityService : AccessibilityService() {
                     currentPackage = null
                     windowHierarchyTracker.reset()
                     activeWordBlockTracker.reset()
+                    syncBackgroundMediaMonitor()
+                    evaluateBackgroundMedia()
                 }
             }
             return
@@ -1127,15 +1183,20 @@ class DechainerAccessibilityService : AccessibilityService() {
     private fun switchTo(newPackage: String) {
         stopTrackingAndSave()
         pendingLeaves.remove(newPackage)
+        checkDateReset()
         val now = SystemClock.elapsedRealtime()
         synchronized(usageLock) {
             currentPackage = newPackage
-            sessionStartTime = now
-            activeTrackedPackage = newPackage
-            activeSessionStartMs = now
+            val delta = usageTracker.setForeground(newPackage, now) { pkg ->
+                AppGroupRepository.getGroupForPackage(pkg)?.id
+            }
+            persistUsageDelta(delta)
         }
-        checkDateReset()
         startTracking(newPackage)
+        if (hasAnyBackgroundMediaTrackingEnabled() && backgroundMediaMonitor?.isStarted() == false) {
+            syncBackgroundMediaMonitor()
+        }
+        evaluateBackgroundMedia()
         activeWordBlockTracker.reset()
 
         if (nsfwEnabled && newPackage in nsfwTargetPackages) {
@@ -2320,22 +2381,25 @@ class DechainerAccessibilityService : AccessibilityService() {
         val group: AppGroup?,
         val appLimitMinutes: Int,
         val groupLimitMinutes: Int,
-        val windows: List<TimeWindow>
+        val windows: List<TimeWindow>,
+        val trackBackgroundMedia: Boolean
     )
 
     private fun trackingConfigFor(pkg: String): TrackingConfig {
         val group = AppGroupRepository.getGroupForPackage(pkg)
         val appWindows = AppTimeWindows.read(timeWindowPrefs, weeklyTimeWindowPrefs, pkg).todayWindows()
         val appLimitMinutes = AppTimeLimits.read(limitPrefs, weeklyLimitPrefs, pkg).todayMinutes()
+        val appBgMedia = AppBackgroundMediaSettings.isEnabled(backgroundMediaPrefs, pkg)
         return if (group != null) {
             TrackingConfig(
                 group = group,
                 appLimitMinutes = appLimitMinutes,
                 groupLimitMinutes = group.timeLimit.todayMinutes(),
-                windows = TimeWindow.intersect(group.timeWindows.todayWindows(), appWindows)
+                windows = TimeWindow.intersect(group.timeWindows.todayWindows(), appWindows),
+                trackBackgroundMedia = appBgMedia || group.trackBackgroundMedia
             )
         } else {
-            TrackingConfig(null, appLimitMinutes, 0, appWindows)
+            TrackingConfig(null, appLimitMinutes, 0, appWindows, appBgMedia)
         }
     }
 
@@ -2424,17 +2488,26 @@ class DechainerAccessibilityService : AccessibilityService() {
         if (usageWarningStages.isEmpty()) return
 
         val config = trackingConfigFor(pkg)
-        val elapsed = SystemClock.elapsedRealtime() - sessionStartTime
+        val now = SystemClock.elapsedRealtime()
         val isGroupKey = config.group?.id == key
 
         val remaining = when {
-            isGroupKey && config.groupLimitMinutes > 0 ->
-                TimeUnit.MINUTES.toMillis(config.groupLimitMinutes.toLong()) - groupUsagePrefs.getLong(key, 0L) - elapsed
-            !isGroupKey && config.appLimitMinutes > 0 ->
-                TimeUnit.MINUTES.toMillis(config.appLimitMinutes.toLong()) - usagePrefs.getLong(pkg, 0L) - elapsed
+            isGroupKey && config.groupLimitMinutes > 0 -> {
+                val used = synchronized(usageLock) {
+                    groupUsagePrefs.getLong(key, 0L) +
+                        usageTracker.liveMillisForGroup(config.group.packageNames, now)
+                }
+                TimeUnit.MINUTES.toMillis(config.groupLimitMinutes.toLong()) - used
+            }
+            !isGroupKey && config.appLimitMinutes > 0 -> {
+                val used = synchronized(usageLock) {
+                    usagePrefs.getLong(pkg, 0L) + usageTracker.liveMillisForApp(pkg, now)
+                }
+                TimeUnit.MINUTES.toMillis(config.appLimitMinutes.toLong()) - used
+            }
             else -> return
         }
-        Timber.d("UsageWarning: tick($key) pkg=$pkg elapsed=${elapsed}ms remaining=${remaining}ms")
+        Timber.d("UsageWarning: tick($key) pkg=$pkg remaining=${remaining}ms")
 
         if (remaining <= 0) {
             activeStageId?.let { UsageWarningNotifier.cancel(applicationContext, key, it) }
@@ -2490,37 +2563,203 @@ class DechainerAccessibilityService : AccessibilityService() {
             pendingLeaves[pkg] = SystemClock.elapsedRealtime()
 
         synchronized(usageLock) {
-            if (sessionStartTime == 0L) return
-
-            val config = trackingConfigFor(pkg)
-            val currentSessionMillis = SystemClock.elapsedRealtime() - sessionStartTime
-
-            val hasIndividualLimit = config.appLimitMinutes > 0
-            val hasGroupLimit = config.group != null && config.groupLimitMinutes > 0
-
-            if (hasIndividualLimit || hasGroupLimit) {
-                usagePrefs.edit { putLong(pkg, usagePrefs.getLong(pkg, 0L) + currentSessionMillis) }
-                StatsRepository.setLiveUsageDate(applicationContext, lastCheckDate)
-                val appUsageMap = usagePrefs.all.mapNotNull { (p, v) ->
-                    (v as? Long)?.takeIf { it > 0L }?.let { p to it }
-                }.toMap()
-                StatsRepository.updateDailyUsage(
-                    applicationContext,
-                    lastCheckDate,
-                    appUsageMap.values.sum(),
-                    appUsageMap
-                )
+            val delta = usageTracker.setForeground(null, SystemClock.elapsedRealtime()) { p ->
+                AppGroupRepository.getGroupForPackage(p)?.id
             }
-            if (hasGroupLimit) {
-                val groupId = config.group!!.id
-                groupUsagePrefs.edit { putLong(groupId, groupUsagePrefs.getLong(groupId, 0L) + currentSessionMillis) }
-            }
-
-            sessionStartTime = 0
-            activeTrackedPackage = null
-            activeSessionStartMs = 0L
+            persistUsageDelta(delta)
         }
     }
+
+    private fun persistUsageDelta(delta: ActiveUsageTracker.UsageDelta) {
+        if (delta.isEmpty) return
+        var appUsageUpdated = false
+        delta.activePackages.forEach { pkg ->
+            val config = trackingConfigFor(pkg)
+            val hasIndividualLimit = config.appLimitMinutes > 0
+            val hasGroupLimit = config.group != null && config.groupLimitMinutes > 0
+            if (hasIndividualLimit || hasGroupLimit) {
+                usagePrefs.edit { putLong(pkg, usagePrefs.getLong(pkg, 0L) + delta.elapsedMs) }
+                appUsageUpdated = true
+            }
+        }
+        if (appUsageUpdated) {
+            StatsRepository.setLiveUsageDate(applicationContext, lastCheckDate)
+            val appUsageMap = usagePrefs.all.mapNotNull { (p, v) ->
+                (v as? Long)?.takeIf { it > 0L }?.let { p to it }
+            }.toMap()
+            StatsRepository.updateDailyUsage(
+                applicationContext,
+                lastCheckDate,
+                appUsageMap.values.sum(),
+                appUsageMap
+            )
+        }
+        delta.activeGroupIds.forEach { groupId ->
+            val group = AppGroupRepository.getGroups().firstOrNull { it.id == groupId }
+            if (group != null && group.timeLimit.todayMinutes() > 0) {
+                groupUsagePrefs.edit {
+                    putLong(groupId, groupUsagePrefs.getLong(groupId, 0L) + delta.elapsedMs)
+                }
+            }
+        }
+    }
+
+    private fun hasAnyBackgroundMediaTrackingEnabled(): Boolean {
+        if (AppBackgroundMediaSettings.readAll(backgroundMediaPrefs).isNotEmpty()) return true
+        return AppGroupRepository.getGroups().any { it.trackBackgroundMedia }
+    }
+
+    private fun syncBackgroundMediaMonitor() {
+        val monitor = backgroundMediaMonitor ?: return
+        val shouldMonitor = hasAnyBackgroundMediaTrackingEnabled() &&
+            MediaSessionMonitorService.isEnabled(applicationContext)
+        if (shouldMonitor) {
+            if (!monitor.isStarted()) {
+                monitor.start()
+            } else {
+                applyPlayingMediaPackages(rawPlayingMediaPackages)
+            }
+        } else {
+            monitor.stop()
+            rawPlayingMediaPackages = emptySet()
+            cancelBackgroundMediaDeadline()
+            synchronized(usageLock) {
+                val delta = usageTracker.setBackgroundMedia(emptySet(), SystemClock.elapsedRealtime()) { p ->
+                    AppGroupRepository.getGroupForPackage(p)?.id
+                }
+                persistUsageDelta(delta)
+            }
+        }
+    }
+
+    private fun applyPlayingMediaPackages(rawPlaying: Set<String>) {
+        checkDateReset()
+        val eligible = rawPlaying.filter { pkg ->
+            val config = trackingConfigFor(pkg)
+            config.trackBackgroundMedia &&
+                (config.appLimitMinutes > 0 || config.groupLimitMinutes > 0 || config.windows.isNotEmpty())
+        }.toSet()
+
+        synchronized(usageLock) {
+            val delta = usageTracker.setBackgroundMedia(eligible, SystemClock.elapsedRealtime()) { p ->
+                AppGroupRepository.getGroupForPackage(p)?.id
+            }
+            persistUsageDelta(delta)
+        }
+        evaluateBackgroundMedia()
+    }
+
+    private fun evaluateBackgroundMedia() {
+        checkDateReset()
+        cancelBackgroundMediaDeadline()
+
+        val now = SystemClock.elapsedRealtime()
+        synchronized(usageLock) {
+            val delta = usageTracker.flush(now) { p ->
+                AppGroupRepository.getGroupForPackage(p)?.id
+            }
+            persistUsageDelta(delta)
+        }
+
+        val bgOnly = synchronized(usageLock) { usageTracker.backgroundOnlyPackages() }
+        if (bgOnly.isEmpty()) return
+
+        val nowMinute = currentMinuteOfDay()
+        var earliestDeadlineMs: Long? = null
+
+        for (pkg in bgOnly) {
+            val config = trackingConfigFor(pkg)
+            if (!config.trackBackgroundMedia) continue
+
+            var windowRemainingMs: Long? = null
+            if (config.windows.isNotEmpty()) {
+                val activeWindow = config.windows.firstOrNull { it.contains(nowMinute) }
+                if (activeWindow == null) {
+                    executeBackgroundMediaBlocking(pkg, outsideWindow = true)
+                    continue
+                }
+                windowRemainingMs = TimeUnit.MINUTES.toMillis(activeWindow.minutesUntilEnd(nowMinute).toLong())
+                    .coerceAtLeast(1000L)
+            }
+
+            var appRemaining: Long? = null
+            var groupRemaining: Long? = null
+            var limitReached = false
+
+            if (config.appLimitMinutes > 0) {
+                val remaining = TimeUnit.MINUTES.toMillis(config.appLimitMinutes.toLong()) -
+                    usagePrefs.getLong(pkg, 0L)
+                if (remaining <= 0L) limitReached = true else appRemaining = remaining
+            }
+
+            if (config.group != null && config.groupLimitMinutes > 0) {
+                val remaining = TimeUnit.MINUTES.toMillis(config.groupLimitMinutes.toLong()) -
+                    groupUsagePrefs.getLong(config.group.id, 0L)
+                if (remaining <= 0L) limitReached = true else groupRemaining = remaining
+            }
+
+            if (limitReached) {
+                executeBackgroundMediaBlocking(pkg, outsideWindow = false)
+                continue
+            }
+
+            val pkgDeadline = listOfNotNull(appRemaining, groupRemaining, windowRemainingMs).minOrNull()
+            if (pkgDeadline != null) {
+                earliestDeadlineMs = if (earliestDeadlineMs == null) pkgDeadline else minOf(earliestDeadlineMs, pkgDeadline)
+            }
+        }
+
+        earliestDeadlineMs?.let { scheduleBackgroundMediaDeadline(it) }
+    }
+
+    private fun executeBackgroundMediaBlocking(pkg: String, outsideWindow: Boolean) {
+        val config = trackingConfigFor(pkg)
+        synchronized(usageLock) {
+            val remaining = usageTracker.backgroundMediaPackages - pkg
+            val delta = usageTracker.setBackgroundMedia(remaining, SystemClock.elapsedRealtime()) { p ->
+                AppGroupRepository.getGroupForPackage(p)?.id
+            }
+            persistUsageDelta(delta)
+        }
+        backgroundMediaMonitor?.stopPlayback(pkg)
+        pulseSuspension(pkg)
+
+        if (!outsideWindow) {
+            usageWarningStages.forEach { stage ->
+                UsageWarningNotifier.cancel(applicationContext, pkg, stage.id)
+                config.group?.let { UsageWarningNotifier.cancel(applicationContext, it.id, stage.id) }
+            }
+        }
+    }
+
+    private fun scheduleBackgroundMediaDeadline(delayMs: Long) {
+        val safeDelay = delayMs.coerceAtLeast(500L)
+        handler.postDelayed(bgMediaDeadlineRunnable, safeDelay)
+        val alarmManager = getSystemService(AlarmManager::class.java) ?: return
+        val triggerAt = SystemClock.elapsedRealtime() + safeDelay
+        val pendingIntent = bgMediaDeadlinePendingIntent()
+        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        if (canExact) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pendingIntent)
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pendingIntent)
+        }
+    }
+
+    private fun cancelBackgroundMediaDeadline() {
+        handler.removeCallbacks(bgMediaDeadlineRunnable)
+        val alarmManager = getSystemService(AlarmManager::class.java) ?: return
+        alarmManager.cancel(bgMediaDeadlinePendingIntent())
+    }
+
+    private fun bgMediaDeadlinePendingIntent(): PendingIntent =
+        PendingIntent.getBroadcast(
+            applicationContext,
+            BG_MEDIA_DEADLINE_REQUEST_CODE,
+            Intent(applicationContext, BackgroundMediaDeadlineReceiver::class.java)
+                .setAction(BackgroundMediaDeadlineReceiver.ACTION_DEADLINE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
     private fun executeBlocking(reopening: Boolean = false, remainingSeconds: Int = 0, outsideWindow: Boolean = false) {
         val pkg = currentPackage ?: return
@@ -2530,6 +2769,16 @@ class DechainerAccessibilityService : AccessibilityService() {
         currentPackage = null
 
         if (!reopening) {
+            synchronized(usageLock) {
+                if (pkg in usageTracker.backgroundMediaPackages) {
+                    val delta = usageTracker.setBackgroundMedia(
+                        usageTracker.backgroundMediaPackages - pkg,
+                        SystemClock.elapsedRealtime()
+                    ) { p -> AppGroupRepository.getGroupForPackage(p)?.id }
+                    persistUsageDelta(delta)
+                }
+            }
+            backgroundMediaMonitor?.stopPlayback(pkg)
             pulseSuspension(pkg)
         }
 
@@ -2586,6 +2835,12 @@ class DechainerAccessibilityService : AccessibilityService() {
     private fun checkDateReset() {
         val today = LocalDate.now().toString()
         if (today != lastCheckDate) {
+            synchronized(usageLock) {
+                val delta = usageTracker.flush(SystemClock.elapsedRealtime()) { p ->
+                    AppGroupRepository.getGroupForPackage(p)?.id
+                }
+                persistUsageDelta(delta)
+            }
             val previousAppUsage = usagePrefs.all.mapNotNull { (p, v) ->
                 (v as? Long)?.takeIf { it > 0L }?.let { p to it }
             }.toMap()

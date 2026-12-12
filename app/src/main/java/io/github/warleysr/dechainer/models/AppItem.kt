@@ -14,5 +14,6 @@ data class AppItem(
     val timeWindows: TimeWindows = TimeWindows.NONE,
     val isSuspended: Boolean = false,
     val hasExplicitContent: Boolean = false,
-    val isQuickHidden: Boolean = false
+    val isQuickHidden: Boolean = false,
+    val trackBackgroundMedia: Boolean = false
 )

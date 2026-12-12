@@ -18,11 +18,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.screens.common.NoDeviceOwnerPrivileges
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
@@ -36,6 +38,7 @@ import io.github.warleysr.dechainer.models.AppItem
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.TimeWindows
+import io.github.warleysr.dechainer.notifications.MediaSessionMonitorService
 import io.github.warleysr.dechainer.utils.westernDigits
 import io.github.warleysr.dechainer.viewmodels.AppsViewModel
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
@@ -70,6 +73,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AppsTab(
@@ -90,6 +97,8 @@ fun AppsScreen(
     deviceOwnerViewModel: DeviceOwnerViewModel,
     navViewModel: NavigationViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedApp by remember { mutableStateOf<AppItem?>(null) }
     var showTimeLimitDialog by remember { mutableStateOf<AppItem?>(null) }
@@ -99,6 +108,9 @@ fun AppsScreen(
     var showGroupsManagementDialog by remember { mutableStateOf(false) }
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var showEditGroupDialog by remember { mutableStateOf<AppGroup?>(null) }
+    var showNotificationAccessDialog by remember { mutableStateOf(false) }
+    var usageRefreshTick by remember { mutableIntStateOf(0) }
+    var isScreenResumed by remember { mutableStateOf(false) }
     var selectedGroupFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val recoveryGate = rememberRecoveryGate()
     var showSystemApps by rememberSaveable { mutableStateOf(false) }
@@ -108,8 +120,18 @@ fun AppsScreen(
     // service or focus mode can suspend apps on their own), so re-read AppRepository on every
     // resume; if any writer invalidated the cache, this picks up the fresh DevicePolicy state.
     LifecycleResumeEffect(Unit) {
+        isScreenResumed = true
+        usageRefreshTick++
+        DechainerAccessibilityService.syncBackgroundMedia()
         if (viewModel.apps.isNotEmpty()) viewModel.loadApps()
-        onPauseOrDispose { }
+        onPauseOrDispose { isScreenResumed = false }
+    }
+
+    LaunchedEffect(isScreenResumed) {
+        while (isScreenResumed) {
+            delay(5_000L)
+            usageRefreshTick++
+        }
     }
 
     val restrictedGroupPackages = remember(viewModel.groups) {
@@ -221,7 +243,7 @@ fun AppsScreen(
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(filteredApps, key = { it.packageName }) { app ->
-                    AppRow(app, viewModel) { selectedApp = app }
+                    AppRow(app, viewModel, usageRefreshTick) { selectedApp = app }
                 }
             }
         }
@@ -249,6 +271,23 @@ fun AppsScreen(
             },
             onSetTimeWindows = {
                 showTimeWindowsDialog = app
+            },
+            onToggleBackgroundMedia = { enabled ->
+                recoveryGate.change(loosening = app.trackBackgroundMedia && !enabled) {
+                    viewModel.setAppTrackBackgroundMedia(app.packageName, enabled)
+                }
+                if (enabled && !MediaSessionMonitorService.isEnabled(context)) {
+                    scope.launch {
+                        val granted = withContext(Dispatchers.IO) {
+                            MediaSessionMonitorService.grantViaShizuku(context)
+                        }
+                        if (granted) {
+                            DechainerAccessibilityService.syncBackgroundMedia()
+                        } else {
+                            showNotificationAccessDialog = true
+                        }
+                    }
+                }
             },
             onSetGroup = {
                 showGroupPickerDialog = app
@@ -361,21 +400,33 @@ fun AppsScreen(
             group = group,
             allApps = viewModel.apps,
             onDismiss = { showEditGroupDialog = null },
-            onSave = { name, limit, windows, packageNames ->
+            onSave = { name, limit, windows, packageNames, trackBackgroundMedia ->
                 val loosening = isLooserLimit(group.timeLimit, limit) ||
                     isLooserWindows(group.timeWindows, windows) ||
-                    !packageNames.containsAll(group.packageNames)
+                    !packageNames.containsAll(group.packageNames) ||
+                    (group.trackBackgroundMedia && !trackBackgroundMedia)
                 recoveryGate.change(loosening) {
                     if (name != group.name) viewModel.renameGroup(group.id, name)
                     viewModel.setGroupTimeLimit(group.id, limit)
                     viewModel.setGroupTimeWindows(group.id, windows)
                     viewModel.setGroupPackages(group.id, packageNames)
+                    viewModel.setGroupTrackBackgroundMedia(group.id, trackBackgroundMedia)
                 }
                 showEditGroupDialog = null
             },
             onDelete = {
                 recoveryGate.run { viewModel.deleteGroup(group.id) }
                 showEditGroupDialog = null
+            }
+        )
+    }
+
+    if (showNotificationAccessDialog) {
+        NotificationAccessDialog(
+            onDismiss = { showNotificationAccessDialog = false },
+            onOpenSettings = {
+                showNotificationAccessDialog = false
+                MediaSessionMonitorService.openSettings(context)
             }
         )
     }
@@ -413,8 +464,14 @@ fun LimitUsageRow(
 }
 
 @Composable
-fun AppRow(app: AppItem, viewModel: AppsViewModel, onClick: () -> Unit) {
+fun AppRow(app: AppItem, viewModel: AppsViewModel, usageRefreshTick: Int = 0, onClick: () -> Unit) {
     val group = remember(app.packageName, viewModel.groups) { viewModel.groupFor(app.packageName) }
+    val appUsedMinutes = remember(app.packageName, usageRefreshTick) {
+        if (app.timeLimit.isSet) viewModel.getAppUsage(app.packageName, inMinutes = true) else 0L
+    }
+    val groupUsedMinutes = remember(group?.id, usageRefreshTick) {
+        if (group != null && group.timeLimit.isSet) viewModel.getGroupUsage(group.id, inMinutes = true) else 0L
+    }
 
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
@@ -434,7 +491,7 @@ fun AppRow(app: AppItem, viewModel: AppsViewModel, onClick: () -> Unit) {
                 if (app.timeLimit.isSet) {
                     LimitUsageRow(
                         limit = app.timeLimit,
-                        usedMinutes = viewModel.getAppUsage(app.packageName, inMinutes = true),
+                        usedMinutes = appUsedMinutes,
                         limitLabelRes = R.string.limit,
                         usedLabelRes = R.string.used
                     )
@@ -443,7 +500,7 @@ fun AppRow(app: AppItem, viewModel: AppsViewModel, onClick: () -> Unit) {
                 if (group != null && group.timeLimit.isSet) {
                     LimitUsageRow(
                         limit = group.timeLimit,
-                        usedMinutes = viewModel.getGroupUsage(group.id, inMinutes = true),
+                        usedMinutes = groupUsedMinutes,
                         limitLabelRes = R.string.group_limit,
                         usedLabelRes = R.string.group_used
                     )
@@ -535,6 +592,7 @@ fun AppActionDialog(
     onSuspend: () -> Unit,
     onSetTimeLimit: () -> Unit,
     onSetTimeWindows: () -> Unit,
+    onToggleBackgroundMedia: (Boolean) -> Unit,
     onSetGroup: () -> Unit,
     currentGroupName: String?,
     onManageRestrictions: () -> Unit
@@ -586,6 +644,35 @@ fun AppActionDialog(
                     label = stringResource(R.string.time_windows),
                     onClick = onSetTimeWindows
                 )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleBackgroundMedia(!app.trackBackgroundMedia) }
+                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(20.dp))
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            stringResource(R.string.track_background_media),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            stringResource(R.string.track_background_media_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = app.trackBackgroundMedia,
+                        onCheckedChange = onToggleBackgroundMedia
+                    )
+                }
                 AppActionItem(
                     icon = Icons.Default.Block,
                     label = stringResource(R.string.manage_app_restrictions),
@@ -635,6 +722,28 @@ private fun AppActionItem(
         Spacer(Modifier.width(20.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+@Composable
+fun NotificationAccessDialog(
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.notification_access_required_title)) },
+        text = { Text(stringResource(R.string.notification_access_required_body)) },
+        confirmButton = {
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.open_notification_access))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable

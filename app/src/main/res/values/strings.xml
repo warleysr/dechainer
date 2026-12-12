@@ -879,6 +879,13 @@
     <string name="keep_alive_channel_desc">Maintains the accessibility service running in the background</string>
     <string name="keep_alive_notification_title">Advanced blocking active</string>
     <string name="keep_alive_notification_text">Running in background to prevent the service from being killed</string>
+
+    <string name="track_background_media">Count background media</string>
+    <string name="track_background_media_desc">Count active playback (background or PiP) toward limits and stop it when blocked</string>
+    <string name="track_background_media_summary">Counts background media</string>
+    <string name="notification_access_required_title">Notification access required</string>
+    <string name="notification_access_required_body">Android requires Notification Access to detect when media is playing in the background. Dechainer does not read or store your notifications.</string>
+    <string name="open_notification_access">Open settings</string>
 </resources>
 
 

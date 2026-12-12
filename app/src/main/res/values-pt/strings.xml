@@ -874,6 +874,13 @@
     <string name="keep_alive_channel_desc">Mantém o serviço de acessibilidade em execução em segundo plano</string>
     <string name="keep_alive_notification_title">Bloqueio avançado ativo</string>
     <string name="keep_alive_notification_text">Executando em segundo plano para evitar encerramento pelo sistema</string>
+
+    <string name="track_background_media">Contar mídia em segundo plano</string>
+    <string name="track_background_media_desc">Conta reprodução ativa (segundo plano ou PiP) nos limites e interrompe ao bloquear</string>
+    <string name="track_background_media_summary">Conta mídia em segundo plano</string>
+    <string name="notification_access_required_title">Acesso a notificações necessário</string>
+    <string name="notification_access_required_body">O Android exige Acesso a Notificações para detectar quando uma mídia está tocando em segundo plano. O Dechainer não lê nem armazena suas notificações.</string>
+    <string name="open_notification_access">Abrir configurações</string>
 </resources>
 
 

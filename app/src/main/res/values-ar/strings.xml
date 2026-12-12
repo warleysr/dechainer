@@ -874,4 +874,11 @@
     <string name="keep_alive_channel_desc">يُبقي خدمة إمكانية الوصول (Accessibility) تعمل في الخلفية</string>
     <string name="keep_alive_notification_title">الحظر المتقدّم مفعّل</string>
     <string name="keep_alive_notification_text">يعمل في الخلفية حتى لا يوقفه النظام</string>
+
+    <string name="track_background_media">احتساب الوسائط في الخلفية</string>
+    <string name="track_background_media_desc">احتساب التشغيل النشط (في الخلفية أو صورة داخل صورة) ضمن الحدود وإيقافه عند الحظر</string>
+    <string name="track_background_media_summary">يحتسب الوسائط في الخلفية</string>
+    <string name="notification_access_required_title">يلزم إذن الوصول إلى الإشعارات</string>
+    <string name="notification_access_required_body">يتطلب Android إذن الوصول إلى الإشعارات لاكتشاف تشغيل الوسائط في الخلفية. لا يقرأ Déchaîner إشعاراتك ولا يخزّنها.</string>
+    <string name="open_notification_access">فتح الإعدادات</string>
 </resources>

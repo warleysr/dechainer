@@ -2,11 +2,17 @@ package io.github.warleysr.dechainer.screens.tabs
 
 import androidx.compose.runtime.*
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.models.AppGroup
 import io.github.warleysr.dechainer.models.AppItem
+import io.github.warleysr.dechainer.notifications.MediaSessionMonitorService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.isLooserLimit
 import io.github.warleysr.dechainer.screens.common.isLooserRestrictions
@@ -24,6 +30,8 @@ fun AppManagementDialogs(
     deviceOwnerViewModel: DeviceOwnerViewModel = viewModel(),
     navViewModel: NavigationViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showTimeLimitDialog by remember { mutableStateOf<AppItem?>(null) }
     var showTimeWindowsDialog by remember { mutableStateOf<AppItem?>(null) }
     var showNoRestrictionsDialog by remember { mutableStateOf<AppItem?>(null) }
@@ -31,6 +39,7 @@ fun AppManagementDialogs(
     var showGroupsManagementDialog by remember { mutableStateOf(false) }
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var showEditGroupDialog by remember { mutableStateOf<AppGroup?>(null) }
+    var showNotificationAccessDialog by remember { mutableStateOf(false) }
     val recoveryGate = rememberRecoveryGate()
 
     selectedApp?.let { snapshot ->
@@ -55,6 +64,23 @@ fun AppManagementDialogs(
             },
             onSetTimeWindows = {
                 showTimeWindowsDialog = app
+            },
+            onToggleBackgroundMedia = { enabled ->
+                recoveryGate.change(loosening = app.trackBackgroundMedia && !enabled) {
+                    viewModel.setAppTrackBackgroundMedia(app.packageName, enabled)
+                }
+                if (enabled && !MediaSessionMonitorService.isEnabled(context)) {
+                    scope.launch {
+                        val granted = withContext(Dispatchers.IO) {
+                            MediaSessionMonitorService.grantViaShizuku(context)
+                        }
+                        if (granted) {
+                            DechainerAccessibilityService.syncBackgroundMedia()
+                        } else {
+                            showNotificationAccessDialog = true
+                        }
+                    }
+                }
             },
             onSetGroup = {
                 showGroupPickerDialog = app
@@ -166,21 +192,33 @@ fun AppManagementDialogs(
             group = group,
             allApps = viewModel.apps,
             onDismiss = { showEditGroupDialog = null },
-            onSave = { name, limit, windows, packageNames ->
+            onSave = { name, limit, windows, packageNames, trackBackgroundMedia ->
                 val loosening = isLooserLimit(group.timeLimit, limit) ||
                     isLooserWindows(group.timeWindows, windows) ||
-                    !packageNames.containsAll(group.packageNames)
+                    !packageNames.containsAll(group.packageNames) ||
+                    (group.trackBackgroundMedia && !trackBackgroundMedia)
                 recoveryGate.change(loosening) {
                     if (name != group.name) viewModel.renameGroup(group.id, name)
                     viewModel.setGroupTimeLimit(group.id, limit)
                     viewModel.setGroupTimeWindows(group.id, windows)
                     viewModel.setGroupPackages(group.id, packageNames)
+                    viewModel.setGroupTrackBackgroundMedia(group.id, trackBackgroundMedia)
                 }
                 showEditGroupDialog = null
             },
             onDelete = {
                 recoveryGate.run { viewModel.deleteGroup(group.id) }
                 showEditGroupDialog = null
+            }
+        )
+    }
+
+    if (showNotificationAccessDialog) {
+        NotificationAccessDialog(
+            onDismiss = { showNotificationAccessDialog = false },
+            onOpenSettings = {
+                showNotificationAccessDialog = false
+                MediaSessionMonitorService.openSettings(context)
             }
         )
     }

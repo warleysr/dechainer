@@ -59,6 +59,9 @@ object AppGroupRepository {
     fun setGroupTimeWindows(groupId: String, windows: TimeWindows) =
         updateGroup(groupId) { it.copy(timeWindows = windows) }
 
+    fun setGroupTrackBackgroundMedia(groupId: String, enabled: Boolean) =
+        updateGroup(groupId) { it.copy(trackBackgroundMedia = enabled) }
+
     /** Replaces the group's members. Any package added here is removed from whichever other group held it, keeping each app in at most one group. */
     fun setGroupPackages(groupId: String, packageNames: Set<String>) {
         synchronized(lock) {
@@ -97,8 +100,8 @@ object AppGroupRepository {
     }
 
     private fun persist(groups: List<AppGroup>) {
-        prefs().edit { putString(KEY_GROUPS, encode(groups)) }
         cachedGroups = groups
+        prefs().edit { putString(KEY_GROUPS, encode(groups)) }
     }
 
     private fun encode(groups: List<AppGroup>): String {
@@ -112,6 +115,7 @@ object AppGroupRepository {
                 group.timeLimit.weeklyMinutes?.let { put("weeklyLimit", JSONArray(it)) }
                 put("windows", AppTimeWindows.encodeList(group.timeWindows.dailyWindows))
                 group.timeWindows.weeklyWindows?.let { put("weeklyWindows", AppTimeWindows.encodeWeekly(it)) }
+                if (group.trackBackgroundMedia) put("trackBackgroundMedia", true)
             })
         }
         return array.toString()
@@ -143,7 +147,8 @@ object AppGroupRepository {
                     name = obj.getString("name"),
                     packageNames = packages,
                     timeLimit = weekly?.let { TimeLimit.perDay(it) } ?: TimeLimit.daily(obj.getInt("limit")),
-                    timeWindows = weeklyWindows?.let { TimeWindows.perDay(it) } ?: TimeWindows.daily(windows)
+                    timeWindows = weeklyWindows?.let { TimeWindows.perDay(it) } ?: TimeWindows.daily(windows),
+                    trackBackgroundMedia = obj.optBoolean("trackBackgroundMedia", false)
                 )
             }
         } catch (_: Exception) {

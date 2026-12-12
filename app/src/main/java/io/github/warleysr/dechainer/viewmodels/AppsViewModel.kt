@@ -83,6 +83,11 @@ class AppsViewModel : ViewModel() {
         apps = apps.map { if (it.packageName == packageName) it.copy(timeLimit = limit) else it }
     }
 
+    fun setAppTrackBackgroundMedia(packageName: String, enabled: Boolean) {
+        AppRepository.setAppTrackBackgroundMedia(packageName, enabled)
+        apps = apps.map { if (it.packageName == packageName) it.copy(trackBackgroundMedia = enabled) else it }
+    }
+
     fun getAppUsage(packageName: String, inMinutes: Boolean = false): Long {
         return AppRepository.getAppUsage(packageName, inMinutes)
     }
@@ -134,6 +139,11 @@ class AppsViewModel : ViewModel() {
 
     fun setGroupTimeWindows(groupId: String, windows: TimeWindows) {
         AppGroupRepository.setGroupTimeWindows(groupId, windows)
+        loadGroups()
+    }
+
+    fun setGroupTrackBackgroundMedia(groupId: String, enabled: Boolean) {
+        AppGroupRepository.setGroupTrackBackgroundMedia(groupId, enabled)
         loadGroups()
     }
 

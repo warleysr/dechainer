@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.DechainerApplication
+import io.github.warleysr.dechainer.notifications.MediaSessionMonitorService
 import io.github.warleysr.dechainer.utils.ShizukuRunner
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuBinderWrapper
@@ -287,6 +288,7 @@ object DeviceOwnerRepository {
         if (granted) {
             ColorFilterController.grantPermissionViaShizuku(context)
             BatteryOptimization.grantViaShizuku(context)
+            MediaSessionMonitorService.grantViaShizuku(context)
         }
         return commandOutput
     }
@@ -441,6 +443,7 @@ object DeviceOwnerRepository {
         if (DechainerAccessibilityService.setEnabledInSettings(context, grant)) {
             if (grant && Shizuku.pingBinder()) {
                 BatteryOptimization.grantViaShizuku(context)
+                MediaSessionMonitorService.grantViaShizuku(context)
             }
             return
         }
@@ -484,6 +487,7 @@ object DeviceOwnerRepository {
         if (grant) {
             ColorFilterController.grantPermissionViaShizuku(context)
             BatteryOptimization.grantViaShizuku(context)
+            MediaSessionMonitorService.grantViaShizuku(context)
         }
     }
 }

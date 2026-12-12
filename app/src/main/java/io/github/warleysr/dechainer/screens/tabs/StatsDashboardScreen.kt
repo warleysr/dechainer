@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.StatsRepository
 import io.github.warleysr.dechainer.models.AppBlockSummary
@@ -74,6 +76,12 @@ fun StatsDashboardScreen() {
     var weekOffset by remember { mutableIntStateOf(0) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
     var showRelapseDialog by remember { mutableStateOf(false) }
+
+    LifecycleResumeEffect(Unit) {
+        DechainerAccessibilityService.syncBackgroundMedia()
+        refreshTrigger++
+        onPauseOrDispose { }
+    }
 
     val state by produceState<DashboardState?>(null, selectedPeriod, weekOffset, refreshTrigger) {
         value = withContext(Dispatchers.IO) {

@@ -44,6 +44,9 @@ object AppRepository {
     private val weeklyTimeWindowsPrefs
         get() = context.getSharedPreferences(AppTimeWindows.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
 
+    private val backgroundMediaPrefs
+        get() = context.getSharedPreferences(AppBackgroundMediaSettings.PREFS_NAME, Context.MODE_PRIVATE)
+
     @Volatile
     private var cachedApps: List<AppItem>? = null
     private val cacheLock = Any()
@@ -69,6 +72,7 @@ object AppRepository {
         val ratingsPrefs = context.getSharedPreferences("app_ratings", Context.MODE_PRIVATE)
         val dailyWindowsPrefs = dailyTimeWindowsPrefs
         val weeklyWindowsPrefs = weeklyTimeWindowsPrefs
+        val bgMediaPrefs = backgroundMediaPrefs
 
         val installedApps = packageManager.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)
 
@@ -96,7 +100,8 @@ object AppRepository {
                     timeWindows = AppTimeWindows.read(dailyWindowsPrefs, weeklyWindowsPrefs, packageName),
                     isSuspended = isSuspended,
                     hasExplicitContent = ratingsPrefs.getBoolean(packageName, false),
-                    isQuickHidden = isQuickHidden
+                    isQuickHidden = isQuickHidden,
+                    trackBackgroundMedia = AppBackgroundMediaSettings.isEnabled(bgMediaPrefs, packageName)
                 )
             }
             .sortedBy { it.name.lowercase() }
@@ -248,6 +253,11 @@ object AppRepository {
     fun setAppTimeLimit(packageName: String, limit: TimeLimit) {
         AppTimeLimits.write(dailyLimitsPrefs, weeklyLimitsPrefs, packageName, limit)
         updateCachedApp(packageName) { it.copy(timeLimit = limit) }
+    }
+
+    fun setAppTrackBackgroundMedia(packageName: String, enabled: Boolean) {
+        AppBackgroundMediaSettings.setEnabled(backgroundMediaPrefs, packageName, enabled)
+        updateCachedApp(packageName) { it.copy(trackBackgroundMedia = enabled) }
     }
 
     fun getAppTimeLimits(): Map<String, TimeLimit> = AppTimeLimits.readAll(dailyLimitsPrefs, weeklyLimitsPrefs)
