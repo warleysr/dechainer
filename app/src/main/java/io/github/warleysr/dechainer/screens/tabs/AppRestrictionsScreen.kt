@@ -66,13 +66,20 @@ class ManagedRestrictionState(
         ) {
             currentRestrictions.getString(entry.key)
                 ?: currentRestrictions.getStringArray(entry.key)?.let { JSONArray(it).toString() }
+                ?: @Suppress("DEPRECATION") currentRestrictions.get(entry.key)?.toString()
                 ?: ""
         } else entry.selectedString.orEmpty()
     )
 
     var intValue by mutableStateOf(
-        if (currentRestrictions.containsKey(entry.key)) currentRestrictions.getInt(entry.key).toString()
-        else if (entry.type == RestrictionEntry.TYPE_INTEGER) entry.intValue.toString()
+        if (currentRestrictions.containsKey(entry.key)) {
+            @Suppress("DEPRECATION")
+            when (val raw = currentRestrictions.get(entry.key)) {
+                is Int -> raw.toString()
+                is String -> raw
+                else -> currentRestrictions.getInt(entry.key).toString()
+            }
+        } else if (entry.type == RestrictionEntry.TYPE_INTEGER) entry.intValue.toString()
         else ""
     )
 

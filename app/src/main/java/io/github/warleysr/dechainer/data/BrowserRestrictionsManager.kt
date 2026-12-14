@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.data
 
+import android.content.RestrictionEntry
 import android.content.RestrictionsManager
 import android.content.Context
 import android.content.Intent
@@ -11,10 +12,18 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.net.toUri
 
-class BrowserRestrictionsManager(private val context: Context) {
+class BrowserRestrictionsManager(
+    private val context: Context,
+    private val manifestRestrictionsProvider: (String) -> List<RestrictionEntry>? = { packageName ->
+        val rm = context.getSystemService(Context.RESTRICTIONS_SERVICE) as RestrictionsManager
+        rm.getManifestRestrictions(packageName)
+    }
+) {
 
     companion object {
         const val EXTENSION_INSTALL_BLOCKLIST_KEY = "ExtensionInstallBlocklist"
+        const val INCOGNITO_MODE_AVAILABILITY_KEY = "IncognitoModeAvailability"
+        const val INCOGNITO_MODE_DISABLED = 1
     }
 
     private fun isGenericWebFilter(filter: IntentFilter?): Boolean {
@@ -140,8 +149,7 @@ class BrowserRestrictionsManager(private val context: Context) {
 
     fun supportsRestrictions(packageName: String): Boolean {
         return try {
-            val rm = context.getSystemService(Context.RESTRICTIONS_SERVICE) as RestrictionsManager
-            val restrictions = rm.getManifestRestrictions(packageName) ?: return false
+            val restrictions = manifestRestrictionsProvider(packageName) ?: return false
             restrictions.any { it.key == "URLBlocklist" }
                     && restrictions.any { it.key == "ForceGoogleSafeSearch" }
                     && restrictions.any { it.key == EXTENSION_INSTALL_BLOCKLIST_KEY }
@@ -150,11 +158,62 @@ class BrowserRestrictionsManager(private val context: Context) {
         }
     }
 
+    fun getIncognitoRestrictionEntry(packageName: String): RestrictionEntry? {
+        return try {
+            manifestRestrictionsProvider(packageName)?.firstOrNull {
+                it.key == INCOGNITO_MODE_AVAILABILITY_KEY
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun supportsIncognitoRestriction(packageName: String): Boolean {
+        return getIncognitoRestrictionEntry(packageName) != null
+    }
+
+    private fun putIncognitoDisabled(bundle: Bundle, entry: RestrictionEntry?) {
+        when (entry?.type) {
+            RestrictionEntry.TYPE_CHOICE, RestrictionEntry.TYPE_STRING -> {
+                bundle.putString(INCOGNITO_MODE_AVAILABILITY_KEY, INCOGNITO_MODE_DISABLED.toString())
+            }
+            else -> {
+                bundle.putInt(INCOGNITO_MODE_AVAILABILITY_KEY, INCOGNITO_MODE_DISABLED)
+            }
+        }
+    }
+
+    /**
+     * Disables Incognito mode (`IncognitoModeAvailability = 1`) via managed app restrictions
+     * on every supported browser (or the subset in [packageNames]).
+     * Returns the package names to which the policy was applied.
+     */
+    fun applyIncognitoRestriction(packageNames: Collection<String>? = null): List<String> {
+        val targets = packageNames ?: getPossibleBrowsers().map { it.activityInfo.packageName }
+        val applied = mutableListOf<String>()
+
+        targets.forEach { packageName ->
+            val entry = getIncognitoRestrictionEntry(packageName) ?: return@forEach
+            val bundle = Bundle().apply {
+                putIncognitoDisabled(this, entry)
+            }
+            try {
+                AppRepository.setApplicationRestrictions(packageName, bundle, merge = true)
+                applied.add(packageName)
+            } catch (_: SecurityException) {
+                // App is not currently Device Owner; skip silently.
+            }
+        }
+
+        return applied
+    }
+
     fun applyRestrictions(installed: Boolean = false) {
         val prefs = context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE)
         val json = prefs.getString("blocked_lists_json", null)
+        val disableIncognito = installed && VisualBlockingSettings.isEnabled(context)
 
-        val restrictions = Bundle().apply {
+        val baseRestrictions = Bundle().apply {
             if (json != null) {
                 val allSites = mutableSetOf<String>()
                 try {
@@ -176,7 +235,15 @@ class BrowserRestrictionsManager(private val context: Context) {
         }
 
         getPossibleBrowsers().forEach { info ->
-            AppRepository.setApplicationRestrictions(info.activityInfo.packageName, restrictions, merge = true)
+            val packageName = info.activityInfo.packageName
+            val browserRestrictions = Bundle(baseRestrictions)
+            if (disableIncognito) {
+                val incognitoEntry = getIncognitoRestrictionEntry(packageName)
+                if (incognitoEntry != null) {
+                    putIncognitoDisabled(browserRestrictions, incognitoEntry)
+                }
+            }
+            AppRepository.setApplicationRestrictions(packageName, browserRestrictions, merge = true)
         }
     }
 }

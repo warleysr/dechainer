@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.data
 
+import android.content.Context
 import io.github.warleysr.dechainer.utils.NsfwContentDetector
 
 /**
@@ -138,6 +139,11 @@ object VisualBlockingSettings {
         val valid = saved.filter { it in SELECTABLE_CATEGORIES }.toSet()
         return if (valid.isEmpty()) DEFAULT_CATEGORIES else valid
     }
+
+    /** Whether Visual Blocking is currently enabled in shared preferences. */
+    fun isEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ENABLED, false)
 
     /** Turning the rescan off, or making it less frequent, weakens protection. */
     fun isLooserRescan(new: Int, current: Int): Boolean =

@@ -447,6 +447,10 @@
     <string name="visual_blocking_explanation">تفحص هذه الميزة الصور وصور GIF ومقاطع الفيديو المعروضة على الشاشة في التطبيقات المحدَّدة، بنموذج تعلّم آلي يعمل بالكامل على جهازك، فلا يُرفع أي شيء ولا يُرسَل إلى أي مكان. وعندما تتجاوز نسبة إحدى الفئات المحدَّدة حدَّ حظرها، يُغلق التطبيق تلقائيًا.</string>
     <string name="visual_blocking_enable">تفعيل حظر المحتوى المرئي</string>
     <string name="visual_blocking_requires_accessibility">يتطلب تفعيل الحظر المتقدّم (خدمة إمكانية الوصول، Accessibility)</string>
+    <string name="visual_blocking_incognito_policy_note">يعطّل وضع التصفح المتخفي تلقائيًا في المتصفحات المدعومة حتى لا تتجاوز علامات التبويب الخاصة الفحص المرئي</string>
+    <string name="visual_blocking_unsupported_browsers_title">تم اكتشاف متصفحات غير متوافقة</string>
+    <string name="visual_blocking_unsupported_browsers_warning">لا يدعم %1$s تعطيل وضع التصفح الخاص عبر السياسات المُدارة. وبما أن Android يمنع الفحص المرئي في علامات التبويب الخاصة، يُنصح بتعطيل هذه المتصفحات من قيود المتصفح.</string>
+    <string name="visual_blocking_manage_browsers">إدارة المتصفحات</string>
     <string name="visual_blocking_apps_section">التطبيقات الخاضعة للمراقبة</string>
     <string name="visual_blocking_apps_selected">تم اختيار %1$d</string>
     <string name="visual_blocking_categories_section">الفئات المراد حظرها</string>

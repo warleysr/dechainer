@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.warleysr.dechainer.DechainerApplication
 import io.github.warleysr.dechainer.data.AppRepository
+import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.data.VisualBlockingSettings
 import io.github.warleysr.dechainer.data.VisualBlockingTriggerLog
 import io.github.warleysr.dechainer.models.AppItem
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withContext
 class VisualBlockingViewModel : ViewModel() {
     private val context = DechainerApplication.getInstance()
     private val prefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+    private val browserRestrictionsManager = BrowserRestrictionsManager(context)
 
     var enabled by mutableStateOf(prefs.getBoolean(VisualBlockingSettings.KEY_ENABLED, false))
         private set
@@ -87,6 +89,9 @@ class VisualBlockingViewModel : ViewModel() {
     var apps by mutableStateOf<List<AppItem>>(emptyList())
         private set
 
+    var unsupportedIncognitoBrowsers by mutableStateOf<List<AppItem>>(emptyList())
+        private set
+
     var isLoadingApps by mutableStateOf(false)
         private set
 
@@ -101,11 +106,26 @@ class VisualBlockingViewModel : ViewModel() {
     fun updateEnabled(value: Boolean) {
         enabled = value
         prefs.edit { putBoolean(VisualBlockingSettings.KEY_ENABLED, value) }
+        if (value) {
+            viewModelScope.launch(Dispatchers.IO) {
+                browserRestrictionsManager.applyIncognitoRestriction()
+            }
+        }
     }
 
     fun updateTargetPackages(packages: Set<String>) {
+        val added = packages - targetPackages
         targetPackages = packages
         prefs.edit { putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, packages) }
+        viewModelScope.launch(Dispatchers.IO) {
+            if (enabled && added.isNotEmpty()) {
+                browserRestrictionsManager.applyIncognitoRestriction(added)
+            }
+            val updatedUnsupported = findUnsupportedIncognitoBrowsers(apps, packages)
+            withContext(Dispatchers.Main) {
+                unsupportedIncognitoBrowsers = updatedUnsupported
+            }
+        }
     }
 
     fun toggleAppSelection(packageName: String) {
@@ -194,8 +214,28 @@ class VisualBlockingViewModel : ViewModel() {
     fun loadApps() {
         viewModelScope.launch {
             isLoadingApps = true
-            apps = withContext(Dispatchers.IO) { AppRepository.getApps() }
+            val (loadedApps, unsupportedBrowsers) = withContext(Dispatchers.IO) {
+                val allApps = AppRepository.getApps()
+                allApps to findUnsupportedIncognitoBrowsers(allApps, targetPackages)
+            }
+            apps = loadedApps
+            unsupportedIncognitoBrowsers = unsupportedBrowsers
             isLoadingApps = false
+        }
+    }
+
+    private fun findUnsupportedIncognitoBrowsers(
+        allApps: List<AppItem>,
+        monitoredPackages: Set<String>
+    ): List<AppItem> {
+        val browserPackages = browserRestrictionsManager.getPossibleBrowsers()
+            .map { it.activityInfo.packageName }
+            .toSet()
+
+        return allApps.filter { app ->
+            app.packageName in browserPackages &&
+                (!app.isHidden && !app.isQuickHidden && !app.isSuspended || app.packageName in monitoredPackages) &&
+                !browserRestrictionsManager.supportsIncognitoRestriction(app.packageName)
         }
     }
 }

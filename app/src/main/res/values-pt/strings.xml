@@ -448,6 +448,10 @@
     <string name="visual_blocking_explanation">Esse recurso analisa imagens, gifs e vídeos exibidos na tela dos apps selecionados usando um modelo de machine learning que roda inteiramente no seu dispositivo — nada é enviado para fora dele. Quando uma categoria selecionada passa do seu limite, o app é fechado automaticamente.</string>
     <string name="visual_blocking_enable">Ativar bloqueio visual</string>
     <string name="visual_blocking_requires_accessibility">Requer que o bloqueio avançado (serviço de acessibilidade) esteja ativado</string>
+    <string name="visual_blocking_incognito_policy_note">Desativa automaticamente o modo anônimo nos navegadores compatíveis para que abas privadas não burlem a análise visual</string>
+    <string name="visual_blocking_unsupported_browsers_title">Navegadores incompatíveis detectados</string>
+    <string name="visual_blocking_unsupported_browsers_warning">%1$s não permite desativar o modo anônimo/privado via políticas gerenciadas. Como o Android impede a análise visual em abas privadas, considere desativar esses navegadores em Restrições de Navegador.</string>
+    <string name="visual_blocking_manage_browsers">Gerenciar navegadores</string>
     <string name="visual_blocking_apps_section">Apps monitorados</string>
     <string name="visual_blocking_apps_selected">%1$d apps selecionados</string>
     <string name="visual_blocking_categories_section">Categorias a bloquear</string>

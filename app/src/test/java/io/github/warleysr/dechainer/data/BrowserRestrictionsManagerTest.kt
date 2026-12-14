@@ -4,10 +4,12 @@ import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.RestrictionEntry
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -26,6 +28,7 @@ class BrowserRestrictionsManagerTest {
     fun setUp() {
         manager = BrowserRestrictionsManager(context)
         context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test
@@ -170,5 +173,98 @@ class BrowserRestrictionsManagerTest {
             applied.getStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
         )
         assertTrue(applied.getBoolean("ForceGoogleSafeSearch", false))
+    }
+
+    private fun registerBrowser(pkg: String) {
+        val shadowPm = shadowOf(context.packageManager)
+        val resolveInfo = ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = pkg
+                name = "$pkg.MainActivity"
+            }
+            filter = IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_APP_BROWSER)
+            }
+        }
+        shadowPm.addResolveInfoForIntent(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER),
+            resolveInfo
+        )
+    }
+
+    @Test
+    fun `applyIncognitoRestriction applies policy to Chromium browsers and skips unsupported ones`() {
+        val chromePkg = "com.android.chrome"
+        val edgePkg = "com.microsoft.emmx"
+        val firefoxPkg = "org.mozilla.firefox"
+        registerBrowser(chromePkg)
+        registerBrowser(edgePkg)
+        registerBrowser(firefoxPkg)
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        val choiceEntry = RestrictionEntry(RestrictionEntry.TYPE_CHOICE, BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+        val intEntry = RestrictionEntry(RestrictionEntry.TYPE_INTEGER, BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+
+        val customManager = BrowserRestrictionsManager(context) { pkg ->
+            when (pkg) {
+                chromePkg -> listOf(choiceEntry)
+                edgePkg -> listOf(intEntry)
+                else -> null
+            }
+        }
+
+        val applied = customManager.applyIncognitoRestriction()
+
+        assertEquals(listOf(chromePkg, edgePkg), applied)
+        assertEquals(
+            "1",
+            dpm.getApplicationRestrictions(DeviceAdmin.component, chromePkg)
+                .getString(BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+        )
+        assertEquals(
+            1,
+            dpm.getApplicationRestrictions(DeviceAdmin.component, edgePkg)
+                .getInt(BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+        )
+        assertFalse(
+            dpm.getApplicationRestrictions(DeviceAdmin.component, firefoxPkg)
+                .containsKey(BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+        )
+    }
+
+    @Test
+    fun `applyRestrictions on browser install disables incognito only when visual blocking is enabled`() {
+        val chromePkg = "com.android.chrome"
+        registerBrowser(chromePkg)
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        val intEntry = RestrictionEntry(RestrictionEntry.TYPE_INTEGER, BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+        val customManager = BrowserRestrictionsManager(context) { pkg ->
+            if (pkg == chromePkg) listOf(intEntry) else null
+        }
+
+        // Visual blocking disabled: should not touch IncognitoModeAvailability
+        customManager.applyRestrictions(installed = true)
+        assertFalse(
+            dpm.getApplicationRestrictions(DeviceAdmin.component, chromePkg)
+                .containsKey(BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+        )
+
+        // Visual blocking enabled: newly installed browser gets IncognitoModeAvailability = 1
+        context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(VisualBlockingSettings.KEY_ENABLED, true)
+            .commit()
+
+        customManager.applyRestrictions(installed = true)
+        assertEquals(
+            1,
+            dpm.getApplicationRestrictions(DeviceAdmin.component, chromePkg)
+                .getInt(BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
+        )
     }
 }

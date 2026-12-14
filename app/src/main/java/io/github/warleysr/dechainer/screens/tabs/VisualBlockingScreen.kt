@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -83,6 +84,8 @@ fun VisualBlockingScreen(
                             stringResource(R.string.visual_blocking_requires_accessibility),
                             color = MaterialTheme.colorScheme.error
                         )
+                    } else {
+                        Text(stringResource(R.string.visual_blocking_incognito_policy_note))
                     }
                 },
                 leadingContent = { Icon(Icons.Outlined.ImageSearch, null) },
@@ -99,6 +102,54 @@ fun VisualBlockingScreen(
                 }
             )
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        }
+
+        if (viewModel.unsupportedIncognitoBrowsers.isNotEmpty()) {
+            item {
+                val browserNames = viewModel.unsupportedIncognitoBrowsers.joinToString(", ") { it.name }
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.WarningAmber,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(R.string.visual_blocking_unsupported_browsers_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.visual_blocking_unsupported_browsers_warning, browserNames),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TextButton(
+                            onClick = { navViewModel.navigateTo("browser_restrictions") },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.visual_blocking_manage_browsers),
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         item {

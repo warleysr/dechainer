@@ -451,6 +451,10 @@
     <string name="visual_blocking_explanation">This feature scans images, gifs and videos shown on screen in the selected apps using a machine learning model that runs entirely on your device — nothing is uploaded or sent anywhere. When a selected category scores above its threshold, the app is closed automatically.</string>
     <string name="visual_blocking_enable">Enable visual blocking</string>
     <string name="visual_blocking_requires_accessibility">Requires advanced blocking (accessibility service) to be enabled</string>
+    <string name="visual_blocking_incognito_policy_note">Automatically disables Incognito mode in supported browsers so private tabs cannot bypass visual scanning</string>
+    <string name="visual_blocking_unsupported_browsers_title">Incompatible browsers detected</string>
+    <string name="visual_blocking_unsupported_browsers_warning">%1$s cannot disable private/incognito mode via managed policies. Because Android blocks visual scanning on private tabs, consider disabling these browsers in Browser Restrictions.</string>
+    <string name="visual_blocking_manage_browsers">Manage browsers</string>
     <string name="visual_blocking_apps_section">Monitored apps</string>
     <string name="visual_blocking_apps_selected">%1$d apps selected</string>
     <string name="visual_blocking_categories_section">Categories to block</string>
