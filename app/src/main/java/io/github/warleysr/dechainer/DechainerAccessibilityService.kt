@@ -650,6 +650,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
 
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+        private const val ANDROID_PACKAGE = "android"
+        private const val UNKNOWN_WINDOW_TYPE = -1
 
         private const val UNLOCK_RETRY_MS = 1000L
 
@@ -677,6 +679,28 @@ class DechainerAccessibilityService : AccessibilityService() {
             // Only unlisted ones: a keyboard app's listed windows (e.g. its settings) still count.
             if (isInputMethodPackage && windowType == null) return false
             return windowFocused || windowType !in NON_APP_WINDOW_TYPES
+        }
+
+        /**
+         * Stricter than [isAppSwitchWindow]: colour-filter toggles write `Settings.Secure` (e.g.
+         * `accessibility_display_daltonizer_enabled`), which triggers a display refresh that can
+         * dismiss transient overlays (screenshot UI, IME bars, autofill/clipboard popups). Only real
+         * app windows (`TYPE_APPLICATION`, unknown `-1` split-screen halves, or unlisted fullscreen
+         * launches from non-keyboard packages) move the colour-filter foreground package; system or
+         * accessibility overlays and unlisted non-fullscreen popups preserve the current filter state.
+         */
+        internal fun isColorFilterSwitchWindow(
+            onPrivateDisplay: Boolean,
+            windowType: Int?,
+            isFullScreen: Boolean,
+            isInputMethodPackage: Boolean
+        ): Boolean {
+            if (onPrivateDisplay) return false
+            if (windowType == AccessibilityWindowInfo.TYPE_APPLICATION || windowType == UNKNOWN_WINDOW_TYPE) {
+                return !isInputMethodPackage || isFullScreen
+            }
+            if (windowType == null) return isFullScreen && !isInputMethodPackage
+            return false
         }
 
         /** Window types that are never an app's own screen: other apps' overlays and system decorations. */
@@ -1049,8 +1073,13 @@ class DechainerAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        val isSwitch = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && isForegroundSwitch(event)
-        if (isSwitch) {
+        val switchContext = if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            evaluateWindowSwitch(event)
+        } else {
+            null
+        }
+        val isSwitch = switchContext?.isAppSwitch == true
+        if (switchContext?.isColorFilterSwitch == true) {
             onColorFilterForegroundChanged(event)
         }
         if (event.packageName == packageName) {
@@ -1277,22 +1306,35 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Whether [event] is an app switch; used by both app tracking and colour filters. */
-    private fun isForegroundSwitch(event: AccessibilityEvent): Boolean {
-        val pkg = event.packageName?.toString() ?: return false
-        if (pkg == SYSTEM_UI_PACKAGE) return false
+    private data class WindowSwitchContext(
+        val isAppSwitch: Boolean,
+        val isColorFilterSwitch: Boolean
+    )
+
+    /** Evaluates whether [event] is an app switch for app tracking and (more strictly) for colour filters. */
+    private fun evaluateWindowSwitch(event: AccessibilityEvent): WindowSwitchContext {
+        val pkg = event.packageName?.toString() ?: return WindowSwitchContext(false, false)
+        if (pkg == SYSTEM_UI_PACKAGE) return WindowSwitchContext(false, false)
         val displayId = eventDisplayId(event)
         val onPrivateDisplay = isPrivateDisplay(displayId)
         val window = if (onPrivateDisplay) null else windowOnDisplay(displayId, event.windowId)
         val isKeyboard = pkg in enabledInputMethodPackages()
-        val switch = isAppSwitchWindow(onPrivateDisplay, window?.type, window?.isFocused == true, isKeyboard)
-        if (!switch) {
+        val appSwitch = isAppSwitchWindow(onPrivateDisplay, window?.type, window?.isFocused == true, isKeyboard)
+        val colorFilterSwitch = appSwitch &&
+            pkg != ANDROID_PACKAGE &&
+            isColorFilterSwitchWindow(onPrivateDisplay, window?.type, event.isFullScreen, isKeyboard)
+        if (!appSwitch) {
             Timber.d(
                 "Ignoring window change from $pkg (display=$displayId, private=$onPrivateDisplay, " +
                     "windowType=${window?.type}, focused=${window?.isFocused}, keyboard=$isKeyboard)"
             )
+        } else if (!colorFilterSwitch) {
+            Timber.d(
+                "Preserving colour filter state on transient window from $pkg " +
+                    "(windowType=${window?.type}, fullScreen=${event.isFullScreen}, keyboard=$isKeyboard)"
+            )
         }
-        return switch
+        return WindowSwitchContext(appSwitch, colorFilterSwitch)
     }
 
     // Enabled keyboards change rarely; cached, and cleared by inputMethodObserver when they do.
@@ -2066,9 +2108,15 @@ class DechainerAccessibilityService : AccessibilityService() {
     private fun onColorFilterForegroundChanged(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
         val className = event.className?.toString() ?: return
-        // System UI, keyboards and other apps' overlays are already filtered by isForegroundSwitch().
+        // System UI, framework dialogs, keyboards and transient overlays are already filtered out.
         // Our own overlays (e.g. night light) aren't a screen the user switched to.
         if (pkg == packageName && !className.startsWith(packageName)) return
+        // Swiping up to Recents shifts focus to the launcher; preserve the current filter state
+        // so the display refresh doesn't dismiss the screenshot UI.
+        if (homeScreenDetector.isRecents(event) { rootInActiveWindow }) {
+            Timber.d("Preserving colour filter state during Recents from $pkg")
+            return
+        }
         setColorFilterForeground(pkg)
     }
 

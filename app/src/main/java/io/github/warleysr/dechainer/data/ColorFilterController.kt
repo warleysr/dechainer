@@ -124,7 +124,10 @@ object ColorFilterController {
             remove(PREVIOUS_PREFIX + key)
             putStringSet(KEY_SAVED, savedKeys(state) - key)
         }
-        Settings.Secure.putString(context.contentResolver, key, previous)
+        val resolver = context.contentResolver
+        if (Settings.Secure.getString(resolver, key) != previous) {
+            Settings.Secure.putString(resolver, key, previous)
+        }
     }
 
     // The platform only accepts temperatures within its configured range, so warmer presets clamp to its warmest.

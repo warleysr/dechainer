@@ -4,8 +4,10 @@ import android.view.Display
 import android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
 import android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION
 import android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
+import android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
 import android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM
 import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.isAppSwitchWindow
+import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.isColorFilterSwitchWindow
 import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.isPrivateDisplay
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,6 +22,13 @@ class ForegroundWindowTest {
         windowFocused: Boolean = false,
         isInputMethodPackage: Boolean = false
     ) = isAppSwitchWindow(onPrivateDisplay, windowType, windowFocused, isInputMethodPackage)
+
+    private fun colorFilterSwitch(
+        onPrivateDisplay: Boolean = false,
+        windowType: Int? = TYPE_APPLICATION,
+        isFullScreen: Boolean = true,
+        isInputMethodPackage: Boolean = false
+    ) = isColorFilterSwitchWindow(onPrivateDisplay, windowType, isFullScreen, isInputMethodPackage)
 
     @Test
     fun `an app window is a switch, on the main or any public display`() {
@@ -93,5 +102,42 @@ class ForegroundWindowTest {
     fun `the main display and events without a display are public`() {
         assertFalse(isPrivateDisplay(Display.DEFAULT_DISPLAY) { null })
         assertFalse(isPrivateDisplay(Display.INVALID_DISPLAY) { null })
+    }
+
+    @Test
+    fun `colour filter switches on real app and split-screen windows`() {
+        assertTrue(colorFilterSwitch(windowType = TYPE_APPLICATION, isFullScreen = true))
+        assertTrue(colorFilterSwitch(windowType = TYPE_APPLICATION, isFullScreen = false))
+        assertTrue(colorFilterSwitch(windowType = -1, isFullScreen = false))
+    }
+
+    @Test
+    fun `colour filter ignores system, accessibility, divider and IME overlays`() {
+        assertFalse(colorFilterSwitch(windowType = TYPE_SYSTEM, isFullScreen = false))
+        assertFalse(colorFilterSwitch(windowType = TYPE_SYSTEM, isFullScreen = true))
+        assertFalse(colorFilterSwitch(windowType = TYPE_ACCESSIBILITY_OVERLAY, isFullScreen = false))
+        assertFalse(colorFilterSwitch(windowType = TYPE_SPLIT_SCREEN_DIVIDER, isFullScreen = false))
+        assertFalse(colorFilterSwitch(windowType = TYPE_INPUT_METHOD, isFullScreen = false))
+        assertFalse(colorFilterSwitch(windowType = TYPE_INPUT_METHOD, isFullScreen = true))
+    }
+
+    @Test
+    fun `colour filter ignores unlisted transient non-fullscreen popups but allows fullscreen launches`() {
+        assertFalse(colorFilterSwitch(windowType = null, isFullScreen = false))
+        assertTrue(colorFilterSwitch(windowType = null, isFullScreen = true))
+    }
+
+    @Test
+    fun `colour filter ignores keyboard overlays and unlisted keyboard windows, but allows fullscreen keyboard settings`() {
+        assertFalse(colorFilterSwitch(windowType = null, isFullScreen = true, isInputMethodPackage = true))
+        assertFalse(colorFilterSwitch(windowType = null, isFullScreen = false, isInputMethodPackage = true))
+        assertFalse(colorFilterSwitch(windowType = TYPE_APPLICATION, isFullScreen = false, isInputMethodPackage = true))
+        assertTrue(colorFilterSwitch(windowType = TYPE_APPLICATION, isFullScreen = true, isInputMethodPackage = true))
+    }
+
+    @Test
+    fun `colour filter ignores private virtual displays`() {
+        assertFalse(colorFilterSwitch(onPrivateDisplay = true, windowType = TYPE_APPLICATION, isFullScreen = true))
+        assertFalse(colorFilterSwitch(onPrivateDisplay = true, windowType = null, isFullScreen = true))
     }
 }
