@@ -63,6 +63,7 @@ import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.DeviceAdmin
 import io.github.warleysr.dechainer.data.FocusMode
+import io.github.warleysr.dechainer.data.NonCompliantBrowsers
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.data.StatsRepository
 import io.github.warleysr.dechainer.data.SuspensionLogRepository
@@ -234,8 +235,9 @@ class DechainerAccessibilityService : AccessibilityService() {
 
             val manager = BrowserRestrictionsManager(applicationContext)
             val isBrowser = manager.isBrowser(packageName)
+            val isNonCompliant = NonCompliantBrowsers.isNonCompliant(applicationContext, packageName)
 
-            if (isBrowser) {
+            if (isBrowser || isNonCompliant) {
                 val supportsRestrictions = manager.supportsRestrictions(packageName)
                 if (supportsRestrictions) {
                     manager.applyRestrictions(installed = true)
@@ -243,6 +245,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                 }
 
                 suspendPackage(packageName, reason = SuspensionReason.UNSUPPORTED_BROWSER)
+                return
             }
             else {
                 val isTorrentApp = manager.isTorrentApp(packageName)
@@ -891,6 +894,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         restoreNsfwSuspensions()
         syncImpulseSuspension()
         FocusMode.sync(applicationContext)
+        enforceNonCompliantBrowsers()
+        syncNonCompliantBrowsers()
 
         if (AccessibilityKeepAliveSettings.isEnabled(this)) {
             AccessibilityKeepAliveService.start(this)
@@ -1428,6 +1433,33 @@ class DechainerAccessibilityService : AccessibilityService() {
                     putExtra("word", forbiddenWord)
                 }
                 startActivity(intent)
+            }
+        }
+    }
+
+    private fun enforceNonCompliantBrowsers() {
+        val packages = NonCompliantBrowsers.getPackages(applicationContext)
+        if (packages.isEmpty()) return
+
+        val toSuspend = packages.filter { pkg ->
+            val installed = runCatching { packageManager.getPackageInfo(pkg, 0) }.isSuccess
+            installed &&
+                !DeviceAdmin.isPackageSuspended(pkg, ifUnreadable = true) &&
+                !AppRepository.isManuallyUnsuspended(pkg)
+        }
+        if (toSuspend.isNotEmpty()) {
+            suspendPackages(toSuspend.toTypedArray(), reason = SuspensionReason.UNSUPPORTED_BROWSER)
+        }
+    }
+
+    private fun syncNonCompliantBrowsers() {
+        serviceScope.launch(Dispatchers.IO) {
+            val result = NonCompliantBrowsers.syncIfNeeded(applicationContext)
+            if (result is NonCompliantBrowsers.SyncResult.Updated) {
+                withContext(Dispatchers.Main) {
+                    browserRestrictionsSupportCache.clear()
+                    enforceNonCompliantBrowsers()
+                }
             }
         }
     }
@@ -2885,6 +2917,7 @@ class DechainerAccessibilityService : AccessibilityService() {
             UsageWarningNotifier.resetAll(applicationContext)
             lastCheckDate = today
             StatsRepository.setLiveUsageDate(applicationContext, today)
+            syncNonCompliantBrowsers()
         }
     }
 

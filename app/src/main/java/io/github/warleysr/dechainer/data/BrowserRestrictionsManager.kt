@@ -14,6 +14,9 @@ import androidx.core.net.toUri
 
 class BrowserRestrictionsManager(
     private val context: Context,
+    private val nonCompliantPackageChecker: (String) -> Boolean = { packageName ->
+        NonCompliantBrowsers.isNonCompliant(context, packageName)
+    },
     private val manifestRestrictionsProvider: (String) -> List<RestrictionEntry>? = { packageName ->
         val rm = context.getSystemService(Context.RESTRICTIONS_SERVICE) as RestrictionsManager
         rm.getManifestRestrictions(packageName)
@@ -148,6 +151,7 @@ class BrowserRestrictionsManager(
     }
 
     fun supportsRestrictions(packageName: String): Boolean {
+        if (nonCompliantPackageChecker(packageName)) return false
         return try {
             val restrictions = manifestRestrictionsProvider(packageName) ?: return false
             restrictions.any { it.key == "URLBlocklist" }

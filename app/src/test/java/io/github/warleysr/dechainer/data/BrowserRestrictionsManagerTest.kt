@@ -267,4 +267,27 @@ class BrowserRestrictionsManagerTest {
                 .getInt(BrowserRestrictionsManager.INCOGNITO_MODE_AVAILABILITY_KEY)
         )
     }
+
+    @Test
+    fun `supportsRestrictions returns false for non-compliant browsers even when manifest declares all keys`() {
+        NonCompliantBrowsers.clearMemoryCache()
+        context.getSharedPreferences(NonCompliantBrowsers.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+
+        val fullRestrictions = listOf(
+            RestrictionEntry(RestrictionEntry.TYPE_STRING, "URLBlocklist"),
+            RestrictionEntry(RestrictionEntry.TYPE_BOOLEAN, "ForceGoogleSafeSearch"),
+            RestrictionEntry(RestrictionEntry.TYPE_STRING, BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
+        )
+
+        val customManager = BrowserRestrictionsManager(
+            context = context,
+            manifestRestrictionsProvider = { fullRestrictions }
+        )
+
+        assertTrue(customManager.supportsRestrictions("com.android.chrome"))
+        assertFalse(customManager.supportsRestrictions("net.quetta.browser"))
+    }
 }

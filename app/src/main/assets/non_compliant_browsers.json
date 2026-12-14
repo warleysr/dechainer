@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "packageName": "net.quetta.browser",
+      "name": "Quetta Browser",
+      "reason": "Declares ExtensionInstallBlocklist and ExtensionInstallAllowlist in its manifest but ignores them, allowing arbitrary extensions (including VPNs) to be installed.",
+      "issue": "https://github.com/warleysr/dechainer/issues/137"
+    }
+  ]
+}

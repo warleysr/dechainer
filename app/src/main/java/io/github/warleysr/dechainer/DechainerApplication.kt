@@ -19,6 +19,7 @@ import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
+import io.github.warleysr.dechainer.data.NonCompliantBrowsers
 import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
@@ -144,6 +145,10 @@ class DechainerApplication : Application() {
 
         applicationScope.launch {
             DeviceOwnerRepository.restoreStuckUserSetupComplete()
+        }
+
+        applicationScope.launch {
+            NonCompliantBrowsers.syncIfNeeded(this@DechainerApplication)
         }
 
         releaseOrphanedColorFilters()
