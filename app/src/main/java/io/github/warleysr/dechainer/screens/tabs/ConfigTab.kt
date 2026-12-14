@@ -238,6 +238,7 @@ fun ConfigTab(
                             recoveryGate.changeForFeature(PermanentRestrictionsManager.KEY_ACTIVITY_BLOCKER, loosening = !checked) {
                                 if (!checked) {
                                     AccessibilityKeepAliveService.stop(context)
+                                    io.github.warleysr.dechainer.data.AccessibilityBootProtection.recordExpectedEnabled(context, false)
                                     DechainerAccessibilityService.prepareServiceDisable()
                                 }
                                 viewModel.changeAccessibilityPermission(checked)

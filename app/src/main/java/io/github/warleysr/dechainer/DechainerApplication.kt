@@ -6,8 +6,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.UserManager
 import android.provider.Settings
+import io.github.warleysr.dechainer.data.AccessibilityBootProtection
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.ColorFilterController
@@ -38,6 +43,24 @@ class DechainerApplication : Application() {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    @Volatile
+    private var unlockedInitialized = false
+
+    private val userUnlockedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
+                runCatching { unregisterReceiver(this) }
+                ensureUnlockedInitialized()
+            }
+        }
+    }
+
+    private val accessibilitySettingObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            AccessibilityBootProtection.enforceIfUnexpectedlyDisabled(this@DechainerApplication)
+        }
+    }
+
     private val packageChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_PACKAGE_FULLY_REMOVED) {
@@ -56,10 +79,6 @@ class DechainerApplication : Application() {
 
         instance = this
 
-        CrashLogRepository.install(this)
-
-        LocaleUtils.ensureWesternDigits(this)
-
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
@@ -72,6 +91,30 @@ class DechainerApplication : Application() {
             }
         }
 
+        // During Direct Boot (LOCKED_BOOT_COMPLETED), Credential Encrypted storage is unavailable.
+        // Defer CE-backed initialization until the user unlocks the device.
+        val userManager = getSystemService(UserManager::class.java)
+        if (userManager != null && !userManager.isUserUnlocked) {
+            registerReceiver(userUnlockedReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
+            return
+        }
+
+        ensureUnlockedInitialized()
+    }
+
+    /** Completes CE-storage initialization once the user is unlocked. Safe to call repeatedly. */
+    fun ensureUnlockedInitialized() {
+        synchronized(this) {
+            if (unlockedInitialized) return
+            val userManager = getSystemService(UserManager::class.java)
+            if (userManager != null && !userManager.isUserUnlocked) return
+            unlockedInitialized = true
+        }
+
+        CrashLogRepository.install(this)
+
+        LocaleUtils.ensureWesternDigits(this)
+
         registerReceiver(packageChangeReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -79,6 +122,17 @@ class DechainerApplication : Application() {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         })
+
+        contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+            false,
+            accessibilitySettingObserver
+        )
+        contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ENABLED),
+            false,
+            accessibilitySettingObserver
+        )
 
         applicationScope.launch {
             CrashLogRepository.captureHistoricalProcessExits(this@DechainerApplication)

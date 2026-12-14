@@ -47,6 +47,7 @@ import io.github.warleysr.dechainer.activities.NsfwContentBlockedActivity
 import io.github.warleysr.dechainer.activities.OutsideTimeWindowActivity
 import io.github.warleysr.dechainer.activities.ReopeningLimitActivity
 import io.github.warleysr.dechainer.activities.TimeUpActivity
+import io.github.warleysr.dechainer.data.AccessibilityBootProtection
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
 import io.github.warleysr.dechainer.data.AppBackgroundMediaSettings
@@ -358,6 +359,11 @@ class DechainerAccessibilityService : AccessibilityService() {
                     currentPackage?.let { startTracking(it) }
                 }
                 applyPlayingMediaPackages(rawPlayingMediaPackages)
+                persistControlledPackages()
+            }
+
+            reopenPrefs -> {
+                persistControlledPackages()
             }
 
             timeWindowPrefs, weeklyTimeWindowPrefs -> {
@@ -367,6 +373,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                     currentPackage?.let { startTracking(it) }
                 }
                 applyPlayingMediaPackages(rawPlayingMediaPackages)
+                persistControlledPackages()
             }
 
             groupsPrefs -> {
@@ -374,6 +381,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                 handler.removeCallbacks(windowEndRunnable)
                 currentPackage?.let { startTracking(it) }
                 syncBackgroundMediaMonitor()
+                persistControlledPackages()
             }
 
             backgroundMediaPrefs -> {
@@ -382,16 +390,19 @@ class DechainerAccessibilityService : AccessibilityService() {
 
             blockedWordsPrefs -> {
                 updateForbiddenPatterns()
+                persistControlledPackages()
             }
 
             activityBlockerPrefs -> {
                 if (key == ScreenBlockerRepository.KEY_RULES) {
                     updateScreenBlockRules()
+                    persistControlledPackages()
                 }
             }
 
             visualBlockingPrefs -> {
                 updateVisualBlockingSettings()
+                persistControlledPackages()
             }
 
             colorFilterPrefs -> {
@@ -741,6 +752,7 @@ class DechainerAccessibilityService : AccessibilityService() {
             val app = context.applicationContext
             val securityPrefs = app.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
             val packages = securityPrefs.getStringSet(KEY_CONTROLLED_PACKAGES, emptySet()).orEmpty()
+                .ifEmpty { AccessibilityBootProtection.getControlledPackages(app) }
             suspendPackages(app, packages.toTypedArray(), reason = SuspensionReason.ACCESSIBILITY_DISABLED)
 
             val dpm = app.getSystemService(DevicePolicyManager::class.java)
@@ -844,6 +856,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         limitPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         weeklyLimitPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        reopenPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         timeWindowPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         weeklyTimeWindowPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         groupsPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
@@ -869,6 +882,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         syncColorFilters()
 
         val blockedPackages = getControlledPackages()
+        AccessibilityBootProtection.recordExpectedEnabled(applicationContext, true)
+        persistControlledPackages()
         suspendPackages(blockedPackages, false)
 
         // Must run after the un-suspend above, which would otherwise release a package that is
@@ -926,6 +941,7 @@ class DechainerAccessibilityService : AccessibilityService() {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
                     disablingService = true
+                    AccessibilityBootProtection.recordExpectedEnabled(context, false)
                     context.getSharedPreferences("security_prefs", MODE_PRIVATE).edit {
                         putBoolean(SecurityManager.DEBUG_AUTO_START_SESSION_KEY, true)
                     }
@@ -954,6 +970,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         unregisterReceiver(screenReceiver)
         limitPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         weeklyLimitPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        reopenPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         timeWindowPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         weeklyTimeWindowPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         groupsPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
@@ -1008,9 +1025,11 @@ class DechainerAccessibilityService : AccessibilityService() {
             AccessibilityKeepAliveService.stop(applicationContext)
         }
 
-        // Saved so a penalty applied while the service is off covers the same apps.
-        securityPrefs.edit(commit = true) { putStringSet(KEY_CONTROLLED_PACKAGES, getControlledPackages().toSet()) }
-        if (!disablingService) applyDisablePenalty(this)
+        // Saved so a penalty applied while the service is off (or during Direct Boot) covers the same apps.
+        persistControlledPackages()
+        if (!disablingService && !AccessibilityBootProtection.tryAutoReenable(this)) {
+            applyDisablePenalty(this)
+        }
 
         return super.onUnbind(intent)
     }
@@ -2059,6 +2078,12 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
         suspendPackage(pkg)
         suspendPackage(pkg, suspend = false)
+    }
+
+    private fun persistControlledPackages() {
+        val packages = getControlledPackages().toSet()
+        securityPrefs.edit(commit = true) { putStringSet(KEY_CONTROLLED_PACKAGES, packages) }
+        AccessibilityBootProtection.updateControlledPackages(applicationContext, packages)
     }
 
     private fun getControlledPackages(): Array<String> {
