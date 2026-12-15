@@ -99,10 +99,12 @@ class RecoveryGate(
         if (loosening) runForFeature(null, onCancel, action)
         else if (SecurityManager.isSessionActive()) action()
         else PendingChange.schedule(
-            context.getString(R.string.restriction_pending),
-            context.getString(R.string.undo),
-            onCancel,
-            action
+            messageForSeconds = { seconds ->
+                context.resources.getQuantityString(R.plurals.restriction_pending, seconds, seconds)
+            },
+            undoLabel = context.getString(R.string.undo),
+            onUndo = onCancel,
+            action = action
         )
     }
 

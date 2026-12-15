@@ -3,32 +3,69 @@ package io.github.warleysr.dechainer.screens.common
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.TimeWindows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.DayOfWeek
 
 /** A new restriction only takes effect after a few seconds in which the user can still undo it. */
 object PendingChange {
-    const val UNDO_WINDOW_MS = 5000L
+    const val UNDO_WINDOW_SECONDS = 5
+    const val UNDO_WINDOW_MS = UNDO_WINDOW_SECONDS * 1000L
 
     /** Hosted by the main Scaffold. */
     val snackbarHost = SnackbarHostState()
 
+    var remainingSeconds by mutableIntStateOf(UNDO_WINDOW_SECONDS)
+        private set
+
+    private var messageFormatter by mutableStateOf<(Int) -> String>({ "" })
+
+    val currentMessage: String
+        get() = messageFormatter(remainingSeconds)
+
     // App-wide scope: the screen that started the change may be gone before the delay ends.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var countdownJob: Job? = null
 
-    fun schedule(message: String, undoLabel: String, onUndo: (() -> Unit)? = null, action: () -> Unit) {
+    fun schedule(
+        messageForSeconds: (Int) -> String,
+        undoLabel: String,
+        onUndo: (() -> Unit)? = null,
+        action: () -> Unit
+    ) {
         // Dismissing a showing snackbar commits its change right away, so changes never overlap.
+        countdownJob?.cancel()
         snackbarHost.currentSnackbarData?.dismiss()
+        messageFormatter = messageForSeconds
+        remainingSeconds = UNDO_WINDOW_SECONDS
+        val initialMessage = messageForSeconds(UNDO_WINDOW_SECONDS)
+
         scope.launch {
-            val result = withTimeoutOrNull(UNDO_WINDOW_MS) {
-                snackbarHost.showSnackbar(message, undoLabel, duration = SnackbarDuration.Indefinite)
+            val ticker = launch {
+                for (sec in UNDO_WINDOW_SECONDS downTo 1) {
+                    remainingSeconds = sec
+                    delay(1000L)
+                }
+            }
+            countdownJob = ticker
+            val result = try {
+                withTimeoutOrNull(UNDO_WINDOW_MS) {
+                    snackbarHost.showSnackbar(initialMessage, undoLabel, duration = SnackbarDuration.Indefinite)
+                }
+            } finally {
+                ticker.cancel()
             }
             if (result == SnackbarResult.ActionPerformed) onUndo?.invoke() else action()
         }

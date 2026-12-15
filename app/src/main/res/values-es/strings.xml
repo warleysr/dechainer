@@ -640,7 +640,10 @@
     <string name="focus_reminder_start">Iniciar</string>
     <string name="focus_reminder_snooze">Recordarme en 5 min</string>
     <string name="focus_reminder_cannot_start">No puedo empezar ahora</string>
-    <string name="restriction_pending">La restricción se aplicará en 5 segundos</string>
+    <plurals name="restriction_pending">
+        <item quantity="one">La restricción se aplicará en %1$d segundo</item>
+        <item quantity="other">La restricción se aplicará en %1$d segundos</item>
+    </plurals>
     <string name="undo">Deshacer</string>
     <!-- Suspension Logs -->
     <string name="suspension_logs">Registros de suspensión</string>

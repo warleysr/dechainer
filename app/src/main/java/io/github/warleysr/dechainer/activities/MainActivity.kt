@@ -274,7 +274,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             ) {
-                                Text(data.visuals.message)
+                                Text(PendingChange.currentMessage.ifEmpty { data.visuals.message })
                             }
                         }
                     },

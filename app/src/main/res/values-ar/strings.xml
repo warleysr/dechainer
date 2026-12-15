@@ -644,7 +644,13 @@
     <string name="focus_reminder_start">بدء</string>
     <string name="focus_reminder_snooze">ذكّرني بعد 5 دقائق</string>
     <string name="focus_reminder_cannot_start">لا أستطيع البدء الآن</string>
-    <string name="restriction_pending">يُطبَّق القيد بعد 5 ثوانٍ</string>
+    <plurals name="restriction_pending">
+        <item quantity="one">يُطبَّق القيد بعد ثانية واحدة</item>
+        <item quantity="two">يُطبَّق القيد بعد ثانيتين</item>
+        <item quantity="few">يُطبَّق القيد بعد %1$d ثوانٍ</item>
+        <item quantity="many">يُطبَّق القيد بعد %1$d ثانية</item>
+        <item quantity="other">يُطبَّق القيد بعد %1$d ثانية</item>
+    </plurals>
     <string name="undo">تراجع</string>
     <!-- Suspension Logs -->
     <string name="suspension_logs">سجلّ التطبيقات المعلّقة</string>
