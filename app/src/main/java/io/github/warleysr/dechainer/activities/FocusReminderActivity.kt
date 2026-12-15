@@ -37,6 +37,9 @@ import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.FocusScheduleManager
 import io.github.warleysr.dechainer.notifications.FocusReminderNotifier
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
+import io.github.warleysr.dechainer.ui.theme.DechainerTheme
+import androidx.compose.ui.graphics.Color
 
 class FocusReminderActivity : ComponentActivity() {
 
@@ -60,22 +63,26 @@ class FocusReminderActivity : ComponentActivity() {
         val snoozeCount = intent.getIntExtra(EXTRA_SNOOZE_COUNT, 0)
 
         setContent {
-            FocusReminderScreen(
-                snoozeCount = snoozeCount,
-                onStart = {
-                    FocusScheduleManager.cancelSnooze(this)
-                    FocusMode.startFocus(this)
-                    finish()
-                },
-                onSnooze = {
-                    FocusScheduleManager.scheduleSnooze(this, snoozeCount + 1)
-                    finish()
-                },
-                onDismiss = {
-                    FocusScheduleManager.cancelSnooze(this)
-                    finish()
+            DechainerTheme {
+                DechainerBackdrop {
+                    FocusReminderScreen(
+                        snoozeCount = snoozeCount,
+                        onStart = {
+                            FocusScheduleManager.cancelSnooze(this@FocusReminderActivity)
+                            FocusMode.startFocus(this@FocusReminderActivity)
+                            finish()
+                        },
+                        onSnooze = {
+                            FocusScheduleManager.scheduleSnooze(this@FocusReminderActivity, snoozeCount + 1)
+                            finish()
+                        },
+                        onDismiss = {
+                            FocusScheduleManager.cancelSnooze(this@FocusReminderActivity)
+                            finish()
+                        }
+                    )
                 }
-            )
+            }
         }
     }
 
@@ -93,7 +100,7 @@ fun FocusReminderScreen(
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surface
+        color = Color.Transparent
     ) {
         Column(
             modifier = Modifier

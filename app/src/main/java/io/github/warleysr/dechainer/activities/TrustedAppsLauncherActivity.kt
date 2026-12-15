@@ -39,7 +39,15 @@ import androidx.lifecycle.lifecycleScope
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
 import io.github.warleysr.dechainer.ui.theme.DechainerTheme
+import io.github.warleysr.dechainer.ui.theme.glassBarColor
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 import io.github.warleysr.dechainer.utils.labelOrPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,9 +77,15 @@ class TrustedAppsLauncherActivity : ComponentActivity() {
                 value = withContext(Dispatchers.IO) { loadApps() }
             }
             DechainerTheme {
+                DechainerBackdrop {
                 Scaffold(
+                    containerColor = Color.Transparent,
                     topBar = {
                         TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = glassBarColor(),
+                                scrolledContainerColor = glassBarColor()
+                            ),
                             title = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
@@ -97,20 +111,29 @@ class TrustedAppsLauncherActivity : ComponentActivity() {
                         if (apps?.isEmpty() == true) {
                             Text(stringResource(R.string.trusted_apps_empty), modifier = Modifier.padding(16.dp))
                         }
-                        LazyColumn {
+                        LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             items(apps.orEmpty(), key = { it.packageName }) { app ->
                                 val bitmap = remember(app.packageName) { app.icon.asImageBitmap() }
-                                ListItem(
-                                    headlineContent = { Text(app.label) },
-                                    leadingContent = {
+                                DechainerCard(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { open(app.packageName) }
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Image(bitmap, contentDescription = null, modifier = Modifier.size(40.dp))
-                                    },
-                                    modifier = Modifier.clickable { open(app.packageName) }
-                                )
-                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                        Spacer(Modifier.width(14.dp))
+                                        Text(app.label, style = MaterialTheme.typography.bodyLarge)
+                                    }
+                                }
                             }
                         }
                     }
+                }
                 }
             }
         }

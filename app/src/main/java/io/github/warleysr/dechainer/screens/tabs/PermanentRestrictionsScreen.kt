@@ -1,5 +1,7 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.core.content.edit
@@ -206,7 +208,7 @@ fun PermanentRestrictionsScreen(
 
             if (isDeviceOwner) {
                 item {
-                    ElevatedCard(
+                    DechainerCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -252,7 +254,7 @@ fun PermanentRestrictionsScreen(
                 }
 
                 item {
-                    ElevatedCard(
+                    DechainerCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp)

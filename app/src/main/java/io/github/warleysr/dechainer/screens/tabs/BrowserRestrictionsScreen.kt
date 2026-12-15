@@ -1,5 +1,8 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+import io.github.warleysr.dechainer.ui.theme.SettingsGroupDivider
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -53,7 +56,7 @@ fun BrowserRestrictionsScreen(
     }
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_BROWSER_RESTRICTIONS)
 
-    Scaffold { padding ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -71,12 +74,16 @@ fun BrowserRestrictionsScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 
-                Card(modifier = Modifier.fillMaxWidth()) {
+                DechainerCard(modifier = Modifier.fillMaxWidth()) {
                     Column {
                         viewModel.browsers.forEachIndexed { index, browser ->
+                            if (index > 0) SettingsGroupDivider()
                             val manager = BrowserRestrictionsManager(context)
                             val notSupported = !manager.supportsRestrictions(browser.packageName)
                             ListItem(
+                                colors = ListItemDefaults.colors(
+                                    containerColor = androidx.compose.ui.graphics.Color.Transparent
+                                ),
                                 modifier = Modifier.clickable {
                                     if (notSupported) {
                                         showNoRestrictionsDialog = browser.name
@@ -254,7 +261,7 @@ fun BlockedListAccordion(
 ) {
     var expanded by remember { mutableStateOf(false) }
     
-    ElevatedCard(
+    DechainerCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {

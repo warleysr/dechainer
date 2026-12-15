@@ -21,6 +21,7 @@ import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.data.StatsRepository
 import io.github.warleysr.dechainer.security.SecurityManager
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
 import kotlinx.coroutines.delay
 
 /**
@@ -186,7 +187,7 @@ fun RecoveryGateDialog(gate: RecoveryGate) {
             onDismissRequest = { gate.dismiss() },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
         ) {
-            Surface(modifier = Modifier.fillMaxSize()) {
+            DechainerBackdrop {
                 ChallengeRunner(
                     challenges = remember { SecurityManager.getAccessChallenges(context) },
                     onDone = { gate.challengesDone() },

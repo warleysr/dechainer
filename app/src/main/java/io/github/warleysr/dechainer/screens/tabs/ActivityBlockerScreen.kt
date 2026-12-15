@@ -1,5 +1,7 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -82,7 +84,7 @@ fun ActivityBlockerScreen(
         }
     }
 
-    Scaffold { _ ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) { _ ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -347,7 +349,7 @@ private fun ScreenBlockRuleCard(
         viewModel.resolveAppIcon(rule.packageName).toBitmap().asImageBitmap()
     }
 
-    ElevatedCard(
+    DechainerCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onEdit)
@@ -538,7 +540,7 @@ private fun AppHierarchyAccordion(
     }
     val appRootRule = viewModel.findRule(appHierarchy.packageName, emptyList())
 
-    ElevatedCard(
+    DechainerCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {

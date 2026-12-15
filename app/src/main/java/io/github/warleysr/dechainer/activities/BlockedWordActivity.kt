@@ -5,10 +5,12 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,7 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+import io.github.warleysr.dechainer.ui.theme.DechainerTheme
 
 class BlockedWordActivity : ComponentActivity() {
 
@@ -43,10 +47,12 @@ class BlockedWordActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContent {
-            BlockedWordActivity(
-                forbiddenWord = intent.getStringExtra("word")!!,
-                onClose = { finishAfterTransition() }
-            )
+            DechainerTheme {
+                BlockedWordActivity(
+                    forbiddenWord = intent.getStringExtra("word")!!,
+                    onClose = { finishAfterTransition() }
+                )
+            }
         }
     }
 }
@@ -54,37 +60,47 @@ class BlockedWordActivity : ComponentActivity() {
 @Composable
 fun BlockedWordActivity(forbiddenWord: String, onClose: () -> Unit) {
     var showWordBlurred by remember { mutableStateOf(true) }
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+    DechainerBackdrop {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.NoAdultContent, contentDescription = null, modifier = Modifier.size(64.dp))
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(stringResource(R.string.blocked_word), style = MaterialTheme.typography.headlineMedium)
-            Text(
-                stringResource(R.string.blocked_word_description),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row( verticalAlignment =  Alignment.CenterVertically ) {
-                Text(forbiddenWord,
-                    Modifier.blur(if (showWordBlurred) 8.dp else 0.dp),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                IconButton(onClick = { showWordBlurred = !showWordBlurred }) {
-                    Icon(Icons.Outlined.RemoveRedEye, null)
+            DechainerCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Default.NoAdultContent,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(stringResource(R.string.blocked_word), style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        stringResource(R.string.blocked_word_description),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            forbiddenWord,
+                            Modifier.blur(if (showWordBlurred) 8.dp else 0.dp),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        IconButton(onClick = { showWordBlurred = !showWordBlurred }) {
+                            Icon(Icons.Outlined.RemoveRedEye, null)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(onClick = onClose) {
+                        Text(stringResource(R.string.close))
+                    }
                 }
-            }
-            Spacer(modifier = Modifier.height(32.dp))
-            Button(onClick = onClose) {
-                Text(stringResource(R.string.close))
             }
         }
     }

@@ -5,9 +5,11 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+import io.github.warleysr.dechainer.ui.theme.DechainerTheme
+import io.github.warleysr.dechainer.ui.theme.LocalDechainerThemeStyle
 
 class TimeUpActivity : ComponentActivity() {
 
@@ -34,17 +40,63 @@ class TimeUpActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContent {
-            TimeUpScreen(
-                appName = intent.getStringExtra("appName") ?: "",
-                limit = intent.getIntExtra("limit", 0),
-                onClose = { finishAfterTransition() }
-            )
+            DechainerTheme {
+                TimeUpScreen(
+                    appName = intent.getStringExtra("appName") ?: "",
+                    limit = intent.getIntExtra("limit", 0),
+                    onClose = { finishAfterTransition() }
+                )
+            }
         }
     }
 }
 
 @Composable
 fun TimeUpScreen(appName: String, limit: Int, onClose: () -> Unit) {
+    val style = LocalDechainerThemeStyle.current
+    if (style.isLiquidGlass) {
+        DechainerBackdrop {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                DechainerCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.TimerOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            stringResource(R.string.app_limit_reached),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Text(
+                            stringResource(R.string.time_limit_reached, limit, appName),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(onClick = onClose) {
+                            Text(stringResource(R.string.close))
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.errorContainer

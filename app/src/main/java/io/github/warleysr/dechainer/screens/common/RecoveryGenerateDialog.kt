@@ -1,12 +1,11 @@
 package io.github.warleysr.dechainer.screens.common
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
 
 @Composable
 fun RecoveryGenerateDialog(
@@ -21,7 +20,7 @@ fun RecoveryGenerateDialog(
             dismissOnClickOutside = false
         )
     ) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        DechainerBackdrop {
             RecoveryCodeWizard(
                 onFinish = onConfirm,
                 onCancel = onDismiss,

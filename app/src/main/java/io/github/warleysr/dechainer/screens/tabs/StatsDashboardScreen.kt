@@ -1,5 +1,7 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
@@ -221,11 +223,8 @@ private fun StreakCard(
         MaterialTheme.colorScheme.error
     }
 
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
+    DechainerCard(
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(

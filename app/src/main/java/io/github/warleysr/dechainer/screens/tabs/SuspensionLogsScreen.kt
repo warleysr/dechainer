@@ -62,13 +62,13 @@ fun SuspensionLogsScreen(
         }
     }
 
-    Scaffold { padding ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            Surface(tonalElevation = 2.dp) {
+            Surface(color = androidx.compose.ui.graphics.Color.Transparent) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.VisualBlockingTrigger
 import io.github.warleysr.dechainer.screens.common.TriggerReveal
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
 import io.github.warleysr.dechainer.ui.theme.DechainerTheme
+import io.github.warleysr.dechainer.ui.theme.LocalDechainerThemeStyle
 
 class NsfwContentBlockedActivity : ComponentActivity() {
 
@@ -94,7 +96,16 @@ fun NsfwContentBlockedScreen(
     onClose: () -> Unit
 ) {
     var revealed by rememberSaveable(eventVersion) { mutableStateOf(false) }
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.errorContainer) {
+    val style = LocalDechainerThemeStyle.current
+    DechainerBackdrop {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = if (style.isLiquidGlass) {
+            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.errorContainer
+        }
+    ) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val visibleHeight = maxHeight
@@ -128,5 +139,6 @@ fun NsfwContentBlockedScreen(
                 Text(stringResource(R.string.close))
             }
         }
+    }
     }
 }

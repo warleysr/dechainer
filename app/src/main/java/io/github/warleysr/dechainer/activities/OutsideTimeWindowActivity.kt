@@ -5,9 +5,11 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+import io.github.warleysr.dechainer.ui.theme.DechainerTheme
+import io.github.warleysr.dechainer.ui.theme.LocalDechainerThemeStyle
 
 class OutsideTimeWindowActivity : ComponentActivity() {
 
@@ -35,17 +41,72 @@ class OutsideTimeWindowActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContent {
-            OutsideTimeWindowScreen(
-                appName = intent.getStringExtra("appName") ?: "",
-                windows = intent.getStringArrayListExtra("windows") ?: arrayListOf(),
-                onClose = { finishAfterTransition() }
-            )
+            DechainerTheme {
+                OutsideTimeWindowScreen(
+                    appName = intent.getStringExtra("appName") ?: "",
+                    windows = intent.getStringArrayListExtra("windows") ?: arrayListOf(),
+                    onClose = { finishAfterTransition() }
+                )
+            }
         }
     }
 }
 
 @Composable
 fun OutsideTimeWindowScreen(appName: String, windows: List<String>, onClose: () -> Unit) {
+    val style = LocalDechainerThemeStyle.current
+    if (style.isLiquidGlass) {
+        DechainerBackdrop {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                DechainerCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            stringResource(R.string.outside_time_window_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Text(
+                            stringResource(R.string.outside_time_window_description, appName),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        windows.forEach { window ->
+                            Text(
+                                window,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(onClick = onClose) {
+                            Text(stringResource(R.string.close))
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.errorContainer
