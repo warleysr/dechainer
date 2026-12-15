@@ -47,6 +47,8 @@ import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.durationText
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
 import io.github.warleysr.dechainer.security.SecurityManager
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+import io.github.warleysr.dechainer.ui.theme.LocalDechainerThemeStyle
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -138,7 +140,10 @@ fun LockScreen(onAuthenticated: () -> Unit) {
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Color.Transparent
+    ) {
 
         if (showingLimits) {
             BackHandler { showingLimits = false }
@@ -349,17 +354,29 @@ private fun QuietActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val style = LocalDechainerThemeStyle.current
+    val containerColor = if (style.isLiquidGlass) {
+        if (style.isDark) Color(0xFF162235).copy(alpha = 0.50f) else Color.White.copy(alpha = 0.58f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val borderColor = if (style.isLiquidGlass) {
+        if (style.isDark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.80f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    }
     OutlinedButton(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            containerColor = containerColor,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, borderColor),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        modifier = modifier.height(56.dp)
+        modifier = modifier.height(54.dp)
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             title,
@@ -420,31 +437,38 @@ private fun ImpulseCountdown(remainingMillis: Long) {
     val countdown = if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
     else "%02d:%02d".format(minutes, seconds)
 
-    Card(
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer
+    val style = LocalDechainerThemeStyle.current
+    DechainerCard(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.errorContainer.copy(
+            alpha = if (style.isLiquidGlass) 0.78f else 1f
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(48.dp))
-            Spacer(modifier = Modifier.height(16.dp))
+            Icon(
+                Icons.Outlined.Timer,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.size(44.dp)
+            )
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 stringResource(R.string.impulse_timer_active),
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = countdown,
                 style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
                 fontWeight = FontWeight.Bold
             )
         }

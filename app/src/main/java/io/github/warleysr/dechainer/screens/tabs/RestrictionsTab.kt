@@ -28,6 +28,7 @@ import io.github.warleysr.dechainer.screens.common.PermanentBadge
 import io.github.warleysr.dechainer.screens.common.RecoveryGate
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
 import io.github.warleysr.dechainer.viewmodels.NavigationViewModel
 import io.github.warleysr.dechainer.viewmodels.RestrictionsViewModel
@@ -81,11 +82,9 @@ fun RestrictionsTab(
                 },
                 enabled = restrictionsViewModel.hasPendingChanges(),
                 shape = RoundedCornerShape(16.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
                 modifier = Modifier
-                    .wrapContentWidth()
+                    .fillMaxWidth()
                     .height(52.dp)
-                    .align(Alignment.CenterHorizontally)
             ) {
                 Icon(
                     imageVector = Icons.Default.Block,
@@ -141,8 +140,9 @@ private fun RestrictionAccordion(
     }
 
     val isAllEnabled = viewModel.isAllDraftsEnabled(filteredKeys)
+    val enabledCount = keys.count { viewModel.draftRestrictions[it] == true }
 
-    ElevatedCard(
+    DechainerCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -150,7 +150,7 @@ private fun RestrictionAccordion(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { expanded = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
@@ -165,8 +165,19 @@ private fun RestrictionAccordion(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).padding(start = 8.dp)
+                    modifier = Modifier.weight(1f).padding(start = 6.dp)
                 )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                ) {
+                    Text(
+                        text = "$enabledCount/${keys.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                    )
+                }
                 IconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -178,9 +189,12 @@ private fun RestrictionAccordion(
             AnimatedVisibility(visible = expanded) {
                 Column(
                     modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
                 ) {
-                    HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
+                    HorizontalDivider(
+                        modifier = Modifier.padding(bottom = 10.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
                     
                     if (showSearch) {
                         OutlinedTextField(
@@ -188,7 +202,8 @@ private fun RestrictionAccordion(
                             onValueChange = { searchQuery = it },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 8.dp),
+                                .padding(bottom = 10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             placeholder = { Text(stringResource(R.string.search_restrictions)) },
                             leadingIcon = { Icon(Icons.Default.Search, null) },
                             singleLine = true

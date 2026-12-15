@@ -11,16 +11,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -156,81 +161,91 @@ fun AppsScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Surface(tonalElevation = 3.dp) {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(vertical = 8.dp),
-                        placeholder = { Text(stringResource(R.string.search_apps)) },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                        singleLine = true
-                    )
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Default.MoreVert, null)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                    placeholder = { Text(stringResource(R.string.search_apps)) },
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Default.Close, null)
+                            }
                         }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.show_system_apps)) },
-                                onClick = {
-                                    showSystemApps = !showSystemApps
-                                    showMenu = false
-                                },
-                                trailingIcon = {
-                                    Checkbox(checked = showSystemApps, onCheckedChange = null)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.manage_groups)) },
-                                leadingIcon = { Icon(Icons.Default.Group, null) },
-                                onClick = {
-                                    showGroupsManagementDialog = true
-                                    showMenu = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.suspension_logs)) },
-                                leadingIcon = { Icon(Icons.Default.History, null) },
-                                onClick = {
-                                    showMenu = false
-                                    navViewModel.navigateTo("suspension_logs")
-                                }
-                            )
-                        }
+                    } else null,
+                    singleLine = true
+                )
+                Box {
+                    FilledTonalIconButton(onClick = { showMenu = true }) {
+                        Icon(Icons.Default.MoreVert, null)
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.show_system_apps)) },
+                            onClick = {
+                                showSystemApps = !showSystemApps
+                                showMenu = false
+                            },
+                            trailingIcon = {
+                                Checkbox(checked = showSystemApps, onCheckedChange = null)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.manage_groups)) },
+                            leadingIcon = { Icon(Icons.Default.Group, null) },
+                            onClick = {
+                                showGroupsManagementDialog = true
+                                showMenu = false
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.suspension_logs)) },
+                            leadingIcon = { Icon(Icons.Default.History, null) },
+                            onClick = {
+                                showMenu = false
+                                navViewModel.navigateTo("suspension_logs")
+                            }
+                        )
                     }
                 }
+            }
 
-                if (viewModel.groups.isNotEmpty()) {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        item {
-                            FilterChip(
-                                selected = selectedGroupFilter == null,
-                                onClick = { selectedGroupFilter = null },
-                                label = { Text(stringResource(R.string.all_apps_filter)) }
-                            )
-                        }
-                        items(viewModel.groups, key = { it.id }) { group ->
-                            FilterChip(
-                                selected = selectedGroupFilter == group.id,
-                                onClick = {
-                                    selectedGroupFilter = if (selectedGroupFilter == group.id) null else group.id
-                                },
-                                label = { Text(group.name) }
-                            )
-                        }
+            if (viewModel.groups.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = selectedGroupFilter == null,
+                            onClick = { selectedGroupFilter = null },
+                            label = { Text(stringResource(R.string.all_apps_filter)) }
+                        )
+                    }
+                    items(viewModel.groups, key = { it.id }) { group ->
+                        FilterChip(
+                            selected = selectedGroupFilter == group.id,
+                            onClick = {
+                                selectedGroupFilter = if (selectedGroupFilter == group.id) null else group.id
+                            },
+                            label = { Text(group.name) }
+                        )
                     }
                 }
             }
@@ -241,7 +256,11 @@ fun AppsScreen(
                 CircularProgressIndicator()
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 items(filteredApps, key = { it.packageName }) { app ->
                     AppRow(app, viewModel, usageRefreshTick) { selectedApp = app }
                 }
@@ -473,12 +492,43 @@ fun AppRow(app: AppItem, viewModel: AppsViewModel, usageRefreshTick: Int = 0, on
         if (group != null && group.timeLimit.isSet) viewModel.getGroupUsage(group.id, inMinutes = true) else 0L
     }
 
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        headlineContent = { Text(app.name) },
-        supportingContent = {
-            Column {
-                Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+    DechainerCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val iconBitmap = remember(app.packageName) { app.icon.toBitmap().asImageBitmap() }
+            Image(
+                bitmap = iconBitmap,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = app.name,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = app.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
                 if (group != null) {
                     Text(
@@ -526,61 +576,59 @@ fun AppRow(app: AppItem, viewModel: AppsViewModel, usageRefreshTick: Int = 0, on
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-            }
-        },
-        leadingContent = {
-            val iconBitmap = remember(app.packageName) { app.icon.toBitmap().asImageBitmap() }
-            Image(
-                bitmap = iconBitmap,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp)
-            )
-        },
-        trailingContent = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (app.isHidden) {
-                    StatusBadge(
-                        text = stringResource(R.string.blocked),
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-                if (app.isQuickHidden && !app.isHidden) {
-                    StatusBadge(
-                        text = stringResource(R.string.hidden_label),
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                }
-                if (app.isUninstallBlocked) {
-                    StatusBadge(
-                        text = stringResource(R.string.protected_label),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                if (app.isSuspended) {
-                    StatusBadge(
-                        text = stringResource(R.string.suspended),
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+
+                val hasBadges = app.isHidden || (app.isQuickHidden && !app.isHidden) || app.isUninstallBlocked || app.isSuspended
+                if (hasBadges) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (app.isHidden) {
+                            StatusBadge(
+                                text = stringResource(R.string.blocked),
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                        if (app.isQuickHidden && !app.isHidden) {
+                            StatusBadge(
+                                text = stringResource(R.string.hidden_label),
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                        if (app.isUninstallBlocked) {
+                            StatusBadge(
+                                text = stringResource(R.string.protected_label),
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        if (app.isSuspended) {
+                            StatusBadge(
+                                text = stringResource(R.string.suspended),
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
                 }
             }
         }
-    )
+    }
 }
 
 @Composable
-private fun StatusBadge(text: String, containerColor: androidx.compose.ui.graphics.Color, contentColor: androidx.compose.ui.graphics.Color) {
-    SuggestionChip(
-        onClick = { },
-        label = { Text(text, style = MaterialTheme.typography.labelSmall) },
-        colors = SuggestionChipDefaults.suggestionChipColors(
-            containerColor = containerColor,
-            labelColor = contentColor
+private fun StatusBadge(text: String, containerColor: Color, contentColor: Color) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = containerColor
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
-    )
+    }
 }
 
 @Composable

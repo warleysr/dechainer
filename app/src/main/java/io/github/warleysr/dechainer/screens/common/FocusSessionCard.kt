@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.notifications.FocusNotifier
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -114,7 +115,7 @@ fun FocusSessionCard(
         }
     }
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    DechainerCard(modifier = modifier.fillMaxWidth()) {
         if (compact) CompactContent(status, actions) else FullContent(status, actions)
     }
 }

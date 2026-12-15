@@ -12,20 +12,27 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.Undo
-import androidx.compose.material.icons.filled.AppBlocking
-import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
@@ -33,8 +40,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,7 +59,11 @@ import io.github.warleysr.dechainer.screens.setup.SetupDeviceOwnerPrivileges
 import io.github.warleysr.dechainer.screens.setup.SetupRecovery
 import io.github.warleysr.dechainer.screens.tabs.*
 import io.github.warleysr.dechainer.security.SecurityManager
+import io.github.warleysr.dechainer.ui.theme.DechainerBackdrop
 import io.github.warleysr.dechainer.ui.theme.DechainerTheme
+import io.github.warleysr.dechainer.ui.theme.LocalDechainerThemeStyle
+import io.github.warleysr.dechainer.ui.theme.glassBarColor
+import io.github.warleysr.dechainer.ui.theme.glassNavBarColor
 import io.github.warleysr.dechainer.viewmodels.DeviceOwnerViewModel
 import io.github.warleysr.dechainer.viewmodels.LockViewModel
 import io.github.warleysr.dechainer.viewmodels.NavigationViewModel
@@ -142,55 +155,113 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val themeStyle = LocalDechainerThemeStyle.current
+                val barBorderColor = if (themeStyle.isLiquidGlass) {
+                    if (themeStyle.isDark) Color.White.copy(alpha = 0.12f)
+                    else Color(0xFF1E3A5F).copy(alpha = 0.10f)
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                }
+
+                DechainerBackdrop {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+                    containerColor = Color.Transparent,
                     topBar = {
-                        TopAppBar(
-                            title = {
-                                Text(
-                                    if (currentScreen == "app_restrictions") {
-                                        navViewModel.selectedAppForRestrictions?.let {
-                                            stringResource(R.string.manage_restrictions, it.name)
-                                        } ?: stringResource(R.string.manage_app_restrictions)
-                                    } else {
-                                        stringResource(R.string.app_name)
-                                    }
-                                )
-                            },
-                            navigationIcon = {
-                                if (!isRoot) {
-                                    IconButton(onClick = { navViewModel.goBack() }) {
-                                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
-                                    }
-                                }
-                            },
-                            actions = {
-                                if (SecurityManager.isSessionActive()) {
-                                    val remaining = SecurityManager.sessionEndTime - currentTime
-                                    val minutes = (remaining / 1000) / 60
-                                    val seconds = (remaining / 1000) % 60
-                                    
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Outlined.LockClock, null, modifier = Modifier.padding(end = 4.dp))
-                                        Text(
-                                            text = "%02d:%02d".format(minutes, seconds),
-                                            style = MaterialTheme.typography.labelLarge
-                                        )
-                                        IconButton(onClick = { SecurityManager.renewSession() }) {
-                                            Icon(Icons.Outlined.Refresh, stringResource(R.string.renew_session))
-                                        }
-                                        IconButton(onClick = { SecurityManager.endSession() }) {
-                                            Icon(Icons.AutoMirrored.Outlined.Logout, null)
+                        Column {
+                            TopAppBar(
+                                colors = TopAppBarDefaults.topAppBarColors(
+                                    containerColor = glassBarColor(),
+                                    scrolledContainerColor = glassBarColor()
+                                ),
+                                title = {
+                                    Text(
+                                        text = if (!SecurityManager.isRecoveryCodeSet(this@MainActivity) || !authenticated.value) {
+                                            stringResource(R.string.app_name)
+                                        } else {
+                                            resolveScreenTitle(currentScreen, navViewModel)
+                                        },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                navigationIcon = {
+                                    if (!isRoot && authenticated.value) {
+                                        IconButton(onClick = { navViewModel.goBack() }) {
+                                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
                                         }
                                     }
+                                },
+                                actions = {
+                                    if (SecurityManager.isSessionActive()) {
+                                        val remaining = (SecurityManager.sessionEndTime - currentTime).coerceAtLeast(0L)
+                                        val minutes = (remaining / 1000) / 60
+                                        val seconds = (remaining / 1000) % 60
+
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = MaterialTheme.colorScheme.primaryContainer.copy(
+                                                alpha = if (themeStyle.isLiquidGlass) 0.72f else 0.9f
+                                            ),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                            ),
+                                            modifier = Modifier.padding(end = 8.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(start = 10.dp, end = 2.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Outlined.LockClock,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier
+                                                        .padding(end = 4.dp)
+                                                        .size(16.dp)
+                                                )
+                                                Text(
+                                                    text = "%02d:%02d".format(minutes, seconds),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                )
+                                                IconButton(
+                                                    onClick = { SecurityManager.renewSession() },
+                                                    modifier = Modifier.size(34.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Outlined.Refresh,
+                                                        contentDescription = stringResource(R.string.renew_session),
+                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { SecurityManager.endSession() },
+                                                    modifier = Modifier.size(34.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Outlined.Logout,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
-                            }
-                        )
+                            )
+                            HorizontalDivider(thickness = 1.dp, color = barBorderColor)
+                        }
                     },
                     snackbarHost = {
                         SnackbarHost(PendingChange.snackbarHost) { data ->
                             Snackbar(
                                 modifier = Modifier.padding(16.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 action = {
                                     data.visuals.actionLabel?.let { actionLabel ->
                                         IconButton(onClick = { data.performAction() }) {
@@ -208,7 +279,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     bottomBar = {
-                        if (!SecurityManager.isRecoveryCodeSet(this) || !authenticated.value) return@Scaffold
+                        if (!SecurityManager.isRecoveryCodeSet(this@MainActivity) || !authenticated.value) return@Scaffold
 
                         val tabs = listOf(
                             Pair("restrictions", stringResource(R.string.restrictions)),
@@ -219,32 +290,45 @@ class MainActivity : ComponentActivity() {
                         val selectedBaseTab = when (currentScreen) {
                             "restrictions" -> "restrictions"
                             "apps", "app_restrictions" -> "apps"
-                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps", "block_history" -> "config"
+                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps", "block_history", "appearance" -> "config"
                             else -> "restrictions"
                         }
 
-                        NavigationBar {
-                            tabs.forEach { pair ->
-                                NavigationBarItem(
-                                    selected = selectedBaseTab == pair.first,
-                                    onClick = { navViewModel.navigateTo(pair.first) },
-                                    label = { Text(pair.second) },
-                                    icon = {
-                                        Icon(
-                                            when (pair.first) {
-                                                "restrictions" -> Icons.Outlined.Block
-                                                "apps" -> Icons.Default.AppBlocking
-                                                else -> Icons.Outlined.Settings
-                                            }, contentDescription = null
-                                        )
-                                    }
-                                )
+                        Column {
+                            HorizontalDivider(thickness = 1.dp, color = barBorderColor)
+                            NavigationBar(
+                                containerColor = glassNavBarColor(),
+                                tonalElevation = 0.dp
+                            ) {
+                                tabs.forEach { pair ->
+                                    val selected = selectedBaseTab == pair.first
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { navViewModel.navigateTo(pair.first) },
+                                        label = {
+                                            Text(
+                                                text = pair.second,
+                                                style = MaterialTheme.typography.labelMedium
+                                            )
+                                        },
+                                        icon = {
+                                            Icon(
+                                                when (pair.first) {
+                                                    "restrictions" -> if (selected) Icons.Filled.Shield else Icons.Outlined.Shield
+                                                    "apps" -> if (selected) Icons.Filled.Apps else Icons.Outlined.Apps
+                                                    else -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
+                                                },
+                                                contentDescription = null
+                                            )
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 ) { innerPadding ->
 
-                    if (!(SecurityManager.isRecoveryCodeSet(this)))
+                    if (!(SecurityManager.isRecoveryCodeSet(this@MainActivity)))
                         SetupRecovery(innerPadding)
                     else {
                         if (!authenticated.value)
@@ -288,6 +372,7 @@ class MainActivity : ComponentActivity() {
                                         "permanent_restrictions" -> PermanentRestrictionsScreen()
                                         "hide_apps" -> HideAppsScreen()
                                         "trusted_apps" -> TrustedAppsScreen()
+                                        "appearance" -> AppearanceScreen()
                                         "app_restrictions" -> {
                                             navViewModel.selectedAppForRestrictions?.let { app ->
                                                 AppRestrictionsScreen(
@@ -312,6 +397,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                }
             }
         }
     }
@@ -330,3 +416,32 @@ class MainActivity : ComponentActivity() {
         private const val KEY_DISGUISE_UNLOCKED = "disguise_unlocked"
     }
 }
+
+@Composable
+private fun resolveScreenTitle(currentScreen: String, navViewModel: NavigationViewModel): String =
+    when (currentScreen) {
+        "restrictions" -> stringResource(R.string.restrictions)
+        "apps" -> stringResource(R.string.apps)
+        "config" -> stringResource(R.string.config)
+        "setup_device_owner" -> stringResource(R.string.device_owner_state)
+        "device_owner_texts" -> stringResource(R.string.device_owner_texts)
+        "activity_blocker" -> stringResource(R.string.blocked_activities)
+        "browser_restrictions" -> stringResource(R.string.browser_restrictions)
+        "blocked_words" -> stringResource(R.string.blocked_words_feat)
+        "visual_blocking" -> stringResource(R.string.visual_blocking)
+        "block_history" -> stringResource(R.string.visual_blocking_recent_triggers)
+        "impulse_lock" -> stringResource(R.string.impulse_lock)
+        "focus_mode" -> stringResource(R.string.focus_mode)
+        "usage_warning" -> stringResource(R.string.usage_warning_settings)
+        "color_filters" -> stringResource(R.string.color_filter_settings)
+        "suspension_logs" -> stringResource(R.string.suspension_logs)
+        "stats_dashboard" -> stringResource(R.string.stats_dashboard)
+        "permanent_restrictions" -> stringResource(R.string.permanent_restrictions)
+        "hide_apps" -> stringResource(R.string.hide_apps)
+        "trusted_apps" -> stringResource(R.string.trusted_apps)
+        "appearance" -> stringResource(R.string.appearance_settings)
+        "app_restrictions" -> navViewModel.selectedAppForRestrictions?.let {
+            stringResource(R.string.manage_restrictions, it.name)
+        } ?: stringResource(R.string.manage_app_restrictions)
+        else -> stringResource(R.string.app_name)
+    }
