@@ -10,43 +10,55 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.Adb
 import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.BatterySaver
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.NoAdultContent
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.VpnKey
-import androidx.compose.material.icons.outlined.Web
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.VpnKey
+import androidx.compose.material.icons.outlined.Web
 import androidx.core.content.FileProvider
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.warleysr.dechainer.ui.theme.DechainerCard
+import io.github.warleysr.dechainer.ui.theme.SettingsGroupDivider
+import io.github.warleysr.dechainer.ui.theme.SettingsGroupItem
+import io.github.warleysr.dechainer.ui.theme.SettingsItemTitle
+import io.github.warleysr.dechainer.ui.theme.SettingsSectionHeader
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -58,6 +70,7 @@ import io.github.warleysr.dechainer.data.BatteryOptimization
 import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.data.SystemRestrictions
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
 import io.github.warleysr.dechainer.screens.common.PermanentBadge
@@ -173,59 +186,69 @@ fun ConfigTab(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.device_owner_state), PermanentRestrictionsManager.KEY_REMOVE_DEVICE_OWNER in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.device_owner_description)) },
-                    leadingContent = { Icon(Icons.Outlined.Adb, "") },
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val normalizedQuery = remember(searchQuery) { SystemRestrictions.normalizeForSearch(searchQuery.trim()) }
+    fun matches(title: String, desc: String): Boolean {
+        if (normalizedQuery.isEmpty()) return true
+        return SystemRestrictions.normalizeForSearch(title).contains(normalizedQuery) ||
+            SystemRestrictions.normalizeForSearch(desc).contains(normalizedQuery)
+    }
+
+    val chevron: @Composable () -> Unit = {
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+        )
+    }
+
+    // Build searchable sections so filtering hides empty sections and avoids dangling dividers.
+    val protectionItems = buildList<@Composable () -> Unit> {
+        val ownerTitle = stringResource(R.string.device_owner_state)
+        val ownerDesc = stringResource(R.string.device_owner_description)
+        if (matches(ownerTitle, ownerDesc)) {
+            add {
+                val owner = viewModel.isDeviceOwner()
+                val statusColor = if (owner) Color(0xFF1F8A4C) else MaterialTheme.colorScheme.error
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Adb,
+                    headline = {
+                        ConfigHeadline(
+                            ownerTitle,
+                            PermanentRestrictionsManager.KEY_REMOVE_DEVICE_OWNER in permanentKeys
+                        )
+                    },
+                    supportingText = ownerDesc,
                     trailingContent = {
-                        val owner = viewModel.isDeviceOwner()
-                        val badgeColor = if (owner) Color(26, 163, 63) else Color.Red
-                        val badgeText = if (owner) stringResource(R.string.granted) else stringResource(R.string.not_granted)
-                        Badge(containerColor = badgeColor, contentColor = Color.White) {
-                            Text(badgeText, style = MaterialTheme.typography.bodyMedium)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = statusColor.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = stringResource(if (owner) R.string.granted else R.string.not_granted),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = statusColor,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
                         }
                     },
-                    modifier = Modifier.clickable(onClick = { navViewModel.navigateTo("setup_device_owner") })
+                    onClick = { navViewModel.navigateTo("setup_device_owner") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.dns_settings), PermanentRestrictionsManager.KEY_DNS_SETTINGS in permanentKeys) },
-                    supportingContent = { 
-                        Text( stringResource(R.string.dns_description))
+        }
+        val advTitle = stringResource(R.string.activity_blocker)
+        val advDesc = stringResource(R.string.activity_blocker_description)
+        if (matches(advTitle, advDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Accessibility,
+                    headline = {
+                        ConfigHeadline(
+                            advTitle,
+                            PermanentRestrictionsManager.KEY_ACTIVITY_BLOCKER in permanentKeys
+                        )
                     },
-                    leadingContent = { Icon(Icons.Outlined.Dns, "") },
-                    modifier = Modifier.clickable {
-                        if (!viewModel.isDeviceOwner()) {
-                            scope.launch {
-                                snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
-                            }
-                            return@clickable
-                        }
-                        dnsErrorRes = null
-                        showDnsDialog = true
-                    }
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.browser_restrictions), PermanentRestrictionsManager.KEY_BROWSER_RESTRICTIONS in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.browser_restrictions_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.Web, "") },
-                    modifier = Modifier.clickable { navViewModel.navigateTo("browser_restrictions") }
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.activity_blocker), PermanentRestrictionsManager.KEY_ACTIVITY_BLOCKER in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.activity_blocker_description)) },
-                    leadingContent = { Icon(Icons.Outlined.Accessibility, "") },
+                    supportingText = advDesc,
                     trailingContent = {
                         Switch(advancedBlocking, onCheckedChange = { checked ->
                             val hasSecureSettings = DechainerAccessibilityService.hasSecureSettingsPermission(context)
@@ -249,13 +272,16 @@ fun ConfigTab(
                         })
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.persistent_notification)) },
-                    supportingContent = { Text(stringResource(R.string.persistent_notification_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.Shield, "") },
+        }
+        val notifTitle = stringResource(R.string.persistent_notification)
+        val notifDesc = stringResource(R.string.persistent_notification_desc)
+        if (matches(notifTitle, notifDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Shield,
+                    headline = { SettingsItemTitle(notifTitle) },
+                    supportingText = notifDesc,
                     trailingContent = {
                         Switch(persistentNotification, onCheckedChange = { checked ->
                             if (checked && !advancedBlocking) {
@@ -284,64 +310,173 @@ fun ConfigTab(
                         })
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.blocked_activities), PermanentRestrictionsManager.KEY_BLOCKED_ACTIVITIES in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.blocked_activities_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.Block, "") },
-                    modifier = Modifier.clickable {
-                        if (!advancedBlocking) {
-                            scope.launch {
-                                snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
+        }
+        val permTitle = stringResource(R.string.permanent_restrictions)
+        val permDesc = stringResource(R.string.permanent_restrictions_desc)
+        if (matches(permTitle, permDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Lock,
+                    headline = { SettingsItemTitle(permTitle) },
+                    supportingText = permDesc,
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (permanentKeys.isNotEmpty()) {
+                                Badge(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                ) {
+                                    Text(permanentKeys.size.toString())
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
                             }
-                            return@clickable
+                            chevron()
                         }
-                        navViewModel.navigateTo("activity_blocker")
+                    },
+                    onClick = { navViewModel.navigateTo("permanent_restrictions") }
+                )
+            }
+        }
+    }
+
+    val contentNetworkItems = buildList<@Composable () -> Unit> {
+        val dnsTitle = stringResource(R.string.dns_settings)
+        val dnsDesc = stringResource(R.string.dns_description)
+        if (matches(dnsTitle, dnsDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Dns,
+                    headline = {
+                        ConfigHeadline(
+                            dnsTitle,
+                            PermanentRestrictionsManager.KEY_DNS_SETTINGS in permanentKeys
+                        )
+                    },
+                    supportingText = dnsDesc,
+                    trailingContent = chevron,
+                    onClick = {
+                        if (!viewModel.isDeviceOwner()) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
+                            }
+                            return@SettingsGroupItem
+                        }
+                        dnsErrorRes = null
+                        showDnsDialog = true
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.visual_blocking), PermanentRestrictionsManager.KEY_VISUAL_BLOCKING in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.visual_blocking_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.ImageSearch, "") },
-                    modifier = Modifier.clickable {
+        }
+        val browserTitle = stringResource(R.string.browser_restrictions)
+        val browserDesc = stringResource(R.string.browser_restrictions_desc)
+        if (matches(browserTitle, browserDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Web,
+                    headline = {
+                        ConfigHeadline(
+                            browserTitle,
+                            PermanentRestrictionsManager.KEY_BROWSER_RESTRICTIONS in permanentKeys
+                        )
+                    },
+                    supportingText = browserDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("browser_restrictions") }
+                )
+            }
+        }
+        val visualTitle = stringResource(R.string.visual_blocking)
+        val visualDesc = stringResource(R.string.visual_blocking_desc)
+        if (matches(visualTitle, visualDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.ImageSearch,
+                    headline = {
+                        ConfigHeadline(
+                            visualTitle,
+                            PermanentRestrictionsManager.KEY_VISUAL_BLOCKING in permanentKeys
+                        )
+                    },
+                    supportingText = visualDesc,
+                    trailingContent = chevron,
+                    onClick = {
                         if (!advancedBlocking) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
                             }
-                            return@clickable
+                            return@SettingsGroupItem
                         }
                         navViewModel.navigateTo("visual_blocking")
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.blocked_words_feat), PermanentRestrictionsManager.KEY_BLOCKED_WORDS in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.blocked_words_feat_description)) },
-                    leadingContent = { Icon(Icons.Outlined.NoAdultContent, "") },
-                    modifier = Modifier.clickable {
+        }
+        val wordsTitle = stringResource(R.string.blocked_words_feat)
+        val wordsDesc = stringResource(R.string.blocked_words_feat_description)
+        if (matches(wordsTitle, wordsDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.NoAdultContent,
+                    headline = {
+                        ConfigHeadline(
+                            wordsTitle,
+                            PermanentRestrictionsManager.KEY_BLOCKED_WORDS in permanentKeys
+                        )
+                    },
+                    supportingText = wordsDesc,
+                    trailingContent = chevron,
+                    onClick = {
                         if (!advancedBlocking) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
                             }
-                            return@clickable
+                            return@SettingsGroupItem
                         }
                         navViewModel.navigateTo("blocked_words")
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.block_torrents), PermanentRestrictionsManager.KEY_BLOCK_TORRENTS in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.block_torrents_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.FileDownload, "") },
+        }
+        val actTitle = stringResource(R.string.blocked_activities)
+        val actDesc = stringResource(R.string.blocked_activities_desc)
+        if (matches(actTitle, actDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Block,
+                    headline = {
+                        ConfigHeadline(
+                            actTitle,
+                            PermanentRestrictionsManager.KEY_BLOCKED_ACTIVITIES in permanentKeys
+                        )
+                    },
+                    supportingText = actDesc,
+                    trailingContent = chevron,
+                    onClick = {
+                        if (!advancedBlocking) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
+                            }
+                            return@SettingsGroupItem
+                        }
+                        navViewModel.navigateTo("activity_blocker")
+                    }
+                )
+            }
+        }
+        val torrentTitle = stringResource(R.string.block_torrents)
+        val torrentDesc = stringResource(R.string.block_torrents_desc)
+        if (matches(torrentTitle, torrentDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.FileDownload,
+                    headline = {
+                        ConfigHeadline(
+                            torrentTitle,
+                            PermanentRestrictionsManager.KEY_BLOCK_TORRENTS in permanentKeys
+                        )
+                    },
+                    supportingText = torrentDesc,
                     trailingContent = {
                         Switch(blockTorrents, onCheckedChange = { checked ->
                             if (checked && !advancedBlocking) {
@@ -357,101 +492,144 @@ fun ConfigTab(
                         })
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.permanent_restrictions)) },
-                    leadingContent = { Icon(Icons.Outlined.Lock, "") },
-                    supportingContent = { Text(stringResource(R.string.permanent_restrictions_desc)) },
-                    trailingContent = if (permanentKeys.isNotEmpty()) {
-                        {
-                            Badge(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
-                                Text(permanentKeys.size.toString())
-                            }
-                        }
-                    } else null,
-                    modifier = Modifier.clickable {
-                        navViewModel.navigateTo("permanent_restrictions")
-                    }
+        }
+    }
+
+    val wellbeingItems = buildList<@Composable () -> Unit> {
+        val impulseTitle = stringResource(R.string.impulse_lock)
+        val impulseDesc = stringResource(R.string.impulse_lock_desc)
+        if (matches(impulseTitle, impulseDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.LockClock,
+                    headline = {
+                        ConfigHeadline(
+                            impulseTitle,
+                            PermanentRestrictionsManager.KEY_IMPULSE_LOCK in permanentKeys
+                        )
+                    },
+                    supportingText = impulseDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("impulse_lock") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.impulse_lock), PermanentRestrictionsManager.KEY_IMPULSE_LOCK in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.impulse_lock_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.LockClock, "") },
-                    modifier = Modifier.clickable { navViewModel.navigateTo("impulse_lock") }
+        }
+        val focusTitle = stringResource(R.string.focus_mode)
+        val focusDesc = stringResource(R.string.focus_mode_desc)
+        if (matches(focusTitle, focusDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Timer,
+                    headline = {
+                        ConfigHeadline(
+                            focusTitle,
+                            PermanentRestrictionsManager.KEY_FOCUS_MODE in permanentKeys
+                        )
+                    },
+                    supportingText = focusDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("focus_mode") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.focus_mode), PermanentRestrictionsManager.KEY_FOCUS_MODE in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.focus_mode_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.Timer, "") },
-                    modifier = Modifier.clickable { navViewModel.navigateTo("focus_mode") }
+        }
+        val colorTitle = stringResource(R.string.color_filter_settings)
+        val colorDesc = stringResource(R.string.color_filter_settings_desc)
+        if (matches(colorTitle, colorDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Palette,
+                    headline = {
+                        ConfigHeadline(
+                            colorTitle,
+                            PermanentRestrictionsManager.KEY_COLOR_FILTER_SETTINGS in permanentKeys
+                        )
+                    },
+                    supportingText = colorDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("color_filters") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { ConfigHeadline(stringResource(R.string.color_filter_settings), PermanentRestrictionsManager.KEY_COLOR_FILTER_SETTINGS in permanentKeys) },
-                    supportingContent = { Text(stringResource(R.string.color_filter_settings_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.Palette, "") },
-                    modifier = Modifier.clickable { navViewModel.navigateTo("color_filters") }
+        }
+        val warnTitle = stringResource(R.string.usage_warning_settings)
+        val warnDesc = stringResource(R.string.usage_warning_settings_desc)
+        if (matches(warnTitle, warnDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.NotificationsActive,
+                    headline = { SettingsItemTitle(warnTitle) },
+                    supportingText = warnDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("usage_warning") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.language_settings)) },
-                    supportingContent = { Text(stringResource(R.string.language_description)) },
-                    leadingContent = { Icon(Icons.Outlined.Language, "") },
-                    modifier = Modifier.clickable { showLanguageDialog = true }
+        }
+        val statsTitle = stringResource(R.string.stats_dashboard)
+        val statsDesc = stringResource(R.string.stats_dashboard_desc)
+        if (matches(statsTitle, statsDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.BarChart,
+                    headline = { SettingsItemTitle(statsTitle) },
+                    supportingText = statsDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("stats_dashboard") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.hide_apps)) },
-                    supportingContent = { Text(stringResource(R.string.hide_apps_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.VisibilityOff, "") },
-                    modifier = Modifier.clickable {
+        }
+    }
+
+    val privacyItems = buildList<@Composable () -> Unit> {
+        val hideTitle = stringResource(R.string.hide_apps)
+        val hideDesc = stringResource(R.string.hide_apps_desc)
+        if (matches(hideTitle, hideDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.VisibilityOff,
+                    headline = { SettingsItemTitle(hideTitle) },
+                    supportingText = hideDesc,
+                    trailingContent = chevron,
+                    onClick = {
                         if (!viewModel.isDeviceOwner()) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
                             }
-                            return@clickable
+                            return@SettingsGroupItem
                         }
                         navViewModel.navigateTo("hide_apps")
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.trusted_apps)) },
-                    supportingContent = { Text(stringResource(R.string.trusted_apps_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.VerifiedUser, "") },
-                    modifier = Modifier.clickable {
+        }
+        val trustedTitle = stringResource(R.string.trusted_apps)
+        val trustedDesc = stringResource(R.string.trusted_apps_desc)
+        if (matches(trustedTitle, trustedDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.VerifiedUser,
+                    headline = { SettingsItemTitle(trustedTitle) },
+                    supportingText = trustedDesc,
+                    trailingContent = chevron,
+                    onClick = {
                         if (!viewModel.isDeviceOwner()) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
                             }
-                            return@clickable
+                            return@SettingsGroupItem
                         }
                         navViewModel.navigateTo("trusted_apps")
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.calendar_disguise)) },
-                    supportingContent = { Text(stringResource(R.string.calendar_disguise_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.CalendarMonth, "") },
+        }
+        val calTitle = stringResource(R.string.calendar_disguise)
+        val calDesc = stringResource(R.string.calendar_disguise_desc)
+        if (matches(calTitle, calDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.CalendarMonth,
+                    headline = { SettingsItemTitle(calTitle) },
+                    supportingText = calDesc,
                     trailingContent = {
                         Switch(
                             checked = calendarDisguise,
@@ -466,88 +644,111 @@ fun ConfigTab(
                         )
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.device_owner_texts)) },
-                    supportingContent = { Text(stringResource(R.string.device_owner_texts_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.Badge, "") },
-                    modifier = Modifier.clickable {
+        }
+        val textsTitle = stringResource(R.string.device_owner_texts)
+        val textsDesc = stringResource(R.string.device_owner_texts_desc)
+        if (matches(textsTitle, textsDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Badge,
+                    headline = { SettingsItemTitle(textsTitle) },
+                    supportingText = textsDesc,
+                    trailingContent = chevron,
+                    onClick = {
                         if (!viewModel.isDeviceOwner()) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
                             }
-                            return@clickable
+                            return@SettingsGroupItem
                         }
                         navViewModel.navigateTo("device_owner_texts")
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.usage_warning_settings)) },
-                    supportingContent = { Text(stringResource(R.string.usage_warning_settings_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.NotificationsActive, "") },
-                    modifier = Modifier.clickable { navViewModel.navigateTo("usage_warning") }
+        }
+    }
+
+    val preferencesItems = buildList<@Composable () -> Unit> {
+        val appearanceTitle = stringResource(R.string.appearance_settings)
+        val appearanceDesc = stringResource(R.string.appearance_settings_desc)
+        if (matches(appearanceTitle, appearanceDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.ColorLens,
+                    headline = { SettingsItemTitle(appearanceTitle) },
+                    supportingText = appearanceDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("appearance") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.stats_dashboard)) },
-                    supportingContent = { Text(stringResource(R.string.stats_dashboard_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.BarChart, "") },
-                    modifier = Modifier.clickable { navViewModel.navigateTo("stats_dashboard") }
+        }
+        val langTitle = stringResource(R.string.language_settings)
+        val langDesc = stringResource(R.string.language_description)
+        if (matches(langTitle, langDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Language,
+                    headline = { SettingsItemTitle(langTitle) },
+                    supportingText = langDesc,
+                    trailingContent = chevron,
+                    onClick = { showLanguageDialog = true }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.suspension_logs)) },
-                    supportingContent = { Text(stringResource(R.string.suspension_logs_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.History, "") },
-                    modifier = Modifier.clickable { navViewModel.navigateTo("suspension_logs") }
+        }
+        val kbTitle = stringResource(R.string.keyboard_type)
+        val kbLabel = if (shuffleKeyboard)
+            stringResource(R.string.keyboard_shuffle)
+        else
+            stringResource(R.string.keyboard_normal)
+        if (matches(kbTitle, kbLabel)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Keyboard,
+                    headline = { SettingsItemTitle(kbTitle) },
+                    supportingText = kbLabel,
+                    trailingContent = chevron,
+                    onClick = { showKeyboardDialog = true }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            if (!batteryExempt) {
-                item {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.battery_optimization)) },
-                        supportingContent = { Text(stringResource(R.string.battery_optimization_desc)) },
-                        leadingContent = { Icon(Icons.Outlined.BatterySaver, "") },
-                        modifier = Modifier.clickable { BatteryOptimization.request(context) }
+        }
+        if (!batteryExempt) {
+            val battTitle = stringResource(R.string.battery_optimization)
+            val battDesc = stringResource(R.string.battery_optimization_desc)
+            if (matches(battTitle, battDesc)) {
+                add {
+                    SettingsGroupItem(
+                        icon = Icons.Outlined.BatterySaver,
+                        headline = { SettingsItemTitle(battTitle) },
+                        supportingText = battDesc,
+                        trailingContent = chevron,
+                        onClick = { BatteryOptimization.request(context) }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 }
             }
-            item {
-                val keyboardLabel = if (shuffleKeyboard)
-                    stringResource(R.string.keyboard_shuffle)
-                else
-                    stringResource(R.string.keyboard_normal)
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.keyboard_type)) },
-                    supportingContent = { Text(keyboardLabel) },
-                    leadingContent = { Icon(Icons.Outlined.Keyboard, "") },
-                    modifier = Modifier.clickable { showKeyboardDialog = true }
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.change_recovery_code)) },
-                    leadingContent = { Icon(Icons.Outlined.VpnKey, "") },
-                    supportingContent = { Text(stringResource(R.string.change_recovery_code_desc)) },
-                    modifier = Modifier.clickable {
+        }
+    }
+
+    val securityDiagnosticsItems = buildList<@Composable () -> Unit> {
+        val recTitle = stringResource(R.string.change_recovery_code)
+        val recDesc = stringResource(R.string.change_recovery_code_desc)
+        if (matches(recTitle, recDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.VpnKey,
+                    headline = { SettingsItemTitle(recTitle) },
+                    supportingText = recDesc,
+                    trailingContent = chevron,
+                    onClick = {
                         recoveryGate.run { showRecoveryDialog = true }
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
+        }
+        val forcedTitle = stringResource(R.string.forced_removal)
+        val forcedDesc = stringResource(R.string.forced_removal_desc)
+        if (matches(forcedTitle, forcedDesc)) {
+            add {
                 val forcedRemovalText = if (forcedRemovalRemaining > 0) {
                     val hours = (forcedRemovalRemaining / (1000 * 60 * 60)).toInt()
                     val minutes = ((forcedRemovalRemaining / (1000 * 60)) % 60).toInt()
@@ -556,36 +757,67 @@ fun ConfigTab(
                 } else if (forcedRemovalRemaining == 0L) {
                     stringResource(R.string.active)
                 } else null
-
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.forced_removal)) },
-                    supportingContent = { Text(stringResource(R.string.forced_removal_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.LockClock, "") },
-                    trailingContent = forcedRemovalText?.let { { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } },
-                    modifier = Modifier.clickable {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.LockClock,
+                    headline = { SettingsItemTitle(forcedTitle) },
+                    supportingText = forcedDesc,
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (forcedRemovalText != null) {
+                                Text(
+                                    text = forcedRemovalText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            chevron()
+                        }
+                    },
+                    onClick = {
                         if (forcedRemovalRemaining < 0) showStartForcedRemovalDialog = true
                         else if (forcedRemovalRemaining == 0L) showFinishForcedRemovalDialog = true
                         else showCancelForcedRemovalDialog = true
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.crash_logs)) },
-                    supportingContent = { Text(stringResource(R.string.crash_logs_desc)) },
-                    leadingContent = { Icon(Icons.Outlined.BugReport, "") },
-                    trailingContent = if (crashLogCount > 0) {
-                        {
-                            Badge(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer
-                            ) {
-                                Text(crashLogCount.toString())
+        }
+        val logsTitle = stringResource(R.string.suspension_logs)
+        val logsDesc = stringResource(R.string.suspension_logs_desc)
+        if (matches(logsTitle, logsDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.History,
+                    headline = { SettingsItemTitle(logsTitle) },
+                    supportingText = logsDesc,
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("suspension_logs") }
+                )
+            }
+        }
+        val crashTitle = stringResource(R.string.crash_logs)
+        val crashDesc = stringResource(R.string.crash_logs_desc)
+        if (matches(crashTitle, crashDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.BugReport,
+                    headline = { SettingsItemTitle(crashTitle) },
+                    supportingText = crashDesc,
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (crashLogCount > 0) {
+                                Badge(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                ) {
+                                    Text(crashLogCount.toString())
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
                             }
+                            chevron()
                         }
-                    } else null,
-                    modifier = Modifier.clickable {
+                    },
+                    onClick = {
                         scope.launch {
                             withContext(Dispatchers.IO) {
                                 CrashLogRepository.captureHistoricalProcessExits(context)
@@ -595,18 +827,88 @@ fun ConfigTab(
                         }
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.app_update_check)) },
-                    supportingContent = {
-                        Text(stringResource(R.string.app_update_current_version, BuildConfig.VERSION_NAME))
-                    },
-                    leadingContent = { Icon(Icons.Outlined.SystemUpdate, "") },
-                    modifier = Modifier.clickable { showGitHubUpdateDialog = true }
+        }
+        val updateTitle = stringResource(R.string.app_update_check)
+        val updateDesc = stringResource(R.string.app_update_current_version, BuildConfig.VERSION_NAME)
+        if (matches(updateTitle, updateDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.SystemUpdate,
+                    headline = { SettingsItemTitle(updateTitle) },
+                    supportingText = updateDesc,
+                    trailingContent = chevron,
+                    onClick = { showGitHubUpdateDialog = true }
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+        }
+    }
+
+    val sections = listOf(
+        Pair(stringResource(R.string.config_section_protection), protectionItems),
+        Pair(stringResource(R.string.config_section_content_network), contentNetworkItems),
+        Pair(stringResource(R.string.config_section_wellbeing), wellbeingItems),
+        Pair(stringResource(R.string.config_section_privacy), privacyItems),
+        Pair(stringResource(R.string.config_section_preferences), preferencesItems),
+        Pair(stringResource(R.string.config_section_security_diagnostics), securityDiagnosticsItems)
+    ).filter { it.second.isNotEmpty() }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+                shape = RoundedCornerShape(16.dp),
+                placeholder = { Text(stringResource(R.string.search_config)) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = null)
+                        }
+                    }
+                } else null,
+                singleLine = true
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp)
+            ) {
+                if (sections.isEmpty()) {
+                    item {
+                        DechainerCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.search_config_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(20.dp)
+                            )
+                        }
+                    }
+                } else {
+                    sections.forEach { (sectionTitle, items) ->
+                        item(key = sectionTitle) {
+                            SettingsSectionHeader(
+                                title = sectionTitle,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                            DechainerCard(modifier = Modifier.fillMaxWidth()) {
+                                items.forEachIndexed { index, renderItem ->
+                                    if (index > 0) SettingsGroupDivider()
+                                    renderItem()
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         SnackbarHost(
@@ -1194,12 +1496,16 @@ private fun CrashLogsDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConfigHeadline(text: String, isPermanent: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text, modifier = Modifier.weight(1f, fill = false))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        SettingsItemTitle(text)
         if (isPermanent) {
-            Spacer(modifier = Modifier.width(8.dp))
             PermanentBadge()
         }
     }
