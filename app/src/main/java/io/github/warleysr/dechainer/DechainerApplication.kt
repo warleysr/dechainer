@@ -156,6 +156,9 @@ class DechainerApplication : Application() {
         // Catches up with a focus phase that ran out while the process was dead, and re-arms its alarm.
         FocusMode.sync(this)
 
+        // Applies any imported permanent restrictions whose 48-hour waiting period has elapsed.
+        io.github.warleysr.dechainer.data.PermanentRestrictionsManager.applyPendingImportWithDefaults(this)
+
         // Keeps the persistent notification visible if Hide Apps has unhidden apps.
         HiddenAppsNotifier.sync(this)
 

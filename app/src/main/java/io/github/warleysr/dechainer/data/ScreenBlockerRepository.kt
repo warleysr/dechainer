@@ -160,6 +160,13 @@ object ScreenBlockerRepository {
         }
     }
 
+    fun replaceRules(context: Context, rules: List<ScreenBlockRule>) {
+        migrateIfNeeded(context)
+        synchronized(lock) {
+            persistRules(context, rules)
+        }
+    }
+
     fun removeRule(context: Context, ruleId: String): List<ScreenBlockRule> {
         migrateIfNeeded(context)
         synchronized(lock) {

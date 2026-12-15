@@ -3,4 +3,7 @@
     <cache-path
         name="crash_exports"
         path="crash_exports/" />
+    <cache-path
+        name="config_exports"
+        path="config_exports/" />
 </paths>

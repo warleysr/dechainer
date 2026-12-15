@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                         val selectedBaseTab = when (currentScreen) {
                             "restrictions" -> "restrictions"
                             "apps", "app_restrictions" -> "apps"
-                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps", "block_history", "appearance" -> "config"
+                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps", "block_history", "appearance", "config_backup" -> "config"
                             else -> "restrictions"
                         }
 
@@ -373,6 +373,7 @@ class MainActivity : ComponentActivity() {
                                         "hide_apps" -> HideAppsScreen()
                                         "trusted_apps" -> TrustedAppsScreen()
                                         "appearance" -> AppearanceScreen()
+                                        "config_backup" -> ConfigBackupScreen()
                                         "app_restrictions" -> {
                                             navViewModel.selectedAppForRestrictions?.let { app ->
                                                 AppRestrictionsScreen(
@@ -440,6 +441,7 @@ private fun resolveScreenTitle(currentScreen: String, navViewModel: NavigationVi
         "hide_apps" -> stringResource(R.string.hide_apps)
         "trusted_apps" -> stringResource(R.string.trusted_apps)
         "appearance" -> stringResource(R.string.appearance_settings)
+        "config_backup" -> stringResource(R.string.config_backup_title)
         "app_restrictions" -> navViewModel.selectedAppForRestrictions?.let {
             stringResource(R.string.manage_restrictions, it.name)
         } ?: stringResource(R.string.manage_app_restrictions)

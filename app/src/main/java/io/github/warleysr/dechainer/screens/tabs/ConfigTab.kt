@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.ImageSearch
+import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
@@ -158,14 +159,18 @@ fun ConfigTab(
             snackbarHostState.showSnackbar(if (ok) crashLogsSavedMsg else crashLogsExportErrorMsg)
         }
     }
+    var permanentKeys by remember { mutableStateOf(PermanentRestrictionsManager.getPermanentKeys(context)) }
+    var pendingImportRemaining by remember { mutableLongStateOf(PermanentRestrictionsManager.getPendingImportRemainingTime(context)) }
     LifecycleResumeEffect(Unit) {
         batteryExempt = BatteryOptimization.isExempt(context)
         refreshCrashLogState()
+        PermanentRestrictionsManager.applyPendingImportWithDefaults(context)
+        permanentKeys = PermanentRestrictionsManager.getPermanentKeys(context)
+        pendingImportRemaining = PermanentRestrictionsManager.getPendingImportRemainingTime(context)
         onPauseOrDispose { }
     }
 
     val advancedBlocking = DechainerAccessibilityService.isRunning
-    val permanentKeys = remember { PermanentRestrictionsManager.getPermanentKeys(context) }
     var persistentNotification by remember {
         mutableStateOf(AccessibilityKeepAliveSettings.isEnabled(context))
     }
@@ -741,6 +746,39 @@ fun ConfigTab(
                     trailingContent = chevron,
                     onClick = {
                         recoveryGate.run { showRecoveryDialog = true }
+                    }
+                )
+            }
+        }
+        val backupTitle = stringResource(R.string.config_backup_title)
+        val backupDesc = stringResource(R.string.config_backup_desc)
+        if (matches(backupTitle, backupDesc)) {
+            add {
+                val pendingText = if (pendingImportRemaining > 0L) {
+                    val hours = (pendingImportRemaining / (1000 * 60 * 60)).toInt()
+                    val minutes = ((pendingImportRemaining / (1000 * 60)) % 60).toInt()
+                    if (hours > 0) stringResource(R.string.time_hours_minutes, hours, minutes)
+                    else stringResource(R.string.time_minutes, minutes)
+                } else null
+                SettingsGroupItem(
+                    icon = Icons.Outlined.ImportExport,
+                    headline = { SettingsItemTitle(backupTitle) },
+                    supportingText = backupDesc,
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (pendingText != null) {
+                                Text(
+                                    text = pendingText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            chevron()
+                        }
+                    },
+                    onClick = {
+                        navViewModel.navigateTo("config_backup")
                     }
                 )
             }

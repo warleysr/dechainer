@@ -920,6 +920,55 @@
     <string name="theme_pure_black">Preto puro (AMOLED)</string>
     <string name="theme_pure_black_desc">Usa fundo preto absoluto no modo escuro</string>
     <string name="theme_pure_black_glass_note">Indisponível enquanto o Liquid Glass estiver ativo</string>
+
+    <!-- Config Backup & Restore -->
+    <string name="config_backup_title">Exportar / importar configurações</string>
+    <string name="config_backup_desc">Salve ou restaure as configurações do app entre aparelhos</string>
+    <string name="config_backup_session_required">Requer uma sessão de recuperação ativa</string>
+    <string name="config_backup_session_required_banner">É necessária uma sessão ativa para exportar ou importar configurações. Você precisará se autenticar ao iniciar uma ação.</string>
+    <string name="config_backup_export_title">Exportar configurações</string>
+    <string name="config_backup_export_desc">Gera um arquivo JSON portável com suas restrições, limites, regras e preferências. Seu código de recuperação, temporizadores ativos e registros nunca são incluídos.</string>
+    <string name="config_backup_export_save">Salvar em arquivo</string>
+    <string name="config_backup_export_share">Compartilhar arquivo</string>
+    <string name="config_backup_export_saved">Arquivo de configuração salvo</string>
+    <string name="config_backup_export_error">Falha ao exportar configurações</string>
+    <string name="config_backup_share_chooser">Compartilhar configuração do Dechainer</string>
+    <string name="config_backup_import_title">Importar configurações</string>
+    <string name="config_backup_import_desc">Carregue um arquivo de configuração do Dechainer exportado anteriormente neste ou em outro aparelho.</string>
+    <string name="config_backup_import_security_note">Configurações iguais ou mais restritivas são aplicadas sem pedir o código de recuperação. Afrouxar restrições existentes exige sessão ativa. Restrições permanentes não podem ser enfraquecidas e alterações nelas só entram em vigor após 48 horas.</string>
+    <string name="config_backup_import_action">Selecionar arquivo para importar</string>
+    <string name="config_backup_import_invalid">Arquivo de configuração inválido</string>
+    <string name="config_backup_import_unsupported_version">Versão do arquivo de configuração não suportada</string>
+    <string name="config_backup_import_error">Falha ao importar configurações</string>
+    <string name="config_backup_import_done_title">Resumo da importação</string>
+    <string name="config_backup_import_applied_count">Aplicado imediatamente: %1$d grupo(s) de configurações.</string>
+    <string name="config_backup_import_no_changes">Nenhuma alteração foi necessária; sua configuração atual já corresponde ao arquivo.</string>
+    <string name="config_backup_import_deferred_header">Agendado para 48 horas</string>
+    <string name="config_backup_import_deferred_desc">As restrições permanentes são diferentes das atuais e só entrarão em vigor após 48 horas:</string>
+    <string name="config_backup_import_skipped_header">Não aplicado de imediato</string>
+    <string name="config_backup_pending_title">Restrições permanentes pendentes (restam %1$s)</string>
+    <string name="config_backup_pending_desc">As restrições permanentes importadas entrarão em vigor automaticamente ao fim do período de 48 horas.</string>
+    <string name="config_backup_pending_to_add">A adicionar: %1$s</string>
+    <string name="config_backup_pending_to_remove">A remover: %1$s</string>
+    <string name="config_backup_pending_cancel_action">Cancelar alteração pendente</string>
+    <string name="config_backup_pending_cancel_title">Cancelar restrições permanentes pendentes?</string>
+    <string name="config_backup_pending_cancel_text">As alterações agendadas nas restrições permanentes serão descartadas e suas restrições permanentes atuais serão mantidas.</string>
+    <string name="config_backup_pending_canceled">Alteração pendente das restrições permanentes cancelada</string>
+    <string name="config_backup_pending_applied">As restrições permanentes agendadas foram aplicadas</string>
+    <string name="config_backup_setting_blocked_apps">Apps bloqueados</string>
+    <string name="config_backup_setting_suspended_apps">Apps suspensos</string>
+    <string name="config_backup_setting_uninstall_blocked">Bloqueio de desinstalação</string>
+    <string name="config_backup_setting_time_limits">Limites de tempo de apps</string>
+    <string name="config_backup_setting_time_windows">Janelas de horário de apps</string>
+    <string name="config_backup_setting_reopen_cooldown">Tempo de espera para reabrir apps</string>
+    <string name="config_backup_setting_background_media">Mídia em segundo plano</string>
+    <string name="config_backup_setting_app_groups">Grupos de apps</string>
+    <string name="config_backup_setting_focus_schedules">Agendamentos do modo foco</string>
+    <string name="config_backup_reason_looser">Mais permissivo que a configuração atual</string>
+    <string name="config_backup_reason_permanent">Protegido por restrição permanente</string>
+    <string name="config_backup_reason_device_owner">Requer privilégios de Device Owner</string>
+    <string name="config_backup_reason_not_installed">App não instalado neste aparelho</string>
+    <string name="config_backup_reason_failed">Não foi possível aplicar</string>
 </resources>
 
 

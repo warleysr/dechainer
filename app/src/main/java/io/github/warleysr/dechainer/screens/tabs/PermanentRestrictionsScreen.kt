@@ -76,6 +76,9 @@ fun PermanentRestrictionsScreen(
     val blockedMsg = stringResource(R.string.permanent_blocked_snackbar)
 
     LaunchedEffect(Unit) {
+        if (PermanentRestrictionsManager.applyPendingImportWithDefaults(context)) {
+            permanentKeys = PermanentRestrictionsManager.getPermanentKeys(context)
+        }
         while (true) {
             editRemaining = PermanentRestrictionsManager.getEditRemainingTime(context)
             delay(60000.milliseconds)

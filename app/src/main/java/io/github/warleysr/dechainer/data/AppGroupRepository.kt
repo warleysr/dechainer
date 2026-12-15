@@ -93,6 +93,10 @@ object AppGroupRepository {
         return if (inMinutes) TimeUnit.MILLISECONDS.toMinutes(used) else used
     }
 
+    fun replaceGroups(groups: List<AppGroup>) {
+        synchronized(lock) { persist(groups) }
+    }
+
     private fun updateGroup(groupId: String, transform: (AppGroup) -> AppGroup) {
         synchronized(lock) {
             persist(getGroups().map { if (it.id == groupId) transform(it) else it })

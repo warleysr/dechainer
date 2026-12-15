@@ -931,6 +931,55 @@
     <string name="theme_pure_black">Pure black (AMOLED)</string>
     <string name="theme_pure_black_desc">Use true black backgrounds in dark mode</string>
     <string name="theme_pure_black_glass_note">Unavailable while Liquid Glass is active</string>
+
+    <!-- Config Backup & Restore -->
+    <string name="config_backup_title">Export / import settings</string>
+    <string name="config_backup_desc">Save or restore your app configuration across devices</string>
+    <string name="config_backup_session_required">An active recovery session is required</string>
+    <string name="config_backup_session_required_banner">An active recovery session is required to export or import settings. You will be asked to authenticate when you start an action.</string>
+    <string name="config_backup_export_title">Export settings</string>
+    <string name="config_backup_export_desc">Generates a portable JSON file with your restrictions, limits, rules and preferences. Your recovery code, active timers and logs are never included.</string>
+    <string name="config_backup_export_save">Save to file</string>
+    <string name="config_backup_export_share">Share file</string>
+    <string name="config_backup_export_saved">Configuration file saved</string>
+    <string name="config_backup_export_error">Failed to export configuration</string>
+    <string name="config_backup_share_chooser">Share Dechainer configuration</string>
+    <string name="config_backup_import_title">Import settings</string>
+    <string name="config_backup_import_desc">Load a previously exported Dechainer configuration file from this or another device.</string>
+    <string name="config_backup_import_security_note">Equal or stricter settings are applied without a recovery code. Loosening existing restrictions requires an active recovery session. Permanent restrictions cannot be weakened and changes to them only take effect after 48 hours.</string>
+    <string name="config_backup_import_action">Select file to import</string>
+    <string name="config_backup_import_invalid">Invalid configuration file</string>
+    <string name="config_backup_import_unsupported_version">Unsupported configuration file version</string>
+    <string name="config_backup_import_error">Failed to import configuration</string>
+    <string name="config_backup_import_done_title">Import summary</string>
+    <string name="config_backup_import_applied_count">Applied immediately: %1$d setting group(s).</string>
+    <string name="config_backup_import_no_changes">No changes were needed; your current configuration already matches.</string>
+    <string name="config_backup_import_deferred_header">Scheduled for 48 hours</string>
+    <string name="config_backup_import_deferred_desc">Permanent restrictions differ from the current ones and will only take effect after 48 hours:</string>
+    <string name="config_backup_import_skipped_header">Not applied immediately</string>
+    <string name="config_backup_pending_title">Permanent restrictions pending (%1$s left)</string>
+    <string name="config_backup_pending_desc">Imported permanent restrictions will automatically take effect once the 48-hour waiting period finishes.</string>
+    <string name="config_backup_pending_to_add">To add: %1$s</string>
+    <string name="config_backup_pending_to_remove">To remove: %1$s</string>
+    <string name="config_backup_pending_cancel_action">Cancel pending change</string>
+    <string name="config_backup_pending_cancel_title">Cancel pending permanent restrictions?</string>
+    <string name="config_backup_pending_cancel_text">The scheduled permanent restriction changes from your import will be discarded and your current permanent restrictions will remain unchanged.</string>
+    <string name="config_backup_pending_canceled">Pending permanent restriction changes canceled</string>
+    <string name="config_backup_pending_applied">Scheduled permanent restrictions have been applied</string>
+    <string name="config_backup_setting_blocked_apps">Blocked apps</string>
+    <string name="config_backup_setting_suspended_apps">Suspended apps</string>
+    <string name="config_backup_setting_uninstall_blocked">Uninstall protection</string>
+    <string name="config_backup_setting_time_limits">App time limits</string>
+    <string name="config_backup_setting_time_windows">App time windows</string>
+    <string name="config_backup_setting_reopen_cooldown">App reopen cooldown</string>
+    <string name="config_backup_setting_background_media">Background media tracking</string>
+    <string name="config_backup_setting_app_groups">App groups</string>
+    <string name="config_backup_setting_focus_schedules">Focus schedules</string>
+    <string name="config_backup_reason_looser">More permissive than current setting</string>
+    <string name="config_backup_reason_permanent">Protected by permanent restriction</string>
+    <string name="config_backup_reason_device_owner">Requires Device Owner privileges</string>
+    <string name="config_backup_reason_not_installed">App not installed on this device</string>
+    <string name="config_backup_reason_failed">Could not be applied</string>
 </resources>
 
 

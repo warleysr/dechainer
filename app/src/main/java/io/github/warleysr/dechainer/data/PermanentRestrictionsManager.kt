@@ -12,7 +12,11 @@ object PermanentRestrictionsManager {
     private const val KEY_EDIT_ACTIVE = "edit_timer_active"
     private const val KEY_EDIT_ACCUMULATED = "edit_timer_accumulated"
     private const val KEY_EDIT_LAST_ELAPSED = "edit_timer_last_elapsed"
-    private const val TARGET_DURATION_MS = 48L * 60 * 60 * 1000
+    private const val KEY_PENDING_IMPORT_ACTIVE = "pending_import_active"
+    private const val KEY_PENDING_IMPORT_KEYS = "pending_import_keys"
+    private const val KEY_PENDING_IMPORT_ACCUMULATED = "pending_import_accumulated"
+    private const val KEY_PENDING_IMPORT_LAST_ELAPSED = "pending_import_last_elapsed"
+    const val TARGET_DURATION_MS = 48L * 60 * 60 * 1000
 
     const val KEY_REMOVE_DEVICE_OWNER = "remove_device_owner"
     const val KEY_ACTIVITY_BLOCKER = "activity_blocker"
@@ -163,6 +167,142 @@ object PermanentRestrictionsManager {
     }
 
     fun isEditUnlocked(context: Context): Boolean = getEditRemainingTime(context) == 0L
+
+    fun schedulePendingImport(
+        context: Context,
+        targetKeys: Set<String>,
+        nowElapsed: Long = SystemClock.elapsedRealtime()
+    ) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit {
+            putBoolean(KEY_PENDING_IMPORT_ACTIVE, true)
+            putStringSet(KEY_PENDING_IMPORT_KEYS, targetKeys.toSet())
+            putLong(KEY_PENDING_IMPORT_ACCUMULATED, 0L)
+            putLong(KEY_PENDING_IMPORT_LAST_ELAPSED, nowElapsed)
+        }
+    }
+
+    fun hasPendingImport(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_PENDING_IMPORT_ACTIVE, false)
+    }
+
+    fun getPendingImportKeys(context: Context): Set<String>? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_PENDING_IMPORT_ACTIVE, false)) return null
+        return prefs.getStringSet(KEY_PENDING_IMPORT_KEYS, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun getPendingImportRemainingTime(
+        context: Context,
+        nowElapsed: Long = SystemClock.elapsedRealtime()
+    ): Long {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_PENDING_IMPORT_ACTIVE, false)) return -1L
+
+        var accumulated = prefs.getLong(KEY_PENDING_IMPORT_ACCUMULATED, 0L)
+        val lastElapsed = prefs.getLong(KEY_PENDING_IMPORT_LAST_ELAPSED, 0L)
+
+        val diff = if (nowElapsed >= lastElapsed) nowElapsed - lastElapsed else nowElapsed
+        accumulated += diff
+
+        prefs.edit {
+            putLong(KEY_PENDING_IMPORT_ACCUMULATED, accumulated)
+            putLong(KEY_PENDING_IMPORT_LAST_ELAPSED, nowElapsed)
+        }
+
+        return (TARGET_DURATION_MS - accumulated).coerceAtLeast(0L)
+    }
+
+    fun cancelPendingImport(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit {
+            remove(KEY_PENDING_IMPORT_ACTIVE)
+            remove(KEY_PENDING_IMPORT_KEYS)
+            remove(KEY_PENDING_IMPORT_ACCUMULATED)
+            remove(KEY_PENDING_IMPORT_LAST_ELAPSED)
+        }
+    }
+
+    /**
+     * Applies a scheduled permanent-restrictions import once its 48-hour waiting period has elapsed.
+     * Returns `true` if a pending import was applied, `false` otherwise.
+     */
+    fun applyPendingImportIfReady(
+        context: Context,
+        nowElapsed: Long = SystemClock.elapsedRealtime(),
+        isDeviceOwner: Boolean = runCatching { DeviceOwnerRepository.isDeviceOwner() }.getOrDefault(false),
+        onActivateFeature: (String) -> Unit = {},
+        onAddDpcRestriction: (String) -> Unit = {}
+    ): Boolean {
+        val remaining = getPendingImportRemainingTime(context, nowElapsed)
+        if (remaining != 0L) return false
+
+        val pendingKeys = getPendingImportKeys(context) ?: run {
+            cancelPendingImport(context)
+            return false
+        }
+        val currentKeys = getPermanentKeys(context)
+        val doFeatureKeys = appFeatures.filter { it.requiresDeviceOwner }.map { it.key }.toSet()
+
+        val effectiveKeys = pendingKeys.filterTo(mutableSetOf()) { key ->
+            val requiresDo = key.startsWith("dpc:") || key in doFeatureKeys
+            !requiresDo || isDeviceOwner || key in currentKeys
+        }
+
+        val addedKeys = effectiveKeys - currentKeys
+        addedKeys.forEach { key ->
+            if (key.startsWith("dpc:")) {
+                if (isDeviceOwner) onAddDpcRestriction(key.removePrefix("dpc:"))
+            } else {
+                onActivateFeature(key)
+            }
+        }
+
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit {
+            putStringSet(KEY_PERMANENT_SET, effectiveKeys)
+            remove(KEY_PENDING_IMPORT_ACTIVE)
+            remove(KEY_PENDING_IMPORT_KEYS)
+            remove(KEY_PENDING_IMPORT_ACCUMULATED)
+            remove(KEY_PENDING_IMPORT_LAST_ELAPSED)
+        }
+        return true
+    }
+
+    fun applyPendingImportWithDefaults(context: Context): Boolean {
+        val isDo = runCatching { DeviceOwnerRepository.isDeviceOwner() }.getOrDefault(false)
+        return applyPendingImportIfReady(
+            context = context,
+            isDeviceOwner = isDo,
+            onActivateFeature = { key ->
+                when (key) {
+                    KEY_VISUAL_BLOCKING -> {
+                        val p = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+                        if (!p.getBoolean(VisualBlockingSettings.KEY_ENABLED, false)) {
+                            p.edit { putBoolean(VisualBlockingSettings.KEY_ENABLED, true) }
+                        }
+                    }
+                    KEY_BLOCK_TORRENTS -> {
+                        if (!io.github.warleysr.dechainer.security.SecurityManager.isBlockTorrentsEnabled(context)) {
+                            io.github.warleysr.dechainer.security.SecurityManager.setBlockTorrentsEnabled(context, true)
+                        }
+                    }
+                    KEY_COLOR_FILTER_SETTINGS -> {
+                        val p = context.getSharedPreferences(ColorFilterSettings.PREFS_NAME, Context.MODE_PRIVATE)
+                        if (!ColorFilterSettings.isEnabled(p)) {
+                            p.edit { putBoolean(ColorFilterSettings.KEY_ENABLED, true) }
+                        }
+                    }
+                }
+            },
+            onAddDpcRestriction = { dpcKey ->
+                runCatching {
+                    DeviceAdmin.policyManager.addUserRestriction(DeviceAdmin.component, dpcKey)
+                }
+            }
+        )
+    }
 
     fun clearAll(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
