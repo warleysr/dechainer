@@ -17,6 +17,9 @@ class LocaleUtilsTest {
     fun `other languages are passed through`() {
         assertEquals("en", LocaleUtils.appLocaleTag("en"))
         assertEquals("pt", LocaleUtils.appLocaleTag("pt"))
+        assertEquals("es", LocaleUtils.appLocaleTag("es"))
+        assertEquals("fr", LocaleUtils.appLocaleTag("fr"))
+        assertEquals("de", LocaleUtils.appLocaleTag("de"))
     }
 
     @Test
@@ -26,6 +29,9 @@ class LocaleUtilsTest {
         assertEquals(false, LocaleUtils.needsWesternDigits("ar-u-nu-latn"))
         assertEquals(false, LocaleUtils.needsWesternDigits(""))
         assertEquals(false, LocaleUtils.needsWesternDigits("en"))
+        assertEquals(false, LocaleUtils.needsWesternDigits("es"))
+        assertEquals(false, LocaleUtils.needsWesternDigits("fr"))
+        assertEquals(false, LocaleUtils.needsWesternDigits("de"))
         assertEquals(false, LocaleUtils.needsWesternDigits("arc"))
     }
 

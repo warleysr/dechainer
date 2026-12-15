@@ -27,6 +27,27 @@ class CalendarDisguiseManagerTest {
     private fun componentState(alias: String): Int =
         context.packageManager.getComponentEnabledSetting(ComponentName(context.packageName, alias))
 
+    private val allAliases = listOf(
+        CalendarDisguiseManager.DEFAULT_ALIAS,
+        CalendarDisguiseManager.CALENDAR_EN_ALIAS,
+        CalendarDisguiseManager.CALENDAR_PT_ALIAS,
+        CalendarDisguiseManager.CALENDAR_ES_ALIAS,
+        CalendarDisguiseManager.CALENDAR_FR_ALIAS,
+        CalendarDisguiseManager.CALENDAR_DE_ALIAS,
+        CalendarDisguiseManager.CALENDAR_AR_ALIAS
+    )
+
+    private fun assertOnlyEnabled(expectedAlias: String) {
+        for (alias in allAliases) {
+            val expectedState = if (alias == expectedAlias) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
+            assertEquals("Unexpected state for $alias", expectedState, componentState(alias))
+        }
+    }
+
     @Test
     fun `disguise is disabled by default`() {
         assertFalse(CalendarDisguiseManager.isEnabled(context))
@@ -38,22 +59,7 @@ class CalendarDisguiseManagerTest {
         CalendarDisguiseManager.syncLauncherAlias(context, "en")
 
         assertTrue(CalendarDisguiseManager.isEnabled(context))
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_EN_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_PT_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.DEFAULT_ALIAS)
-        )
+        assertOnlyEnabled(CalendarDisguiseManager.CALENDAR_EN_ALIAS)
     }
 
     @Test
@@ -61,22 +67,31 @@ class CalendarDisguiseManagerTest {
         CalendarDisguiseManager.setEnabled(context, true)
         CalendarDisguiseManager.syncLauncherAlias(context, "pt-BR")
 
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_PT_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_EN_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.DEFAULT_ALIAS)
-        )
+        assertOnlyEnabled(CalendarDisguiseManager.CALENDAR_PT_ALIAS)
+    }
+
+    @Test
+    fun `enabling disguise with Spanish locale activates Calendar ES alias`() {
+        CalendarDisguiseManager.setEnabled(context, true)
+        CalendarDisguiseManager.syncLauncherAlias(context, "es-MX")
+
+        assertOnlyEnabled(CalendarDisguiseManager.CALENDAR_ES_ALIAS)
+    }
+
+    @Test
+    fun `enabling disguise with French locale activates Calendar FR alias`() {
+        CalendarDisguiseManager.setEnabled(context, true)
+        CalendarDisguiseManager.syncLauncherAlias(context, "fr-CA")
+
+        assertOnlyEnabled(CalendarDisguiseManager.CALENDAR_FR_ALIAS)
+    }
+
+    @Test
+    fun `enabling disguise with German locale activates Calendar DE alias`() {
+        CalendarDisguiseManager.setEnabled(context, true)
+        CalendarDisguiseManager.syncLauncherAlias(context, "de-AT")
+
+        assertOnlyEnabled(CalendarDisguiseManager.CALENDAR_DE_ALIAS)
     }
 
     @Test
@@ -84,22 +99,7 @@ class CalendarDisguiseManagerTest {
         CalendarDisguiseManager.setEnabled(context, true)
         CalendarDisguiseManager.syncLauncherAlias(context, "ar")
 
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_EN_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_PT_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.DEFAULT_ALIAS)
-        )
+        assertOnlyEnabled(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
     }
 
     @Test
@@ -109,21 +109,6 @@ class CalendarDisguiseManagerTest {
         CalendarDisguiseManager.setEnabled(context, false)
 
         assertFalse(CalendarDisguiseManager.isEnabled(context))
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            componentState(CalendarDisguiseManager.DEFAULT_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_EN_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_PT_ALIAS)
-        )
-        assertEquals(
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            componentState(CalendarDisguiseManager.CALENDAR_AR_ALIAS)
-        )
+        assertOnlyEnabled(CalendarDisguiseManager.DEFAULT_ALIAS)
     }
 }

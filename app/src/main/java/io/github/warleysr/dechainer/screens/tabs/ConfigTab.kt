@@ -1308,6 +1308,9 @@ fun LanguageSelectionDialog(
     val options = listOf(
         "en" to "English",
         "pt" to "Português",
+        "es" to "Español",
+        "fr" to "Français",
+        "de" to "Deutsch",
         "ar" to "العربية"
     )
     

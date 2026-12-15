@@ -421,6 +421,9 @@
     <string name="reading_language_section">Language</string>
     <string name="reading_language_english" translatable="false">English</string>
     <string name="reading_language_portuguese" translatable="false">Português</string>
+    <string name="reading_language_spanish" translatable="false">Español</string>
+    <string name="reading_language_french" translatable="false">Français</string>
+    <string name="reading_language_german" translatable="false">Deutsch</string>
     <string name="reading_language_arabic" translatable="false">العربية</string>
     <string name="reading_source_section">Texts</string>
     <string name="reading_source_bible">Bible</string>
@@ -781,6 +784,9 @@
     <string name="embedded_browser_blocked_description">An embedded browser was detected in this app, so it will be suspended as an unsupported browser. If you want to use it, manually remove the suspension in Dechainer.</string>
     <string name="calendar_app_name_en" translatable="false">Calendar</string>
     <string name="calendar_app_name_pt" translatable="false">Calendário</string>
+    <string name="calendar_app_name_es" translatable="false">Calendario</string>
+    <string name="calendar_app_name_fr" translatable="false">Calendrier</string>
+    <string name="calendar_app_name_de" translatable="false">Kalender</string>
     <string name="calendar_app_name_ar" translatable="false">التقويم</string>
     <string name="calendar_disguise">Calendar disguise</string>
     <string name="calendar_disguise_desc">Appear as a generic Calendar app. Long-press the year at the top to open Déchaîner.</string>

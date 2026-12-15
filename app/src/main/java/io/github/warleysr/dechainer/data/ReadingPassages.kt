@@ -22,6 +22,7 @@ class BuiltInPassage(
 
         SecurityManager.ReadingLanguage.PORTUGUESE -> ReadingPassage(textPt, sourcePt)
         SecurityManager.ReadingLanguage.ENGLISH -> ReadingPassage(textEn, sourceEn)
+        else -> ReadingPassage(textEn, sourceEn)
     }
 }
 
@@ -40,9 +41,24 @@ object ReadingLibrary {
 
     fun passages(context: Context, source: SecurityManager.ReadingSource, language: SecurityManager.ReadingLanguage): List<ReadingPassage> =
         when (source) {
-            SecurityManager.ReadingSource.BIBLE -> BIBLE.map { it.resolve(language) }
-            SecurityManager.ReadingSource.QURAN -> QURAN.map { it.resolve(language) }
-            SecurityManager.ReadingSource.QUOTES -> QUOTES.map { it.resolve(language) }
+            SecurityManager.ReadingSource.BIBLE -> when (language) {
+                SecurityManager.ReadingLanguage.SPANISH -> ReadingPassagesEs.BIBLE
+                SecurityManager.ReadingLanguage.FRENCH -> ReadingPassagesFr.BIBLE
+                SecurityManager.ReadingLanguage.GERMAN -> ReadingPassagesDe.BIBLE
+                else -> BIBLE.map { it.resolve(language) }
+            }
+            SecurityManager.ReadingSource.QURAN -> when (language) {
+                SecurityManager.ReadingLanguage.SPANISH -> ReadingPassagesEs.QURAN
+                SecurityManager.ReadingLanguage.FRENCH -> ReadingPassagesFr.QURAN
+                SecurityManager.ReadingLanguage.GERMAN -> ReadingPassagesDe.QURAN
+                else -> QURAN.map { it.resolve(language) }
+            }
+            SecurityManager.ReadingSource.QUOTES -> when (language) {
+                SecurityManager.ReadingLanguage.SPANISH -> ReadingPassagesEs.QUOTES
+                SecurityManager.ReadingLanguage.FRENCH -> ReadingPassagesFr.QUOTES
+                SecurityManager.ReadingLanguage.GERMAN -> ReadingPassagesDe.QUOTES
+                else -> QUOTES.map { it.resolve(language) }
+            }
             SecurityManager.ReadingSource.CUSTOM -> SecurityManager.getCustomReadingPassages(context)
         }
 

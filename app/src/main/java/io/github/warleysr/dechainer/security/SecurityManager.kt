@@ -39,7 +39,7 @@ class SecurityManager {
 
     /** Language built-in texts are shown in. Arabic falls back to English where no Arabic exists. */
     enum class ReadingLanguage {
-        ENGLISH, PORTUGUESE, ARABIC
+        ENGLISH, PORTUGUESE, SPANISH, FRENCH, GERMAN, ARABIC
     }
 
     companion object {
@@ -198,7 +198,7 @@ class SecurityManager {
 
         /**
          * Language for the reading challenge. Defaults from the device language on first run
-         * (Arabic and Portuguese devices get those, everything else English), then stays whatever
+         * (supported device languages get their own, everything else English), then stays whatever
          * was picked here. Null-safe: an unparsable stored value falls back to the device default.
          */
         fun getReadingLanguage(context: Context): ReadingLanguage {
@@ -209,6 +209,9 @@ class SecurityManager {
             return when (Locale.getDefault().language) {
                 "ar" -> ReadingLanguage.ARABIC
                 "pt" -> ReadingLanguage.PORTUGUESE
+                "es" -> ReadingLanguage.SPANISH
+                "fr" -> ReadingLanguage.FRENCH
+                "de" -> ReadingLanguage.GERMAN
                 else -> ReadingLanguage.ENGLISH
             }
         }

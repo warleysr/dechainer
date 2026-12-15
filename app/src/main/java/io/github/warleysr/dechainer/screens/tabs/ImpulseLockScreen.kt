@@ -281,6 +281,9 @@ private fun ReadingSettings(viewModel: ImpulseLockViewModel, enabled: Boolean, o
             title = when (language) {
                 SecurityManager.ReadingLanguage.ENGLISH -> stringResource(R.string.reading_language_english)
                 SecurityManager.ReadingLanguage.PORTUGUESE -> stringResource(R.string.reading_language_portuguese)
+                SecurityManager.ReadingLanguage.SPANISH -> stringResource(R.string.reading_language_spanish)
+                SecurityManager.ReadingLanguage.FRENCH -> stringResource(R.string.reading_language_french)
+                SecurityManager.ReadingLanguage.GERMAN -> stringResource(R.string.reading_language_german)
                 SecurityManager.ReadingLanguage.ARABIC -> stringResource(R.string.reading_language_arabic)
             },
             onClick = { viewModel.updateReadingLanguage(language) }
