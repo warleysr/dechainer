@@ -24,19 +24,19 @@ built so that your future self can't simply turn it off.
 
 <table>
   <tr>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_lock_screen.png" width="230"><br><sub><b>Panic button</b>, reachable before unlocking</sub></td>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_tetris_challenge.png" width="230"><br><sub><b>Tetris challenge</b> before entering</sub></td>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_reading_challenge.png" width="230"><br><sub><b>Reflective reading</b>, word by word</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_lock_screen.png" width="230"><br><sub><b>Panic button &amp; Focus mode</b>, reachable before unlocking</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_restrictions.png" width="230"><br><sub><b>System restrictions</b> via Device Owner</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_apps.png" width="230"><br><sub><b>Per-app</b> limits, groups and time windows</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_restrictions.png" width="230"><br><sub><b>System restrictions</b> via Device Owner</sub></td>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_apps.png" width="230"><br><sub><b>Per-app</b> limits, groups and time windows</sub></td>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_config.png" width="230"><br><sub><b>All protections</b> in one place</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_config.png" width="230"><br><sub><b>Organized settings</b> with grouped sections &amp; search</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_appearance.png" width="230"><br><sub><b>Themes</b>: Material You, Liquid Glass &amp; palettes</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_visual_blocking.png" width="230"><br><sub><b>Visual blocking</b> with on-device ML</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7_visual_blocking.png" width="230"><br><sub><b>Visual blocking</b> with on-device ML</sub></td>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8_impulse_lock.png" width="230"><br><sub><b>Impulse lock</b> and access challenges</sub></td>
-    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9_color_modes.png" width="230"><br><sub><b>Color modes</b> on a schedule</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7_stats_dashboard.png" width="230"><br><sub><b>Statistics &amp; Streak</b> tracking</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8_focus_mode.png" width="230"><br><sub><b>Focus mode</b> (Pomodoro) sessions</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9_impulse_lock.png" width="230"><br><sub><b>Impulse lock</b> and access challenges</sub></td>
   </tr>
 </table>
 
