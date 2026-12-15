@@ -885,6 +885,38 @@
     <string name="notification_access_required_title">Acesso a notificações necessário</string>
     <string name="notification_access_required_body">O Android exige Acesso a Notificações para detectar quando uma mídia está tocando em segundo plano. O Dechainer não lê nem armazena suas notificações.</string>
     <string name="open_notification_access">Abrir configurações</string>
+
+    <string name="config_section_protection">Proteção principal</string>
+    <string name="config_section_content_network">Conteúdo e rede</string>
+    <string name="config_section_wellbeing">Foco e bem-estar</string>
+    <string name="config_section_privacy">Apps e privacidade</string>
+    <string name="config_section_preferences">Aparência e preferências</string>
+    <string name="config_section_security_diagnostics">Segurança e diagnóstico</string>
+    <string name="search_config">Pesquisar configurações…</string>
+    <string name="search_config_empty">Nenhuma configuração encontrada.</string>
+
+    <string name="appearance_settings">Aparência e tema</string>
+    <string name="appearance_settings_desc">Material You, Liquid Glass, modo escuro e paletas</string>
+    <string name="theme_mode_section">Modo de cor</string>
+    <string name="theme_mode_system">Sistema</string>
+    <string name="theme_mode_light">Claro</string>
+    <string name="theme_mode_dark">Escuro</string>
+    <string name="theme_material_you_section">Cores dinâmicas</string>
+    <string name="theme_material_you">Material You</string>
+    <string name="theme_material_you_desc">Adapta as cores automaticamente ao papel de parede</string>
+    <string name="theme_custom_section">Temas</string>
+    <string name="theme_preset_liquid_glass">Liquid Glass</string>
+    <string name="theme_preset_liquid_glass_desc">Painéis translúcidos foscos sobre profundidade suave</string>
+    <string name="theme_preset_default">Floresta</string>
+    <string name="theme_preset_default_desc">Paleta esmeralda clássica do Déchaîner</string>
+    <string name="theme_preset_slate">Ardósia</string>
+    <string name="theme_preset_slate_desc">Grafite neutro e minimalista sem distrações</string>
+    <string name="theme_preset_terracotta">Terracota</string>
+    <string name="theme_preset_terracotta_desc">Tons terrosos quentes de argila e arenito</string>
+    <string name="theme_display_section">Tela</string>
+    <string name="theme_pure_black">Preto puro (AMOLED)</string>
+    <string name="theme_pure_black_desc">Usa fundo preto absoluto no modo escuro</string>
+    <string name="theme_pure_black_glass_note">Indisponível enquanto o Liquid Glass estiver ativo</string>
 </resources>
 
 

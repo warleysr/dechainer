@@ -890,6 +890,38 @@
     <string name="notification_access_required_title">Notification access required</string>
     <string name="notification_access_required_body">Android requires Notification Access to detect when media is playing in the background. Dechainer does not read or store your notifications.</string>
     <string name="open_notification_access">Open settings</string>
+
+    <string name="config_section_protection">Core protection</string>
+    <string name="config_section_content_network">Content &amp; network</string>
+    <string name="config_section_wellbeing">Focus &amp; wellbeing</string>
+    <string name="config_section_privacy">Apps &amp; privacy</string>
+    <string name="config_section_preferences">Appearance &amp; preferences</string>
+    <string name="config_section_security_diagnostics">Security &amp; diagnostics</string>
+    <string name="search_config">Search settings…</string>
+    <string name="search_config_empty">No settings match your search.</string>
+
+    <string name="appearance_settings">Appearance &amp; theme</string>
+    <string name="appearance_settings_desc">Material You, Liquid Glass, dark mode and custom palettes</string>
+    <string name="theme_mode_section">Color mode</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_material_you_section">Dynamic color</string>
+    <string name="theme_material_you">Material You</string>
+    <string name="theme_material_you_desc">Adapt colors automatically from your system wallpaper</string>
+    <string name="theme_custom_section">Themes</string>
+    <string name="theme_preset_liquid_glass">Liquid Glass</string>
+    <string name="theme_preset_liquid_glass_desc">Translucent frosted panels over ambient depth</string>
+    <string name="theme_preset_default">Forest</string>
+    <string name="theme_preset_default_desc">Déchaîner\'s signature emerald palette</string>
+    <string name="theme_preset_slate">Slate</string>
+    <string name="theme_preset_slate_desc">Calm neutral graphite for minimal distraction</string>
+    <string name="theme_preset_terracotta">Terracotta</string>
+    <string name="theme_preset_terracotta_desc">Warm earthy clay and sandstone tones</string>
+    <string name="theme_display_section">Display</string>
+    <string name="theme_pure_black">Pure black (AMOLED)</string>
+    <string name="theme_pure_black_desc">Use true black backgrounds in dark mode</string>
+    <string name="theme_pure_black_glass_note">Unavailable while Liquid Glass is active</string>
 </resources>
 
 

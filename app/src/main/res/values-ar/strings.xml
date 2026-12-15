@@ -885,4 +885,36 @@
     <string name="notification_access_required_title">يلزم إذن الوصول إلى الإشعارات</string>
     <string name="notification_access_required_body">يتطلب Android إذن الوصول إلى الإشعارات لاكتشاف تشغيل الوسائط في الخلفية. لا يقرأ Déchaîner إشعاراتك ولا يخزّنها.</string>
     <string name="open_notification_access">فتح الإعدادات</string>
+
+    <string name="config_section_protection">الحماية الأساسية</string>
+    <string name="config_section_content_network">المحتوى والشبكة</string>
+    <string name="config_section_wellbeing">التركيز والرفاهية</string>
+    <string name="config_section_privacy">التطبيقات والخصوصية</string>
+    <string name="config_section_preferences">المظهر والتفضيلات</string>
+    <string name="config_section_security_diagnostics">الأمان والتشخيص</string>
+    <string name="search_config">البحث في الإعدادات…</string>
+    <string name="search_config_empty">لم يتم العثور على إعدادات مطابقة.</string>
+
+    <string name="appearance_settings">المظهر والسمة</string>
+    <string name="appearance_settings_desc">Material You وLiquid Glass والوضع الداكن والسمات المخصصة</string>
+    <string name="theme_mode_section">وضع الألوان</string>
+    <string name="theme_mode_system">النظام</string>
+    <string name="theme_mode_light">فاتح</string>
+    <string name="theme_mode_dark">داكن</string>
+    <string name="theme_material_you_section">الألوان الديناميكية</string>
+    <string name="theme_material_you">Material You</string>
+    <string name="theme_material_you_desc">تكييف الألوان تلقائيًا من خلفية النظام</string>
+    <string name="theme_custom_section">السمات</string>
+    <string name="theme_preset_liquid_glass">Liquid Glass</string>
+    <string name="theme_preset_liquid_glass_desc">لوحات زجاجية شبه شفافة فوق عمق هادئ</string>
+    <string name="theme_preset_default">الغابة</string>
+    <string name="theme_preset_default_desc">لوحة الزمرد الكلاسيكية لتطبيق Déchaîner</string>
+    <string name="theme_preset_slate">أردوازي</string>
+    <string name="theme_preset_slate_desc">رمادي محايد وهادئ لتقليل التشتت</string>
+    <string name="theme_preset_terracotta">تيراكوتا</string>
+    <string name="theme_preset_terracotta_desc">درجات دافئة من الطين والحجر الرملي</string>
+    <string name="theme_display_section">العرض</string>
+    <string name="theme_pure_black">أسود نقي (AMOLED)</string>
+    <string name="theme_pure_black_desc">استخدام خلفية سوداء حقيقية في الوضع الداكن</string>
+    <string name="theme_pure_black_glass_note">غير متاح أثناء تفعيل Liquid Glass</string>
 </resources>
