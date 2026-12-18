@@ -78,6 +78,17 @@ class AppsViewModel : ViewModel() {
         }
     }
 
+    fun setUpdateBlocked(packageName: String, block: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                AppRepository.setUpdateBlocked(packageName, block)
+                loadApps()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun setAppTimeLimit(packageName: String, limit: TimeLimit) {
         AppRepository.setAppTimeLimit(packageName, limit)
         apps = apps.map { if (it.packageName == packageName) it.copy(timeLimit = limit) else it }

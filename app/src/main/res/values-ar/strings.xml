@@ -67,11 +67,14 @@
     <string name="search_apps">البحث في التطبيقات…</string>
     <string name="blocked">محظور</string>
     <string name="protected_label">محمي</string>
+    <string name="update_blocked_label">بدون تحديثات</string>
     <string name="manage_restrictions">إدارة قيود %1$s</string>
     <string name="block">حظر</string>
     <string name="unblock">إلغاء الحظر</string>
     <string name="prevent_uninstall">منع إلغاء التثبيت</string>
     <string name="allow_uninstall">السماح بإلغاء التثبيت</string>
+    <string name="prevent_update">حظر التحديثات</string>
+    <string name="allow_update">السماح بالتحديثات</string>
     <string name="apply_restrictions">تطبيق القيود</string>
     <string name="recommended_configs">القيود المقترحة</string>
     <string name="other_restrictions">قيود أخرى</string>
@@ -181,6 +184,7 @@
     <string name="apk_update_new_version">الإصدار الجديد: %1$s</string>
     <string name="apk_update_confirm">تحديث</string>
     <string name="apk_update_new_app">هذا الملف لتطبيق جديد، ولا يُسمح إلا بتحديث التطبيقات المثبّتة.</string>
+    <string name="apk_update_blocked">تحديثات %1$s محظورة. أوقف هذا الحظر في Déchaîner لتحديث التطبيق.</string>
     <string name="apk_update_invalid">تعذّرت قراءة ملف APK.</string>
     <string name="apk_update_success">تم تحديث التطبيق</string>
     <string name="apk_update_signature_mismatch">توقيع ملف APK لا يطابق التطبيق المثبّت</string>
@@ -961,6 +965,7 @@
     <string name="config_backup_setting_blocked_apps">التطبيقات المحظورة</string>
     <string name="config_backup_setting_suspended_apps">التطبيقات الموقوفة</string>
     <string name="config_backup_setting_uninstall_blocked">منع إلغاء التثبيت</string>
+    <string name="config_backup_setting_update_blocked">حظر التحديثات</string>
     <string name="config_backup_setting_time_limits">حدود وقت التطبيقات</string>
     <string name="config_backup_setting_time_windows">النوافذ الزمنية للتطبيقات</string>
     <string name="config_backup_setting_reopen_cooldown">مهلة إعادة فتح التطبيقات</string>

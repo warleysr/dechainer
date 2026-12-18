@@ -55,6 +55,11 @@ object ApkUpdateInstaller {
             val isDowngrade: Boolean = false
         ) : Inspection
 
+        data class UpdateBlocked(
+            val packageName: String,
+            val label: String
+        ) : Inspection
+
         data object NewApp : Inspection
         data object Invalid : Inspection
     }
@@ -95,15 +100,24 @@ object ApkUpdateInstaller {
         val installed = installedInfo(context, archive.packageName)
             ?: return Inspection.NewApp.also { file.delete() }
 
+        val appInfo = installed.applicationInfo
+        val label = appInfo?.loadLabel(pm)?.toString() ?: archive.packageName
+        if (archive.packageName != context.packageName && AppRepository.isUpdateBlocked(archive.packageName)) {
+            file.delete()
+            return Inspection.UpdateBlocked(
+                packageName = archive.packageName,
+                label = label
+            )
+        }
+
         val isDowngrade = archive.longVersionCode < installed.longVersionCode ||
             (archive.longVersionCode == installed.longVersionCode &&
                 archive.baseRevisionCode < installed.baseRevisionCode)
 
-        val appInfo = installed.applicationInfo
         return Inspection.Update(
             file = file,
             packageName = archive.packageName,
-            label = appInfo?.loadLabel(pm)?.toString() ?: archive.packageName,
+            label = label,
             icon = appInfo?.loadIcon(pm),
             installedVersion = installed.versionName ?: installed.longVersionCode.toString(),
             newVersion = archive.versionName ?: archive.longVersionCode.toString(),
@@ -131,6 +145,9 @@ object ApkUpdateInstaller {
 
         return try {
             if (installedInfo(context, update.packageName) == null) {
+                return false
+            }
+            if (update.packageName != context.packageName && AppRepository.isUpdateBlocked(update.packageName)) {
                 return false
             }
 

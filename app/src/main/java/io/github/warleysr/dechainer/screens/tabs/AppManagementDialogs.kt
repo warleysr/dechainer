@@ -55,6 +55,10 @@ fun AppManagementDialogs(
                 recoveryGate.change(loosening = app.isUninstallBlocked) { viewModel.setUninstallBlocked(app.packageName, !app.isUninstallBlocked) }
                 onDismissSelectedApp()
             },
+            onToggleUpdateBlock = {
+                recoveryGate.change(loosening = app.isUpdateBlocked) { viewModel.setUpdateBlocked(app.packageName, !app.isUpdateBlocked) }
+                onDismissSelectedApp()
+            },
             onSuspend = {
                 recoveryGate.change(loosening = app.isSuspended) { viewModel.suspendApp(app.packageName, !app.isSuspended) }
                 onDismissSelectedApp()

@@ -68,11 +68,14 @@
     <string name="search_apps">Search apps…</string>
     <string name="blocked">Blocked</string>
     <string name="protected_label">Protected</string>
+    <string name="update_blocked_label">No updates</string>
     <string name="manage_restrictions">Manage restrictions for %1$s</string>
     <string name="block">Block</string>
     <string name="unblock">Unblock</string>
     <string name="prevent_uninstall">Prevent Uninstall</string>
     <string name="allow_uninstall">Allow Uninstall</string>
+    <string name="prevent_update">Block Updates</string>
+    <string name="allow_update">Allow Updates</string>
     <string name="apply_restrictions">Apply restrictions</string>
     <string name="recommended_configs">Recommended restrictions</string>
     <string name="other_restrictions">Other restrictions</string>
@@ -182,6 +185,7 @@
     <string name="apk_update_new_version">New version: %1$s</string>
     <string name="apk_update_confirm">Update</string>
     <string name="apk_update_new_app">This APK installs a new app. Only updates of installed apps are allowed.</string>
+    <string name="apk_update_blocked">Updates for %1$s are blocked. Disable this block in Déchaîner to update it.</string>
     <string name="apk_update_invalid">Could not read the APK.</string>
     <string name="apk_update_success">App updated</string>
     <string name="apk_update_signature_mismatch">The APK signature does not match the installed app</string>
@@ -969,6 +973,7 @@
     <string name="config_backup_setting_blocked_apps">Blocked apps</string>
     <string name="config_backup_setting_suspended_apps">Suspended apps</string>
     <string name="config_backup_setting_uninstall_blocked">Uninstall protection</string>
+    <string name="config_backup_setting_update_blocked">Update blocking</string>
     <string name="config_backup_setting_time_limits">App time limits</string>
     <string name="config_backup_setting_time_windows">App time windows</string>
     <string name="config_backup_setting_reopen_cooldown">App reopen cooldown</string>

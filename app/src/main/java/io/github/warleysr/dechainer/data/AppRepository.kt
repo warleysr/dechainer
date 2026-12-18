@@ -19,6 +19,8 @@ import java.util.concurrent.TimeUnit
 object AppRepository {
     private const val HIDDEN_APPS_PREFS = "hidden_apps_prefs"
     private const val KEY_HIDDEN_PACKAGES = "hidden_packages"
+    private const val UPDATE_BLOCKED_APPS_PREFS = "update_blocked_apps_prefs"
+    private const val KEY_UPDATE_BLOCKED_PACKAGES = "update_blocked_packages"
     private const val MANUAL_SUSPENSIONS_PREFS = "manual_suspensions_prefs"
 
     private val context get() = DechainerApplication.getInstance()
@@ -28,6 +30,9 @@ object AppRepository {
 
     private val hiddenAppsPrefs
         get() = context.getSharedPreferences(HIDDEN_APPS_PREFS, Context.MODE_PRIVATE)
+
+    private val updateBlockedAppsPrefs
+        get() = context.getSharedPreferences(UPDATE_BLOCKED_APPS_PREFS, Context.MODE_PRIVATE)
 
     private val manualSuspensionsPrefs
         get() = context.getSharedPreferences(MANUAL_SUSPENSIONS_PREFS, Context.MODE_PRIVATE)
@@ -86,6 +91,7 @@ object AppRepository {
                 val isQuickHidden = dpmHidden && HiddenAppsManager.isClaimed(context, packageName) && !isAppBlocked(packageName)
                 val isHidden = isAppBlocked(packageName) || (dpmHidden && !isQuickHidden)
                 val isUninstallBlocked = try { dpm.isUninstallBlocked(adminName, packageName) } catch (_: Exception) { false }
+                val isUpdateBlocked = isUpdateBlocked(packageName)
                 val isSuspended = try { dpm.isPackageSuspended(adminName, packageName) } catch (_: Exception) { false }
 
                 AppItem(
@@ -95,6 +101,7 @@ object AppRepository {
                     isSystem = isSystem,
                     isHidden = isHidden,
                     isUninstallBlocked = isUninstallBlocked,
+                    isUpdateBlocked = isUpdateBlocked,
                     timeLimit = AppTimeLimits.read(limitsPrefs, weeklyPrefs, packageName),
                     reopeningSeconds = reopenPrefs.getInt(packageName, 0),
                     timeWindows = AppTimeWindows.read(dailyWindowsPrefs, weeklyWindowsPrefs, packageName),
@@ -248,6 +255,19 @@ object AppRepository {
     fun setUninstallBlocked(packageName: String, block: Boolean) {
         dpm.setUninstallBlocked(adminName, packageName, block)
         updateCachedApp(packageName) { it.copy(isUninstallBlocked = block) }
+    }
+
+    fun isUpdateBlocked(packageName: String): Boolean =
+        updateBlockedAppsPrefs.getStringSet(KEY_UPDATE_BLOCKED_PACKAGES, emptySet())
+            ?.contains(packageName) == true
+
+    fun setUpdateBlocked(packageName: String, block: Boolean) {
+        val current = updateBlockedAppsPrefs.getStringSet(KEY_UPDATE_BLOCKED_PACKAGES, emptySet()) ?: emptySet()
+        val updated = if (block) current + packageName else current - packageName
+        updateBlockedAppsPrefs.edit {
+            putStringSet(KEY_UPDATE_BLOCKED_PACKAGES, updated)
+        }
+        updateCachedApp(packageName) { it.copy(isUpdateBlocked = block) }
     }
 
     fun setAppTimeLimit(packageName: String, limit: TimeLimit) {

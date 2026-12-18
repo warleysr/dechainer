@@ -88,13 +88,14 @@ fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
 
     if (current !is Inspection.Update) {
         val message = when (current) {
-            Inspection.NewApp -> R.string.apk_update_new_app
-            else -> R.string.apk_update_invalid
+            is Inspection.UpdateBlocked -> stringResource(R.string.apk_update_blocked, current.label)
+            Inspection.NewApp -> stringResource(R.string.apk_update_new_app)
+            else -> stringResource(R.string.apk_update_invalid)
         }
         AlertDialog(
             onDismissRequest = onFinish,
             title = { Text(stringResource(R.string.apk_update_title)) },
-            text = { Text(stringResource(message)) },
+            text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = onFinish) { Text(stringResource(R.string.close)) }
             }

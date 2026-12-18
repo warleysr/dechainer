@@ -67,11 +67,14 @@
     <string name="search_apps">Rechercher des applications…</string>
     <string name="blocked">Bloquée</string>
     <string name="protected_label">Protégée</string>
+    <string name="update_blocked_label">Sans mises à jour</string>
     <string name="manage_restrictions">Gérer les restrictions pour %1$s</string>
     <string name="block">Bloquer</string>
     <string name="unblock">Débloquer</string>
     <string name="prevent_uninstall">Empêcher la désinstallation</string>
     <string name="allow_uninstall">Autoriser la désinstallation</string>
+    <string name="prevent_update">Bloquer les mises à jour</string>
+    <string name="allow_update">Autoriser les mises à jour</string>
     <string name="apply_restrictions">Appliquer les restrictions</string>
     <string name="recommended_configs">Restrictions recommandées</string>
     <string name="other_restrictions">Autres restrictions</string>
@@ -181,6 +184,7 @@
     <string name="apk_update_new_version">Nouvelle version : %1$s</string>
     <string name="apk_update_confirm">Mettre à jour</string>
     <string name="apk_update_new_app">Cet APK installe une nouvelle application. Seules les mises à jour d\'applications déjà installées sont autorisées.</string>
+    <string name="apk_update_blocked">Les mises à jour de %1$s sont bloquées. Désactivez ce blocage dans Déchaîner pour mettre à jour l\'application.</string>
     <string name="apk_update_invalid">Impossible de lire l\'APK.</string>
     <string name="apk_update_success">Application mise à jour</string>
     <string name="apk_update_signature_mismatch">La signature de l\'APK ne correspond pas à l\'application installée</string>
@@ -956,6 +960,7 @@
     <string name="config_backup_setting_blocked_apps">Applications bloquées</string>
     <string name="config_backup_setting_suspended_apps">Applications suspendues</string>
     <string name="config_backup_setting_uninstall_blocked">Blocage de désinstallation</string>
+    <string name="config_backup_setting_update_blocked">Blocage des mises à jour</string>
     <string name="config_backup_setting_time_limits">Limites de temps des apps</string>
     <string name="config_backup_setting_time_windows">Plages horaires des apps</string>
     <string name="config_backup_setting_reopen_cooldown">Délai de réouverture des apps</string>

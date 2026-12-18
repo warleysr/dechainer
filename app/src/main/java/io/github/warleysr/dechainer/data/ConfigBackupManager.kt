@@ -53,6 +53,8 @@ object ConfigBackupManager {
 
     private const val HIDDEN_APPS_PREFS = "hidden_apps_prefs"
     private const val KEY_HIDDEN_PACKAGES = "hidden_packages"
+    private const val UPDATE_BLOCKED_APPS_PREFS = "update_blocked_apps_prefs"
+    private const val KEY_UPDATE_BLOCKED_PACKAGES = "update_blocked_packages"
     private const val MANUAL_SUSPENSIONS_PREFS = "manual_suspensions_prefs"
     private const val REOPEN_TIMES_PREFS = "reopen_times"
     private const val BLOCKED_WORDS_PREFS = "blocked_words_prefs"
@@ -73,6 +75,7 @@ object ConfigBackupManager {
         BLOCKED_APPS,
         SUSPENDED_APPS,
         UNINSTALL_BLOCKED_APPS,
+        UPDATE_BLOCKED_APPS,
         APP_TIME_LIMITS,
         APP_TIME_WINDOWS,
         APP_REOPEN_COOLDOWN,
@@ -495,6 +498,13 @@ object ConfigBackupManager {
                 if ((currentUninstall - importedUninstall).isNotEmpty()) return true
             }
 
+            if (obj.has("updateBlockedApps")) {
+                val importedUpdateBlocked = obj.optJSONArray("updateBlockedApps").toStringSet() - selfPkg
+                val currentUpdateBlocked = context.getSharedPreferences(UPDATE_BLOCKED_APPS_PREFS, Context.MODE_PRIVATE)
+                    .getStringSet(KEY_UPDATE_BLOCKED_PACKAGES, emptySet()).orEmpty()
+                if ((currentUpdateBlocked - importedUpdateBlocked).isNotEmpty()) return true
+            }
+
             // Time limits
             val dailyLimits = context.getSharedPreferences(AppTimeLimits.PREFS_NAME, Context.MODE_PRIVATE)
             val weeklyLimits = context.getSharedPreferences(AppTimeLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
@@ -883,6 +893,10 @@ object ConfigBackupManager {
 
         put("uninstallBlockedApps", JSONArray(env.getUninstallBlockedPackages(context).sorted()))
 
+        val updateBlockedPrefs = context.getSharedPreferences(UPDATE_BLOCKED_APPS_PREFS, Context.MODE_PRIVATE)
+        val updateBlockedApps = updateBlockedPrefs.getStringSet(KEY_UPDATE_BLOCKED_PACKAGES, emptySet()).orEmpty().sorted()
+        put("updateBlockedApps", JSONArray(updateBlockedApps))
+
         val dailyLimits = context.getSharedPreferences(AppTimeLimits.PREFS_NAME, Context.MODE_PRIVATE)
         val weeklyLimits = context.getSharedPreferences(AppTimeLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
         val limitsObj = JSONObject()
@@ -1269,6 +1283,55 @@ object ConfigBackupManager {
                 if (anyApplied) applied.add(SettingKey.UNINSTALL_BLOCKED_APPS)
                 if (notInstalled.isNotEmpty()) {
                     skipped.add(SkippedItem(SettingKey.UNINSTALL_BLOCKED_APPS, SkipReason.APP_NOT_INSTALLED, notInstalled.sorted().joinToString(", ")))
+                }
+            }
+        }
+
+        // 3b. Update-blocked apps
+        if (obj.has("updateBlockedApps")) {
+            val updateBlockedPrefs = context.getSharedPreferences(UPDATE_BLOCKED_APPS_PREFS, Context.MODE_PRIVATE)
+            val currentUpdateBlocked = updateBlockedPrefs.getStringSet(KEY_UPDATE_BLOCKED_PACKAGES, emptySet()).orEmpty()
+            val importedUpdateBlocked = obj.optJSONArray("updateBlockedApps").toStringSet() - selfPkg
+            val toAllowUpdate = currentUpdateBlocked - importedUpdateBlocked
+            val toBlockUpdate = importedUpdateBlocked - currentUpdateBlocked
+            if (toBlockUpdate.isNotEmpty() || toAllowUpdate.isNotEmpty()) {
+                val updated = currentUpdateBlocked.toMutableSet()
+                var anyApplied = false
+                val notInstalled = mutableListOf<String>()
+                toBlockUpdate.forEach { pkg ->
+                    if (pkg !in installedPackages) notInstalled.add(pkg)
+                    else {
+                        updated.add(pkg)
+                        anyApplied = true
+                    }
+                }
+                if (toAllowUpdate.isNotEmpty()) {
+                    if (allowLoosening) {
+                        updated.removeAll(toAllowUpdate)
+                        anyApplied = true
+                    } else {
+                        skipped.add(
+                            SkippedItem(
+                                SettingKey.UPDATE_BLOCKED_APPS,
+                                SkipReason.LOOSER_THAN_CURRENT,
+                                toAllowUpdate.sorted().joinToString(", ")
+                            )
+                        )
+                    }
+                }
+                if (anyApplied) {
+                    updateBlockedPrefs.edit { putStringSet(KEY_UPDATE_BLOCKED_PACKAGES, updated) }
+                    AppRepository.invalidateCache()
+                    applied.add(SettingKey.UPDATE_BLOCKED_APPS)
+                }
+                if (notInstalled.isNotEmpty()) {
+                    skipped.add(
+                        SkippedItem(
+                            SettingKey.UPDATE_BLOCKED_APPS,
+                            SkipReason.APP_NOT_INSTALLED,
+                            notInstalled.sorted().joinToString(", ")
+                        )
+                    )
                 }
             }
         }

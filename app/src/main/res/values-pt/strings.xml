@@ -68,11 +68,14 @@
     <string name="search_apps">Pesquisar apps…</string>
     <string name="blocked">Bloqueado</string>
     <string name="protected_label">Protegido</string>
+    <string name="update_blocked_label">Sem atualizações</string>
     <string name="manage_restrictions">Gerenciar restrições para %1$s</string>
     <string name="block">Bloquear</string>
     <string name="unblock">Desbloquear</string>
     <string name="prevent_uninstall">Impedir Desinstalação</string>
     <string name="allow_uninstall">Permitir Desinstalar</string>
+    <string name="prevent_update">Bloquear Atualizações</string>
+    <string name="allow_update">Permitir Atualizações</string>
     <string name="apply_restrictions">Aplicar restrições</string>
     <string name="recommended_configs">Restrições recomendadas</string>
     <string name="other_restrictions">Outras restrições</string>
@@ -182,6 +185,7 @@
     <string name="apk_update_new_version">Nova versão: %1$s</string>
     <string name="apk_update_confirm">Atualizar</string>
     <string name="apk_update_new_app">Este APK instala um app novo. Apenas atualizações de apps instalados são permitidas.</string>
+    <string name="apk_update_blocked">As atualizações de %1$s estão bloqueadas. Desative esse bloqueio no Déchaîner para atualizar.</string>
     <string name="apk_update_invalid">Não foi possível ler o APK.</string>
     <string name="apk_update_success">App atualizado</string>
     <string name="apk_update_signature_mismatch">A assinatura do APK não corresponde à do app instalado</string>
@@ -958,6 +962,7 @@
     <string name="config_backup_setting_blocked_apps">Apps bloqueados</string>
     <string name="config_backup_setting_suspended_apps">Apps suspensos</string>
     <string name="config_backup_setting_uninstall_blocked">Bloqueio de desinstalação</string>
+    <string name="config_backup_setting_update_blocked">Bloqueio de atualizações</string>
     <string name="config_backup_setting_time_limits">Limites de tempo de apps</string>
     <string name="config_backup_setting_time_windows">Janelas de horário de apps</string>
     <string name="config_backup_setting_reopen_cooldown">Tempo de espera para reabrir apps</string>

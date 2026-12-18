@@ -32,18 +32,19 @@ class ApkInstallActivity : ComponentActivity() {
 
         val appContext = applicationContext
         lifecycleScope.launch {
-            val errorRes = withContext(Dispatchers.IO) {
+            val errorMessage = withContext(Dispatchers.IO) {
                 when (val inspection = ApkUpdateInstaller.inspect(appContext, uri)) {
                     is Inspection.Update -> {
                         if (ApkUpdateInstaller.install(appContext, inspection)) null
-                        else R.string.apk_update_failed
+                        else appContext.getString(R.string.apk_update_failed)
                     }
-                    Inspection.NewApp -> R.string.apk_update_new_app
-                    Inspection.Invalid -> R.string.apk_update_invalid
+                    is Inspection.UpdateBlocked -> appContext.getString(R.string.apk_update_blocked, inspection.label)
+                    Inspection.NewApp -> appContext.getString(R.string.apk_update_new_app)
+                    Inspection.Invalid -> appContext.getString(R.string.apk_update_invalid)
                 }
             }
-            if (errorRes != null) {
-                Toast.makeText(appContext, errorRes, Toast.LENGTH_LONG).show()
+            if (errorMessage != null) {
+                Toast.makeText(appContext, errorMessage, Toast.LENGTH_LONG).show()
             }
             finish()
         }

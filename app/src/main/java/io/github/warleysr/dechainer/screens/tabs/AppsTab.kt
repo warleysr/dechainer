@@ -73,6 +73,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.UpdateDisabled
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Visibility
@@ -148,7 +150,7 @@ fun AppsScreen(
     val filteredApps = remember(viewModel.apps, viewModel.groups, searchQuery, showSystemApps, selectedGroupFilter) {
         viewModel.apps.filter {
             (showSystemApps || !it.isSystem || it.isHidden || it.isQuickHidden || it.isUninstallBlocked ||
-                it.timeLimit.isSet || it.timeWindows.isNotEmpty() ||
+                it.isUpdateBlocked || it.timeLimit.isSet || it.timeWindows.isNotEmpty() ||
                 it.packageName in restrictedGroupPackages) &&
             (it.name.contains(searchQuery, ignoreCase = true) ||
             it.packageName.contains(searchQuery, ignoreCase = true)) &&
@@ -279,6 +281,10 @@ fun AppsScreen(
             },
             onToggleUninstall = {
                 recoveryGate.change(loosening = app.isUninstallBlocked) { viewModel.setUninstallBlocked(app.packageName, !app.isUninstallBlocked) }
+                selectedApp = null
+            },
+            onToggleUpdateBlock = {
+                recoveryGate.change(loosening = app.isUpdateBlocked) { viewModel.setUpdateBlocked(app.packageName, !app.isUpdateBlocked) }
                 selectedApp = null
             },
             onSuspend = {
@@ -577,7 +583,7 @@ fun AppRow(app: AppItem, viewModel: AppsViewModel, usageRefreshTick: Int = 0, on
                     )
                 }
 
-                val hasBadges = app.isHidden || (app.isQuickHidden && !app.isHidden) || app.isUninstallBlocked || app.isSuspended
+                val hasBadges = app.isHidden || (app.isQuickHidden && !app.isHidden) || app.isUninstallBlocked || app.isUpdateBlocked || app.isSuspended
                 if (hasBadges) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -598,6 +604,13 @@ fun AppRow(app: AppItem, viewModel: AppsViewModel, usageRefreshTick: Int = 0, on
                         if (app.isUninstallBlocked) {
                             StatusBadge(
                                 text = stringResource(R.string.protected_label),
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        if (app.isUpdateBlocked) {
+                            StatusBadge(
+                                text = stringResource(R.string.update_blocked_label),
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -637,6 +650,7 @@ fun AppActionDialog(
     onDismiss: () -> Unit,
     onBlock: () -> Unit,
     onToggleUninstall: () -> Unit,
+    onToggleUpdateBlock: () -> Unit,
     onSuspend: () -> Unit,
     onSetTimeLimit: () -> Unit,
     onSetTimeWindows: () -> Unit,
@@ -738,6 +752,11 @@ fun AppActionDialog(
                     icon = if (app.isUninstallBlocked) Icons.Default.LockOpen else Icons.Default.Lock,
                     label = if (app.isUninstallBlocked) stringResource(R.string.allow_uninstall) else stringResource(R.string.prevent_uninstall),
                     onClick = onToggleUninstall
+                )
+                AppActionItem(
+                    icon = if (app.isUpdateBlocked) Icons.Outlined.SystemUpdate else Icons.Default.UpdateDisabled,
+                    label = if (app.isUpdateBlocked) stringResource(R.string.allow_update) else stringResource(R.string.prevent_update),
+                    onClick = onToggleUpdateBlock
                 )
                 AppActionItem(
                     icon = if (app.isHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,

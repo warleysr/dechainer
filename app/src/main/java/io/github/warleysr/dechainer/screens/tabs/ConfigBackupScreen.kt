@@ -565,6 +565,7 @@ private fun resolveSettingLabel(context: Context, setting: ConfigBackupManager.S
         ConfigBackupManager.SettingKey.BLOCKED_APPS -> context.getString(R.string.config_backup_setting_blocked_apps)
         ConfigBackupManager.SettingKey.SUSPENDED_APPS -> context.getString(R.string.config_backup_setting_suspended_apps)
         ConfigBackupManager.SettingKey.UNINSTALL_BLOCKED_APPS -> context.getString(R.string.config_backup_setting_uninstall_blocked)
+        ConfigBackupManager.SettingKey.UPDATE_BLOCKED_APPS -> context.getString(R.string.config_backup_setting_update_blocked)
         ConfigBackupManager.SettingKey.APP_TIME_LIMITS -> context.getString(R.string.config_backup_setting_time_limits)
         ConfigBackupManager.SettingKey.APP_TIME_WINDOWS -> context.getString(R.string.config_backup_setting_time_windows)
         ConfigBackupManager.SettingKey.APP_REOPEN_COOLDOWN -> context.getString(R.string.config_backup_setting_reopen_cooldown)

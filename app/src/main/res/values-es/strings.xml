@@ -67,11 +67,14 @@
     <string name="search_apps">Buscar aplicaciones…</string>
     <string name="blocked">Bloqueada</string>
     <string name="protected_label">Protegida</string>
+    <string name="update_blocked_label">Sin actualizaciones</string>
     <string name="manage_restrictions">Gestionar restricciones de %1$s</string>
     <string name="block">Bloquear</string>
     <string name="unblock">Desbloquear</string>
     <string name="prevent_uninstall">Evitar desinstalación</string>
     <string name="allow_uninstall">Permitir desinstalación</string>
+    <string name="prevent_update">Bloquear actualizaciones</string>
+    <string name="allow_update">Permitir actualizaciones</string>
     <string name="apply_restrictions">Aplicar restricciones</string>
     <string name="recommended_configs">Restricciones recomendadas</string>
     <string name="other_restrictions">Otras restricciones</string>
@@ -181,6 +184,7 @@
     <string name="apk_update_new_version">Nueva versión: %1$s</string>
     <string name="apk_update_confirm">Actualizar</string>
     <string name="apk_update_new_app">Este APK instala una app nueva. Solo se permiten actualizaciones de apps instaladas.</string>
+    <string name="apk_update_blocked">Las actualizaciones de %1$s están bloqueadas. Desactiva este bloqueo en Déchaîner para actualizar.</string>
     <string name="apk_update_invalid">No se pudo leer el APK.</string>
     <string name="apk_update_success">App actualizada</string>
     <string name="apk_update_signature_mismatch">La firma del APK no coincide con la app instalada</string>
@@ -956,6 +960,7 @@
     <string name="config_backup_setting_blocked_apps">Apps bloqueadas</string>
     <string name="config_backup_setting_suspended_apps">Apps suspendidas</string>
     <string name="config_backup_setting_uninstall_blocked">Bloqueo de desinstalación</string>
+    <string name="config_backup_setting_update_blocked">Bloqueo de actualizaciones</string>
     <string name="config_backup_setting_time_limits">Límites de tiempo de apps</string>
     <string name="config_backup_setting_time_windows">Franjas horarias de apps</string>
     <string name="config_backup_setting_reopen_cooldown">Espera de reapertura de apps</string>

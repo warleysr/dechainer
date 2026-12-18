@@ -68,11 +68,14 @@
     <string name="search_apps">Apps suchen…</string>
     <string name="blocked">Blockiert</string>
     <string name="protected_label">Geschützt</string>
+    <string name="update_blocked_label">Keine Updates</string>
     <string name="manage_restrictions">Einschränkungen für %1$s verwalten</string>
     <string name="block">Blockieren</string>
     <string name="unblock">Freigeben</string>
     <string name="prevent_uninstall">Deinstallation verhindern</string>
     <string name="allow_uninstall">Deinstallation erlauben</string>
+    <string name="prevent_update">Updates blockieren</string>
+    <string name="allow_update">Updates erlauben</string>
     <string name="apply_restrictions">Einschränkungen anwenden</string>
     <string name="recommended_configs">Empfohlene Einschränkungen</string>
     <string name="other_restrictions">Weitere Einschränkungen</string>
@@ -182,6 +185,7 @@
     <string name="apk_update_new_version">Neue Version: %1$s</string>
     <string name="apk_update_confirm">Aktualisieren</string>
     <string name="apk_update_new_app">Diese APK installiert eine neue App. Es sind nur Updates bereits installierter Apps erlaubt.</string>
+    <string name="apk_update_blocked">Updates für %1$s sind blockiert. Deaktiviere diese Sperre in Déchaîner, um die App zu aktualisieren.</string>
     <string name="apk_update_invalid">Die APK konnte nicht gelesen werden.</string>
     <string name="apk_update_success">App aktualisiert</string>
     <string name="apk_update_signature_mismatch">Die APK-Signatur stimmt nicht mit der installierten App überein</string>
@@ -957,6 +961,7 @@
     <string name="config_backup_setting_blocked_apps">Blockierte Apps</string>
     <string name="config_backup_setting_suspended_apps">Pausierte Apps</string>
     <string name="config_backup_setting_uninstall_blocked">Deinstallationsschutz</string>
+    <string name="config_backup_setting_update_blocked">Update-Sperre</string>
     <string name="config_backup_setting_time_limits">App-Zeitlimits</string>
     <string name="config_backup_setting_time_windows">App-Zeitfenster</string>
     <string name="config_backup_setting_reopen_cooldown">Wartezeit zum erneuten Öffnen</string>
