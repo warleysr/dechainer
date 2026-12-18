@@ -1,0 +1,50 @@
+package io.github.warleysr.dechainer.activities
+
+import android.content.Intent
+import android.net.Uri
+import io.kotest.matchers.shouldBe
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ApkInstallActivityTest {
+
+    @Test
+    fun `extractApkUri accepts VIEW intent with content uri`() {
+        val uri = Uri.parse("content://dev.imranr.obtainium.fileprovider/apks/app.apk")
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
+            uri,
+            "application/vnd.android.package-archive"
+        )
+
+        ApkInstallActivity.extractApkUri(intent) shouldBe uri
+    }
+
+    @Test
+    fun `extractApkUri accepts VIEW intent with file uri`() {
+        val uri = Uri.parse("file:///storage/emulated/0/Download/app.apk")
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
+            uri,
+            "application/vnd.android.package-archive"
+        )
+
+        ApkInstallActivity.extractApkUri(intent) shouldBe uri
+    }
+
+    @Test
+    fun `extractApkUri rejects null intent, missing data, wrong action, and unsupported schemes`() {
+        ApkInstallActivity.extractApkUri(null) shouldBe null
+
+        ApkInstallActivity.extractApkUri(Intent(Intent.ACTION_VIEW)) shouldBe null
+
+        val httpIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/app.apk"))
+        ApkInstallActivity.extractApkUri(httpIntent) shouldBe null
+
+        val wrongActionIntent = Intent(
+            Intent.ACTION_SEND,
+            Uri.parse("content://dev.imranr.obtainium.fileprovider/apks/app.apk")
+        )
+        ApkInstallActivity.extractApkUri(wrongActionIntent) shouldBe null
+    }
+}

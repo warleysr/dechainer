@@ -201,6 +201,20 @@
             android:noHistory="true"
             android:launchMode="singleInstance"
             android:taskAffinity="" />
+        <activity
+            android:name=".activities.ApkInstallActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Dechainer.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".DechainerDeviceAdminReceiver"
