@@ -56,7 +56,10 @@ fun BrowserRestrictionsScreen(
     }
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_BROWSER_RESTRICTIONS)
 
-    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) { padding ->
+    Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

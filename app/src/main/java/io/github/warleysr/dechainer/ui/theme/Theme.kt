@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -404,7 +405,10 @@ fun DechainerTheme(
         pureBlack = config.pureBlack && isDark && config.preset != AppThemePreset.LIQUID_GLASS
     )
 
-    CompositionLocalProvider(LocalDechainerThemeStyle provides style) {
+    CompositionLocalProvider(
+        LocalDechainerThemeStyle provides style,
+        LocalContentColor provides colorScheme.onBackground
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AppTypography,

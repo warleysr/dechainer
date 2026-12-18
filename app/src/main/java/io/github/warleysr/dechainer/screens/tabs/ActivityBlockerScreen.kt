@@ -84,7 +84,10 @@ fun ActivityBlockerScreen(
         }
     }
 
-    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) { _ ->
+    Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) { _ ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

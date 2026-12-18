@@ -80,6 +80,7 @@ class TrustedAppsLauncherActivity : ComponentActivity() {
                 DechainerBackdrop {
                 Scaffold(
                     containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
                     topBar = {
                         TopAppBar(
                             colors = TopAppBarDefaults.topAppBarColors(

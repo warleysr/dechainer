@@ -19,10 +19,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,71 +53,73 @@ fun DechainerBackdrop(
     val style = LocalDechainerThemeStyle.current
     val colorScheme = MaterialTheme.colorScheme
 
-    if (!style.isLiquidGlass) {
+    CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground) {
+        if (!style.isLiquidGlass) {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(colorScheme.background),
+                content = content
+            )
+            return@CompositionLocalProvider
+        }
+
+        val isDark = style.isDark
+        val baseTop = if (isDark) Color(0xFF071121) else Color(0xFFC7DEF5)
+        val baseMid = if (isDark) Color(0xFF0B182C) else Color(0xFFDCEBF8)
+        val baseBottom = if (isDark) Color(0xFF07101C) else Color(0xFFCDE4EC)
+        val orbPrimary = if (isDark) Color(0xFF1E6BC9).copy(alpha = 0.56f) else Color(0xFF549CEB).copy(alpha = 0.50f)
+        val orbSecondary = if (isDark) Color(0xFF108094).copy(alpha = 0.48f) else Color(0xFF47C1D4).copy(alpha = 0.44f)
+        val orbTertiary = if (isDark) Color(0xFF4B47B0).copy(alpha = 0.42f) else Color(0xFF888CEB).copy(alpha = 0.38f)
+        val orbHighlight = if (isDark) Color(0xFF2B5B99).copy(alpha = 0.30f) else Color(0xFFFFFFFF).copy(alpha = 0.55f)
+
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(colorScheme.background),
+                .background(Brush.verticalGradient(listOf(baseTop, baseMid, baseBottom)))
+                .drawBehind {
+                    val w = size.width
+                    val h = size.height
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(orbPrimary, Color.Transparent),
+                            center = Offset(w * 0.14f, h * 0.14f),
+                            radius = w * 0.85f
+                        ),
+                        radius = w * 0.85f,
+                        center = Offset(w * 0.14f, h * 0.14f)
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(orbSecondary, Color.Transparent),
+                            center = Offset(w * 0.88f, h * 0.40f),
+                            radius = w * 0.82f
+                        ),
+                        radius = w * 0.82f,
+                        center = Offset(w * 0.88f, h * 0.40f)
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(orbTertiary, Color.Transparent),
+                            center = Offset(w * 0.24f, h * 0.82f),
+                            radius = w * 0.84f
+                        ),
+                        radius = w * 0.84f,
+                        center = Offset(w * 0.24f, h * 0.82f)
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(orbHighlight, Color.Transparent),
+                            center = Offset(w * 0.78f, h * 0.12f),
+                            radius = w * 0.65f
+                        ),
+                        radius = w * 0.65f,
+                        center = Offset(w * 0.78f, h * 0.12f)
+                    )
+                },
             content = content
         )
-        return
     }
-
-    val isDark = style.isDark
-    val baseTop = if (isDark) Color(0xFF071121) else Color(0xFFC7DEF5)
-    val baseMid = if (isDark) Color(0xFF0B182C) else Color(0xFFDCEBF8)
-    val baseBottom = if (isDark) Color(0xFF07101C) else Color(0xFFCDE4EC)
-    val orbPrimary = if (isDark) Color(0xFF1E6BC9).copy(alpha = 0.56f) else Color(0xFF549CEB).copy(alpha = 0.50f)
-    val orbSecondary = if (isDark) Color(0xFF108094).copy(alpha = 0.48f) else Color(0xFF47C1D4).copy(alpha = 0.44f)
-    val orbTertiary = if (isDark) Color(0xFF4B47B0).copy(alpha = 0.42f) else Color(0xFF888CEB).copy(alpha = 0.38f)
-    val orbHighlight = if (isDark) Color(0xFF2B5B99).copy(alpha = 0.30f) else Color(0xFFFFFFFF).copy(alpha = 0.55f)
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(baseTop, baseMid, baseBottom)))
-            .drawBehind {
-                val w = size.width
-                val h = size.height
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(orbPrimary, Color.Transparent),
-                        center = Offset(w * 0.14f, h * 0.14f),
-                        radius = w * 0.85f
-                    ),
-                    radius = w * 0.85f,
-                    center = Offset(w * 0.14f, h * 0.14f)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(orbSecondary, Color.Transparent),
-                        center = Offset(w * 0.88f, h * 0.40f),
-                        radius = w * 0.82f
-                    ),
-                    radius = w * 0.82f,
-                    center = Offset(w * 0.88f, h * 0.40f)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(orbTertiary, Color.Transparent),
-                        center = Offset(w * 0.24f, h * 0.82f),
-                        radius = w * 0.84f
-                    ),
-                    radius = w * 0.84f,
-                    center = Offset(w * 0.24f, h * 0.82f)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(orbHighlight, Color.Transparent),
-                        center = Offset(w * 0.78f, h * 0.12f),
-                        radius = w * 0.65f
-                    ),
-                    radius = w * 0.65f,
-                    center = Offset(w * 0.78f, h * 0.12f)
-                )
-            },
-        content = content
-    )
 }
 
 /**
@@ -129,6 +135,11 @@ fun DechainerCard(
 ) {
     val style = LocalDechainerThemeStyle.current
     val colorScheme = MaterialTheme.colorScheme
+    val resolvedContentColor = if (containerColor != null) {
+        colorScheme.contentColorFor(containerColor).takeOrElse { colorScheme.onSurface }
+    } else {
+        colorScheme.onSurface
+    }
 
     if (style.isLiquidGlass) {
         val fill = containerColor ?: if (style.isDark) {
@@ -171,7 +182,9 @@ fun DechainerCard(
                 )
                 .border(BorderStroke(1.2.dp, borderBrush), shape)
         ) {
-            Column(content = content)
+            CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
+                Column(content = content)
+            }
         }
     } else {
         val fill = containerColor ?: colorScheme.surfaceContainerLow
@@ -184,6 +197,7 @@ fun DechainerCard(
             modifier = modifier,
             shape = shape,
             color = fill,
+            contentColor = resolvedContentColor,
             border = BorderStroke(1.dp, borderColor)
         ) {
             Column(content = content)
