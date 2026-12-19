@@ -9,6 +9,7 @@ import io.github.warleysr.dechainer.data.AppGroupRepository
 import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.models.AppGroup
 import io.github.warleysr.dechainer.models.AppItem
+import io.github.warleysr.dechainer.models.SessionLimit
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.TimeWindows
@@ -94,6 +95,11 @@ class AppsViewModel : ViewModel() {
         apps = apps.map { if (it.packageName == packageName) it.copy(timeLimit = limit) else it }
     }
 
+    fun setAppSessionLimit(packageName: String, sessionLimit: SessionLimit) {
+        AppRepository.setAppSessionLimit(packageName, sessionLimit)
+        apps = apps.map { if (it.packageName == packageName) it.copy(sessionLimit = sessionLimit) else it }
+    }
+
     fun setAppTrackBackgroundMedia(packageName: String, enabled: Boolean) {
         AppRepository.setAppTrackBackgroundMedia(packageName, enabled)
         apps = apps.map { if (it.packageName == packageName) it.copy(trackBackgroundMedia = enabled) else it }
@@ -145,6 +151,11 @@ class AppsViewModel : ViewModel() {
 
     fun setGroupTimeLimit(groupId: String, limit: TimeLimit) {
         AppGroupRepository.setGroupTimeLimit(groupId, limit)
+        loadGroups()
+    }
+
+    fun setGroupSessionLimit(groupId: String, sessionLimit: SessionLimit) {
+        AppGroupRepository.setGroupSessionLimit(groupId, sessionLimit)
         loadGroups()
     }
 

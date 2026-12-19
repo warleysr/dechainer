@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.warleysr.dechainer.models.SessionLimit
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.TimeWindows
@@ -77,6 +78,19 @@ private fun cap(minutes: Int) = if (minutes == 0) Int.MAX_VALUE else minutes
 
 fun isLooserLimit(old: TimeLimit, new: TimeLimit) =
     DayOfWeek.entries.any { cap(new.minutesFor(it)) > cap(old.minutesFor(it)) }
+
+/**
+ * Loosening a session limit means: disabling an active limit, increasing max session duration,
+ * or decreasing the mandatory cooldown duration on any day of the week.
+ */
+fun isLooserSessionLimit(old: SessionLimit, new: SessionLimit): Boolean =
+    DayOfWeek.entries.any { day ->
+        val oldCfg = old.forDay(day)
+        val newCfg = new.forDay(day)
+        if (!oldCfg.isSet) return@any false
+        if (!newCfg.isSet) return@any true
+        newCfg.maxMinutes > oldCfg.maxMinutes || newCfg.cooldownMinutes < oldCfg.cooldownMinutes
+    }
 
 /** Windows are the *allowed* periods and an empty list means always allowed: loosening is allowing a minute that wasn't. */
 fun isLooserWindows(old: List<TimeWindow>, new: List<TimeWindow>): Boolean {

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
@@ -51,6 +52,7 @@ import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.models.AppGroup
 import io.github.warleysr.dechainer.models.AppItem
+import io.github.warleysr.dechainer.models.SessionLimit
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindows
 import io.github.warleysr.dechainer.notifications.MediaSessionMonitorService
@@ -88,6 +90,13 @@ fun GroupsManagementDialog(
                                         if (group.timeLimit.isSet) {
                                             Text(
                                                 stringResource(R.string.limit, timeLimitSummary(group.timeLimit)),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        if (group.sessionLimit.isSet) {
+                                            Text(
+                                                stringResource(R.string.session_limit_row, sessionLimitSummary(group.sessionLimit)),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -186,21 +195,58 @@ fun GroupTimeLimitDialog(
 }
 
 @Composable
+fun GroupSessionLimitDialog(
+    title: String,
+    initialLimit: SessionLimit,
+    onDismiss: () -> Unit,
+    onConfirm: (SessionLimit) -> Unit
+) {
+    val sessionState = rememberSessionLimitEditorState(initialLimit)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                SessionLimitEditor(sessionState)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(sessionState.toSessionLimit()) }) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
 fun EditGroupDialog(
     group: AppGroup,
     allApps: List<AppItem>,
     onDismiss: () -> Unit,
-    onSave: (name: String, limit: TimeLimit, windows: TimeWindows, packageNames: Set<String>, trackBackgroundMedia: Boolean) -> Unit,
+    onSave: (
+        name: String,
+        limit: TimeLimit,
+        sessionLimit: SessionLimit,
+        windows: TimeWindows,
+        packageNames: Set<String>,
+        trackBackgroundMedia: Boolean
+    ) -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(group.name) }
     var limit by remember { mutableStateOf(group.timeLimit) }
+    var sessionLimit by remember { mutableStateOf(group.sessionLimit) }
     var windows by remember { mutableStateOf(group.timeWindows) }
     var trackBackgroundMedia by remember { mutableStateOf(group.trackBackgroundMedia) }
     val selectedPackages = remember { mutableStateListOf(*group.packageNames.toTypedArray()) }
     var showTimeLimitDialog by remember { mutableStateOf(false) }
+    var showSessionLimitDialog by remember { mutableStateOf(false) }
     var showTimeWindowsDialog by remember { mutableStateOf(false) }
     var showAppPickerDialog by remember { mutableStateOf(false) }
     var showNotificationAccessDialog by remember { mutableStateOf(false) }
@@ -228,6 +274,15 @@ fun EditGroupDialog(
                         if (limit.isSet)
                             stringResource(R.string.limit, timeLimitSummary(limit))
                         else stringResource(R.string.group_time_limit)
+                    )
+                }
+                TextButton(onClick = { showSessionLimitDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.HourglassTop, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (sessionLimit.isSet)
+                            stringResource(R.string.session_limit_row, sessionLimitSummary(sessionLimit))
+                        else stringResource(R.string.group_session_limit)
                     )
                 }
                 TextButton(onClick = { showTimeWindowsDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -326,7 +381,14 @@ fun EditGroupDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                onSave(name.trim().ifBlank { group.name }, limit, windows, selectedPackages.toSet(), trackBackgroundMedia)
+                onSave(
+                    name.trim().ifBlank { group.name },
+                    limit,
+                    sessionLimit,
+                    windows,
+                    selectedPackages.toSet(),
+                    trackBackgroundMedia
+                )
             }) {
                 Text(stringResource(R.string.confirm))
             }
@@ -344,6 +406,18 @@ fun EditGroupDialog(
             onConfirm = {
                 limit = it
                 showTimeLimitDialog = false
+            }
+        )
+    }
+
+    if (showSessionLimitDialog) {
+        GroupSessionLimitDialog(
+            title = stringResource(R.string.group_session_limit_dialog_title, name.ifBlank { group.name }),
+            initialLimit = sessionLimit,
+            onDismiss = { showSessionLimitDialog = false },
+            onConfirm = {
+                sessionLimit = it
+                showSessionLimitDialog = false
             }
         )
     }

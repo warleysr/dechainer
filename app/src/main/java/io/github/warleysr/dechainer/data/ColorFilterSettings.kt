@@ -29,6 +29,7 @@ object ColorFilterSettings {
     fun scopeKey(mode: ColorFilterMode) = "scope_${mode.name}"
     fun excludedAppsKey(mode: ColorFilterMode) = "excluded_apps_${mode.name}"
     fun onlyAppsKey(mode: ColorFilterMode) = "only_apps_${mode.name}"
+    fun alwaysOnAppsKey(mode: ColorFilterMode) = "always_on_apps_${mode.name}"
 
     /** Hands the old shared windows to every mode, so an existing schedule keeps working unchanged. */
     fun migrate(prefs: SharedPreferences) {
@@ -56,6 +57,11 @@ object ColorFilterSettings {
 
     fun loadOnlyApps(prefs: SharedPreferences, mode: ColorFilterMode): Set<String> =
         prefs.getStringSet(onlyAppsKey(mode), emptySet()) ?: emptySet()
+
+    fun loadAlwaysOnApps(prefs: SharedPreferences, mode: ColorFilterMode): Set<String> =
+        prefs.getStringSet(alwaysOnAppsKey(mode), emptySet()) ?: emptySet()
+
+    fun isLooseningAlwaysOn(from: Set<String>, to: Set<String>): Boolean = !to.containsAll(from)
 
     fun loadCoverage(prefs: SharedPreferences, mode: ColorFilterMode) = ColorFilterScope.Coverage(
         loadScope(prefs, mode), loadExcludedApps(prefs, mode), loadOnlyApps(prefs, mode)
@@ -93,13 +99,22 @@ object ColorFilterSettings {
         prefs: SharedPreferences,
         foregroundPackage: String?,
         minuteOfDay: Int = currentMinuteOfDay()
-    ): Set<ColorFilterMode> = scheduledModes(prefs, minuteOfDay).filter { mode ->
-        val coverage = loadCoverage(prefs, mode)
-        coverage.scope.appliesTo(foregroundPackage, coverage.excludedApps, coverage.onlyApps)
-    }.toSet()
+    ): Set<ColorFilterMode> {
+        if (!isEnabled(prefs)) return emptySet()
+        val scheduled = scheduledModes(prefs, minuteOfDay)
+        return loadModes(prefs).filter { mode ->
+            val alwaysOn = foregroundPackage != null && foregroundPackage in loadAlwaysOnApps(prefs, mode)
+            if (alwaysOn) return@filter true
+            if (mode !in scheduled) return@filter false
+            val coverage = loadCoverage(prefs, mode)
+            coverage.scope.appliesTo(foregroundPackage, coverage.excludedApps, coverage.onlyApps)
+        }.toSet()
+    }
 
     fun dependsOnForegroundApp(prefs: SharedPreferences): Boolean =
-        isEnabled(prefs) && loadModes(prefs).any { loadScope(prefs, it) != ColorFilterScope.DEVICE }
+        isEnabled(prefs) && loadModes(prefs).any {
+            loadScope(prefs, it) != ColorFilterScope.DEVICE || loadAlwaysOnApps(prefs, it).isNotEmpty()
+        }
 
     fun scheduledWindows(prefs: SharedPreferences): List<TimeWindow> =
         loadModes(prefs).flatMap { loadWindows(prefs, it) }

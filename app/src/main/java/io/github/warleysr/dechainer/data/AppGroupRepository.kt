@@ -5,6 +5,8 @@ import androidx.core.content.edit
 import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.DechainerApplication
 import io.github.warleysr.dechainer.models.AppGroup
+import io.github.warleysr.dechainer.models.SessionLimit
+import io.github.warleysr.dechainer.models.SessionLimitConfig
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindow
 import io.github.warleysr.dechainer.models.TimeWindows
@@ -49,12 +51,16 @@ object AppGroupRepository {
     fun deleteGroup(groupId: String) {
         synchronized(lock) { persist(getGroups().filterNot { it.id == groupId }) }
         context.getSharedPreferences(USAGE_PREFS_NAME, Context.MODE_PRIVATE).edit { remove(groupId) }
+        SessionLimitTracker.fromContext(context).remove(SessionLimitTracker.groupKey(groupId))
     }
 
     fun renameGroup(groupId: String, name: String) = updateGroup(groupId) { it.copy(name = name) }
 
     fun setGroupTimeLimit(groupId: String, limit: TimeLimit) =
         updateGroup(groupId) { it.copy(timeLimit = limit) }
+
+    fun setGroupSessionLimit(groupId: String, sessionLimit: SessionLimit) =
+        updateGroup(groupId) { it.copy(sessionLimit = sessionLimit) }
 
     fun setGroupTimeWindows(groupId: String, windows: TimeWindows) =
         updateGroup(groupId) { it.copy(timeWindows = windows) }
@@ -120,6 +126,12 @@ object AppGroupRepository {
                 put("windows", AppTimeWindows.encodeList(group.timeWindows.dailyWindows))
                 group.timeWindows.weeklyWindows?.let { put("weeklyWindows", AppTimeWindows.encodeWeekly(it)) }
                 if (group.trackBackgroundMedia) put("trackBackgroundMedia", true)
+                if (group.sessionLimit.isSet) {
+                    put("sessionLimit", AppSessionLimits.encodeConfig(group.sessionLimit.daily))
+                    group.sessionLimit.weekly?.let {
+                        put("weeklySessionLimit", AppSessionLimits.encodeWeekly(it))
+                    }
+                }
             })
         }
         return array.toString()
@@ -146,13 +158,19 @@ object AppGroupRepository {
                 val weekly = obj.optJSONArray("weeklyLimit")
                     ?.let { arr -> (0 until arr.length()).map { arr.getInt(it) } }
                     ?.takeIf { it.size == DayOfWeek.entries.size }
+                val weeklySession = obj.optJSONArray("weeklySessionLimit")
+                    ?.let { arr -> AppSessionLimits.decodeWeekly(arr) }
+                val dailySession = obj.optJSONObject("sessionLimit")
+                    ?.let { AppSessionLimits.decodeConfig(it) }
+                    ?: SessionLimitConfig.NONE
                 AppGroup(
                     id = obj.getString("id"),
                     name = obj.getString("name"),
                     packageNames = packages,
                     timeLimit = weekly?.let { TimeLimit.perDay(it) } ?: TimeLimit.daily(obj.getInt("limit")),
                     timeWindows = weeklyWindows?.let { TimeWindows.perDay(it) } ?: TimeWindows.daily(windows),
-                    trackBackgroundMedia = obj.optBoolean("trackBackgroundMedia", false)
+                    trackBackgroundMedia = obj.optBoolean("trackBackgroundMedia", false),
+                    sessionLimit = weeklySession?.let { SessionLimit.perDay(it) } ?: SessionLimit(daily = dailySession)
                 )
             }
         } catch (_: Exception) {

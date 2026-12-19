@@ -860,6 +860,12 @@ object ConfigBackupManager {
                 onlyApps = mObj.optJSONArray("onlyApps").toStringSet()
             )
             if (ColorFilterScope.isLoosening(curCov, impCov)) return true
+
+            if (mObj.has("alwaysOnApps")) {
+                val curAlwaysOn = ColorFilterSettings.loadAlwaysOnApps(prefs, mode)
+                val impAlwaysOn = mObj.optJSONArray("alwaysOnApps").toStringSet()
+                if (ColorFilterSettings.isLooseningAlwaysOn(curAlwaysOn, impAlwaysOn)) return true
+            }
         }
         return false
     }
@@ -1026,6 +1032,7 @@ object ConfigBackupManager {
                 put("scope", ColorFilterSettings.loadScope(prefs, mode).name)
                 put("excludedApps", JSONArray(ColorFilterSettings.loadExcludedApps(prefs, mode).sorted()))
                 put("onlyApps", JSONArray(ColorFilterSettings.loadOnlyApps(prefs, mode).sorted()))
+                put("alwaysOnApps", JSONArray(ColorFilterSettings.loadAlwaysOnApps(prefs, mode).sorted()))
             })
         }
         return JSONObject().apply {
@@ -2275,7 +2282,7 @@ object ConfigBackupManager {
         }
 
         val perModeObj = obj.optJSONObject("perMode")
-        val modeUpdates = mutableMapOf<ColorFilterMode, Pair<List<TimeWindow>, ColorFilterScope.Coverage>>()
+        val modeUpdates = mutableMapOf<ColorFilterMode, Triple<List<TimeWindow>, ColorFilterScope.Coverage, Set<String>>>()
         ColorFilterMode.entries.forEach { mode ->
             val mObj = perModeObj?.optJSONObject(mode.name) ?: return@forEach
             val curWindows = ColorFilterSettings.loadWindows(prefs, mode)
@@ -2308,7 +2315,19 @@ object ConfigBackupManager {
                 impCoverage
             }
 
-            modeUpdates[mode] = finalWindows to finalCoverage
+            val curAlwaysOn = ColorFilterSettings.loadAlwaysOnApps(prefs, mode)
+            val impAlwaysOn = if (mObj.has("alwaysOnApps")) mObj.optJSONArray("alwaysOnApps").toStringSet() else curAlwaysOn
+            val alwaysOnLooser = !canLoosen && currentEnabled && mode in currentModes &&
+                ColorFilterSettings.isLooseningAlwaysOn(curAlwaysOn, impAlwaysOn)
+            val finalAlwaysOn = if (alwaysOnLooser) {
+                anyBlocked = true
+                curAlwaysOn + impAlwaysOn
+            } else {
+                impAlwaysOn
+            }
+            if (finalAlwaysOn != curAlwaysOn) anyApplied = true
+
+            modeUpdates[mode] = Triple(finalWindows, finalCoverage, finalAlwaysOn)
         }
 
         if (anyApplied) {
@@ -2318,12 +2337,13 @@ object ConfigBackupManager {
                 putInt(ColorFilterSettings.KEY_NIGHT_LIGHT_INTENSITY, newIntensity)
                 putInt(ColorFilterSettings.KEY_NIGHT_LIGHT_TEMPERATURE, newTemp)
                 putInt(ColorFilterSettings.KEY_EXTRA_DIM_LEVEL, newExtraDim)
-                modeUpdates.forEach { (mode, pair) ->
-                    val (windows, coverage) = pair
+                modeUpdates.forEach { (mode, triple) ->
+                    val (windows, coverage, alwaysOnApps) = triple
                     putString(ColorFilterSettings.windowsKey(mode), AppTimeWindows.encode(windows))
                     putString(ColorFilterSettings.scopeKey(mode), coverage.scope.name)
                     putStringSet(ColorFilterSettings.excludedAppsKey(mode), coverage.excludedApps)
                     putStringSet(ColorFilterSettings.onlyAppsKey(mode), coverage.onlyApps)
+                    putStringSet(ColorFilterSettings.alwaysOnAppsKey(mode), alwaysOnApps)
                 }
             }
             applied.add(SettingKey.COLOR_FILTERS)

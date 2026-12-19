@@ -567,6 +567,8 @@
     <string name="color_filter_scope_except_apps">Todo o dispositivo, exceto alguns apps</string>
     <string name="color_filter_scope_only_apps">Somente em apps específicos</string>
     <string name="color_filter_only_apps_empty">Nenhum app selecionado. Este modo não será ligado.</string>
+    <string name="color_filter_always_on_apps">Apps sempre ativos</string>
+    <string name="color_filter_always_on_apps_desc">Sempre ativo nestes apps, mesmo fora dos horários agendados.</string>
     <string name="color_filter_window_active">%1$s (ativa agora)</string>
     <string name="color_filter_edit_windows">Editar</string>
 
@@ -974,6 +976,20 @@
     <string name="config_backup_reason_device_owner">Requer privilégios de Device Owner</string>
     <string name="config_backup_reason_not_installed">App não instalado neste aparelho</string>
     <string name="config_backup_reason_failed">Não foi possível aplicar</string>
+    <string name="session_limit_title">Limite por sessão (uso contínuo)</string>
+    <string name="session_limit_description">Limita o uso contínuo por sessão e exige uma pausa antes de reabrir. O cronômetro só zera após permanecer fechado por toda a pausa.</string>
+    <string name="session_max_duration_label">Duração máxima da sessão</string>
+    <string name="session_cooldown_duration_label">Intervalo entre sessões</string>
+    <string name="session_limit_summary_with_cooldown">%1$s · %2$s pausa</string>
+    <string name="session_limit_row">Sessão: %1$s</string>
+    <string name="group_session_limit_row">Sessão do grupo: %1$s</string>
+    <string name="group_session_limit">Limite de sessão do grupo</string>
+    <string name="group_session_limit_dialog_title">Limite de sessão para %1$s</string>
+    <string name="session_limit_reached_title">Limite de sessão atingido</string>
+    <string name="session_limit_cooldown_description">Você atingiu o limite de %1$d min contínuos para %2$s. Poderá abrir novamente em %3$s.</string>
+    <string name="session_limit_reached_description">Você atingiu o limite de %1$d min contínuos para %2$s.</string>
+    <string name="session_warning_title">Sessão acabando</string>
+    <string name="session_warning_message">%1$s restantes na sessão de %2$s</string>
 </resources>
 
 

@@ -45,6 +45,7 @@ import kotlin.time.Duration.Companion.seconds
 fun ColorFilterScreen(viewModel: ColorFilterViewModel = viewModel()) {
     var editingWindowsFor by remember { mutableStateOf<ColorFilterMode?>(null) }
     var pickingAppsFor by remember { mutableStateOf<ColorFilterMode?>(null) }
+    var pickingAlwaysOnAppsFor by remember { mutableStateOf<ColorFilterMode?>(null) }
     val context = LocalContext.current
     val isPermanent = remember {
         PermanentRestrictionsManager.isPermanent(context, PermanentRestrictionsManager.KEY_COLOR_FILTER_SETTINGS)
@@ -63,6 +64,11 @@ fun ColorFilterScreen(viewModel: ColorFilterViewModel = viewModel()) {
     val saveCoverage: (ColorFilterMode, ColorFilterScope.Coverage) -> Unit = { mode, newCoverage ->
         val save = { if (!viewModel.updateCoverage(mode, newCoverage)) showLocked() }
         recoveryGate.change(viewModel.isLoosening(mode, newCoverage)) { save() }
+    }
+
+    val saveAlwaysOnApps: (ColorFilterMode, Set<String>) -> Unit = { mode, newApps ->
+        val save = { if (!viewModel.updateAlwaysOnApps(mode, newApps)) showLocked() }
+        recoveryGate.change(viewModel.isLooseningAlwaysOn(mode, newApps)) { save() }
     }
 
     LaunchedEffect(Unit) {
@@ -221,6 +227,13 @@ fun ColorFilterScreen(viewModel: ColorFilterViewModel = viewModel()) {
                             pickingAppsFor = mode
                         }
                     )
+                    ModeAlwaysOnApps(
+                        apps = viewModel.alwaysOnApps(mode),
+                        onPickApps = {
+                            viewModel.loadAppsIfNeeded()
+                            pickingAlwaysOnAppsFor = mode
+                        }
+                    )
                     Spacer(Modifier.height(8.dp))
                 }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -264,6 +277,21 @@ fun ColorFilterScreen(viewModel: ColorFilterViewModel = viewModel()) {
                 pickingAppsFor = null
                 val newCoverage = if (excluding) coverage.copy(excludedApps = draft) else coverage.copy(onlyApps = draft)
                 if (newCoverage != coverage) saveCoverage(mode, newCoverage)
+            }
+        )
+    }
+
+    pickingAlwaysOnAppsFor?.let { mode ->
+        val current = viewModel.alwaysOnApps(mode)
+        var draft by remember(mode) { mutableStateOf(current) }
+        AppPickerDialog(
+            apps = viewModel.apps,
+            isLoading = viewModel.isLoadingApps,
+            isSelected = { it in draft },
+            onToggle = { pkg -> draft = if (pkg in draft) draft - pkg else draft + pkg },
+            onDismiss = {
+                pickingAlwaysOnAppsFor = null
+                if (draft != current) saveAlwaysOnApps(mode, draft)
             }
         )
     }
@@ -382,6 +410,35 @@ private fun ModeScope(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (apps.isEmpty() && coverage.scope == ColorFilterScope.ONLY_APPS)
                     MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onPickApps) { Text(stringResource(R.string.select_apps)) }
+        }
+    }
+}
+
+@Composable
+private fun ModeAlwaysOnApps(
+    apps: Set<String>,
+    onPickApps: () -> Unit
+) {
+    Column(modifier = Modifier.padding(start = 72.dp, end = 16.dp, top = 8.dp)) {
+        Text(
+            stringResource(R.string.color_filter_always_on_apps),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            stringResource(R.string.color_filter_always_on_apps_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (apps.isNotEmpty()) stringResource(R.string.visual_blocking_apps_selected, apps.size)
+                else stringResource(R.string.no_apps),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = onPickApps) { Text(stringResource(R.string.select_apps)) }

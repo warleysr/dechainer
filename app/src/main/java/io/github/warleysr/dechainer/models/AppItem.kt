@@ -16,5 +16,6 @@ data class AppItem(
     val isSuspended: Boolean = false,
     val hasExplicitContent: Boolean = false,
     val isQuickHidden: Boolean = false,
-    val trackBackgroundMedia: Boolean = false
+    val trackBackgroundMedia: Boolean = false,
+    val sessionLimit: SessionLimit = SessionLimit.NONE
 )

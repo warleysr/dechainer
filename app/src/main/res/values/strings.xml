@@ -573,6 +573,8 @@
     <string name="color_filter_scope_except_apps">Whole device, except some apps</string>
     <string name="color_filter_scope_only_apps">Only in specific apps</string>
     <string name="color_filter_only_apps_empty">No app selected. This mode won\'t be turned on.</string>
+    <string name="color_filter_always_on_apps">Always-on apps</string>
+    <string name="color_filter_always_on_apps_desc">Always active in these apps, even outside scheduled time windows.</string>
     <string name="color_filter_window_active">%1$s (active now)</string>
     <string name="color_filter_edit_windows">Edit</string>
 
@@ -985,6 +987,20 @@
     <string name="config_backup_reason_device_owner">Requires Device Owner privileges</string>
     <string name="config_backup_reason_not_installed">App not installed on this device</string>
     <string name="config_backup_reason_failed">Could not be applied</string>
+    <string name="session_limit_title">Session limit (continuous use)</string>
+    <string name="session_limit_description">Limit continuous usage per session and require a break before reopening. The timer only resets after staying closed for the full break.</string>
+    <string name="session_max_duration_label">Max session duration</string>
+    <string name="session_cooldown_duration_label">Break between sessions</string>
+    <string name="session_limit_summary_with_cooldown">%1$s · %2$s break</string>
+    <string name="session_limit_row">Session: %1$s</string>
+    <string name="group_session_limit_row">Group session: %1$s</string>
+    <string name="group_session_limit">Group session limit</string>
+    <string name="group_session_limit_dialog_title">Session limit for %1$s</string>
+    <string name="session_limit_reached_title">Session limit reached</string>
+    <string name="session_limit_cooldown_description">You reached the %1$d min continuous session limit for %2$s. You can open it again in %3$s.</string>
+    <string name="session_limit_reached_description">You reached the %1$d min continuous session limit for %2$s.</string>
+    <string name="session_warning_title">Session ending soon</string>
+    <string name="session_warning_message">%1$s left in your %2$s session</string>
 </resources>
 
 

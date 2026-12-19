@@ -124,7 +124,8 @@ object UsageWarningNotifier {
         stage: UsageAlertStage,
         displayName: String,
         remainingMillis: Long,
-        thresholdMillis: Long
+        thresholdMillis: Long,
+        isSession: Boolean = false
     ) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             Timber.d("UsageWarning: showOrUpdate($key,${stage.id}) - notifications not enabled, skipping notify()")
@@ -140,11 +141,13 @@ object UsageWarningNotifier {
         val totalSeconds = clampedRemaining / 1000
         val timeText = "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 
+        val titleRes = if (isSession) R.string.session_warning_title else R.string.usage_warning_title
+        val msgRes = if (isSession) R.string.session_warning_message else R.string.usage_warning_message
         val views = RemoteViews(context.packageName, R.layout.notification_usage_warning).apply {
-            setTextViewText(R.id.usage_warning_title, localizedContext.getString(R.string.usage_warning_title))
+            setTextViewText(R.id.usage_warning_title, localizedContext.getString(titleRes))
             setTextViewText(
                 R.id.usage_warning_message,
-                localizedContext.getString(R.string.usage_warning_message, timeText, displayName)
+                localizedContext.getString(msgRes, timeText, displayName)
             )
 
             val progress = (fraction * 100).roundToInt().coerceIn(0, 100)

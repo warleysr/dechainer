@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.DechainerApplication
 import io.github.warleysr.dechainer.models.AppItem
+import io.github.warleysr.dechainer.models.SessionLimit
 import io.github.warleysr.dechainer.models.SuspensionReason
 import io.github.warleysr.dechainer.models.TimeLimit
 import io.github.warleysr.dechainer.models.TimeWindows
@@ -43,6 +44,12 @@ object AppRepository {
     private val weeklyLimitsPrefs
         get() = context.getSharedPreferences(AppTimeLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
 
+    private val dailySessionLimitsPrefs
+        get() = context.getSharedPreferences(AppSessionLimits.PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val weeklySessionLimitsPrefs
+        get() = context.getSharedPreferences(AppSessionLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
+
     private val dailyTimeWindowsPrefs
         get() = context.getSharedPreferences(AppTimeWindows.PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -73,6 +80,8 @@ object AppRepository {
     private fun loadAppsFromSystem(): List<AppItem> {
         val limitsPrefs = dailyLimitsPrefs
         val weeklyPrefs = weeklyLimitsPrefs
+        val sessionLimitsPrefs = dailySessionLimitsPrefs
+        val weeklySessionPrefs = weeklySessionLimitsPrefs
         val reopenPrefs = context.getSharedPreferences("reopen_times", Context.MODE_PRIVATE)
         val ratingsPrefs = context.getSharedPreferences("app_ratings", Context.MODE_PRIVATE)
         val dailyWindowsPrefs = dailyTimeWindowsPrefs
@@ -108,7 +117,8 @@ object AppRepository {
                     isSuspended = isSuspended,
                     hasExplicitContent = ratingsPrefs.getBoolean(packageName, false),
                     isQuickHidden = isQuickHidden,
-                    trackBackgroundMedia = AppBackgroundMediaSettings.isEnabled(bgMediaPrefs, packageName)
+                    trackBackgroundMedia = AppBackgroundMediaSettings.isEnabled(bgMediaPrefs, packageName),
+                    sessionLimit = AppSessionLimits.read(sessionLimitsPrefs, weeklySessionPrefs, packageName)
                 )
             }
             .sortedBy { it.name.lowercase() }
@@ -273,6 +283,11 @@ object AppRepository {
     fun setAppTimeLimit(packageName: String, limit: TimeLimit) {
         AppTimeLimits.write(dailyLimitsPrefs, weeklyLimitsPrefs, packageName, limit)
         updateCachedApp(packageName) { it.copy(timeLimit = limit) }
+    }
+
+    fun setAppSessionLimit(packageName: String, sessionLimit: SessionLimit) {
+        AppSessionLimits.write(dailySessionLimitsPrefs, weeklySessionLimitsPrefs, packageName, sessionLimit)
+        updateCachedApp(packageName) { it.copy(sessionLimit = sessionLimit) }
     }
 
     fun setAppTrackBackgroundMedia(packageName: String, enabled: Boolean) {

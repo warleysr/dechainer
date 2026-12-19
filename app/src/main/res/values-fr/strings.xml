@@ -972,4 +972,18 @@
     <string name="config_backup_reason_device_owner">Nécessite les privilèges Device Owner</string>
     <string name="config_backup_reason_not_installed">Application non installée sur cet appareil</string>
     <string name="config_backup_reason_failed">Impossible d\'appliquer</string>
+    <string name="session_limit_title">Limite par session (usage continu)</string>
+    <string name="session_limit_description">Limite l\'utilisation continue par session et impose une pause avant de rouvrir. Le minuteur ne se réinitialise qu\'après la pause complète.</string>
+    <string name="session_max_duration_label">Durée maximale de la session</string>
+    <string name="session_cooldown_duration_label">Pause entre les sessions</string>
+    <string name="session_limit_summary_with_cooldown">%1$s · %2$s pause</string>
+    <string name="session_limit_row">Session : %1$s</string>
+    <string name="group_session_limit_row">Session du groupe : %1$s</string>
+    <string name="group_session_limit">Limite de session du groupe</string>
+    <string name="group_session_limit_dialog_title">Limite de session pour %1$s</string>
+    <string name="session_limit_reached_title">Limite de session atteinte</string>
+    <string name="session_limit_cooldown_description">Vous avez atteint la limite continue de %1$d min pour %2$s. Réouverture possible dans %3$s.</string>
+    <string name="session_limit_reached_description">Vous avez atteint la limite continue de %1$d min pour %2$s.</string>
+    <string name="session_warning_title">Fin de session proche</string>
+    <string name="session_warning_message">%1$s restantes pour votre session %2$s</string>
 </resources>

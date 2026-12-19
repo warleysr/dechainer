@@ -977,4 +977,18 @@
     <string name="config_backup_reason_device_owner">يتطلب صلاحيات مالك الجهاز</string>
     <string name="config_backup_reason_not_installed">التطبيق غير مثبت على هذا الجهاز</string>
     <string name="config_backup_reason_failed">تعذر التطبيق</string>
+    <string name="session_limit_title">حد الجلسة (الاستخدام المستمر)</string>
+    <string name="session_limit_description">يحدد الاستخدام المستمر لكل جلسة ويفرض استراحة قبل إعادة الفتح. لا يُعاد ضبط المؤقت إلا بعد بقاء التطبيق مغلقًا طوال مدة الاستراحة.</string>
+    <string name="session_max_duration_label">المدة القصوى للجلسة</string>
+    <string name="session_cooldown_duration_label">الاستراحة بين الجلسات</string>
+    <string name="session_limit_summary_with_cooldown">%1$s · استراحة %2$s</string>
+    <string name="session_limit_row">الجلسة: %1$s</string>
+    <string name="group_session_limit_row">جلسة المجموعة: %1$s</string>
+    <string name="group_session_limit">حد جلسة المجموعة</string>
+    <string name="group_session_limit_dialog_title">حد الجلسة لـ %1$s</string>
+    <string name="session_limit_reached_title">تم الوصول إلى حد الجلسة</string>
+    <string name="session_limit_cooldown_description">لقد وصلت إلى حد الجلسة المستمرة البالغ %1$d دقيقة لتطبيق %2$s. يمكنك فتحه مجددًا خلال %3$s.</string>
+    <string name="session_limit_reached_description">لقد وصلت إلى حد الجلسة المستمرة البالغ %1$d دقيقة لتطبيق %2$s.</string>
+    <string name="session_warning_title">الجلسة على وشك الانتهاء</string>
+    <string name="session_warning_message">تبقى %1$s في جلسة %2$s</string>
 </resources>

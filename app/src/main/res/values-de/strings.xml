@@ -973,4 +973,18 @@
     <string name="config_backup_reason_device_owner">Erfordert Device-Owner-Rechte</string>
     <string name="config_backup_reason_not_installed">App auf diesem Gerät nicht installiert</string>
     <string name="config_backup_reason_failed">Konnte nicht angewendet werden</string>
+    <string name="session_limit_title">Sitzungslimit (Dauernutzung)</string>
+    <string name="session_limit_description">Begrenzt die ununterbrochene Nutzung pro Sitzung und erzwingt eine Pause vor dem erneuten Öffnen. Der Timer wird erst nach der vollständigen Pause zurückgesetzt.</string>
+    <string name="session_max_duration_label">Maximale Sitzungsdauer</string>
+    <string name="session_cooldown_duration_label">Pause zwischen Sitzungen</string>
+    <string name="session_limit_summary_with_cooldown">%1$s · %2$s Pause</string>
+    <string name="session_limit_row">Sitzung: %1$s</string>
+    <string name="group_session_limit_row">Gruppensitzung: %1$s</string>
+    <string name="group_session_limit">Gruppensitzungslimit</string>
+    <string name="group_session_limit_dialog_title">Sitzungslimit für %1$s</string>
+    <string name="session_limit_reached_title">Sitzungslimit erreicht</string>
+    <string name="session_limit_cooldown_description">Du hast das Sitzungslimit von %1$d Min. für %2$s erreicht. Erneutes Öffnen in %3$s.</string>
+    <string name="session_limit_reached_description">Du hast das Sitzungslimit von %1$d Min. für %2$s erreicht.</string>
+    <string name="session_warning_title">Sitzung endet bald</string>
+    <string name="session_warning_message">Noch %1$s in deiner %2$s-Sitzung</string>
 </resources>

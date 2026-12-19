@@ -46,6 +46,7 @@ import io.github.warleysr.dechainer.activities.EmbeddedBrowserBlockedActivity
 import io.github.warleysr.dechainer.activities.NsfwContentBlockedActivity
 import io.github.warleysr.dechainer.activities.OutsideTimeWindowActivity
 import io.github.warleysr.dechainer.activities.ReopeningLimitActivity
+import io.github.warleysr.dechainer.activities.SessionLimitActivity
 import io.github.warleysr.dechainer.activities.TimeUpActivity
 import io.github.warleysr.dechainer.data.AccessibilityBootProtection
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
@@ -53,8 +54,10 @@ import io.github.warleysr.dechainer.data.ApkUpdateInstaller
 import io.github.warleysr.dechainer.data.AppBackgroundMediaSettings
 import io.github.warleysr.dechainer.data.AppGroupRepository
 import io.github.warleysr.dechainer.data.AppRepository
+import io.github.warleysr.dechainer.data.AppSessionLimits
 import io.github.warleysr.dechainer.data.AppTimeLimits
 import io.github.warleysr.dechainer.data.AppTimeWindows
+import io.github.warleysr.dechainer.data.SessionLimitTracker
 import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.ColorFilterSettings
@@ -79,6 +82,7 @@ import io.github.warleysr.dechainer.models.ColorFilterMode
 import io.github.warleysr.dechainer.models.ScreenBlockMode
 import io.github.warleysr.dechainer.models.ScreenBlockRule
 import io.github.warleysr.dechainer.models.TimeWindow
+import io.github.warleysr.dechainer.models.SessionLimitConfig
 import io.github.warleysr.dechainer.models.UsageAlertStage
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
 import io.github.warleysr.dechainer.notifications.BackgroundMediaDeadlineReceiver
@@ -127,6 +131,9 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     private lateinit var limitPrefs: SharedPreferences
     private lateinit var weeklyLimitPrefs: SharedPreferences
+    private lateinit var sessionLimitPrefs: SharedPreferences
+    private lateinit var weeklySessionLimitPrefs: SharedPreferences
+    private lateinit var sessionTracker: SessionLimitTracker
     private lateinit var usagePrefs: SharedPreferences
     private lateinit var reopenPrefs: SharedPreferences
     private lateinit var timeWindowPrefs: SharedPreferences
@@ -191,6 +198,8 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var usageWarningStages: List<UsageAlertStage> = emptyList()
 
     private var currentWarnKey: String? = null
+    private var currentWarnIsSession: Boolean = false
+    private var currentWarnIsGroup: Boolean = false
 
     private var activeStageId: String? = null
 
@@ -356,7 +365,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         when (prefs) {
-            limitPrefs, weeklyLimitPrefs -> {
+            limitPrefs, weeklyLimitPrefs, sessionLimitPrefs, weeklySessionLimitPrefs -> {
                 if (key == currentPackage) {
                     handler.removeCallbacks(blockRunnable)
                     currentPackage?.let { startTracking(it) }
@@ -855,6 +864,9 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         limitPrefs = getSharedPreferences(AppTimeLimits.PREFS_NAME, MODE_PRIVATE)
         weeklyLimitPrefs = getSharedPreferences(AppTimeLimits.WEEKLY_PREFS_NAME, MODE_PRIVATE)
+        sessionLimitPrefs = getSharedPreferences(AppSessionLimits.PREFS_NAME, MODE_PRIVATE)
+        weeklySessionLimitPrefs = getSharedPreferences(AppSessionLimits.WEEKLY_PREFS_NAME, MODE_PRIVATE)
+        sessionTracker = SessionLimitTracker.fromContext(applicationContext)
         usagePrefs = getSharedPreferences("internal_usage_stats", MODE_PRIVATE)
         reopenPrefs = getSharedPreferences("reopen_times", MODE_PRIVATE)
         timeWindowPrefs = getSharedPreferences(AppTimeWindows.PREFS_NAME, MODE_PRIVATE)
@@ -883,6 +895,8 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         limitPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         weeklyLimitPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        sessionLimitPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        weeklySessionLimitPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         reopenPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         timeWindowPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
         weeklyTimeWindowPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
@@ -999,6 +1013,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         unregisterReceiver(screenReceiver)
         limitPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         weeklyLimitPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        sessionLimitPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        weeklySessionLimitPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         reopenPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         timeWindowPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         weeklyTimeWindowPrefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
@@ -2168,7 +2184,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     private fun getControlledPackages(): Array<String> {
         val restrictedGroupPackages = AppGroupRepository.getGroups()
-            .filter { it.timeLimit.isSet || it.timeWindows.isNotEmpty() }
+            .filter { it.timeLimit.isSet || it.timeWindows.isNotEmpty() || it.sessionLimit.isSet }
             .flatMap { it.packageNames }
         val screenRulePackages = compiledScreenRules
             .mapNotNull { it.rule.packageName.takeIf { pkg -> pkg.isNotBlank() } }
@@ -2179,6 +2195,8 @@ class DechainerAccessibilityService : AccessibilityService() {
             .union(screenRulePackages)
             .union(limitPrefs.all.keys)
             .union(weeklyLimitPrefs.all.keys)
+            .union(sessionLimitPrefs.all.keys)
+            .union(weeklySessionLimitPrefs.all.keys)
             .union(reopenPrefs.all.keys)
             .union(timeWindowPrefs.all.keys)
             .union(weeklyTimeWindowPrefs.all.keys)
@@ -2487,7 +2505,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         val appLimitMinutes: Int,
         val groupLimitMinutes: Int,
         val windows: List<TimeWindow>,
-        val trackBackgroundMedia: Boolean
+        val trackBackgroundMedia: Boolean,
+        val appSessionLimit: SessionLimitConfig,
+        val groupSessionLimit: SessionLimitConfig
     )
 
     private fun trackingConfigFor(pkg: String): TrackingConfig {
@@ -2495,16 +2515,19 @@ class DechainerAccessibilityService : AccessibilityService() {
         val appWindows = AppTimeWindows.read(timeWindowPrefs, weeklyTimeWindowPrefs, pkg).todayWindows()
         val appLimitMinutes = AppTimeLimits.read(limitPrefs, weeklyLimitPrefs, pkg).todayMinutes()
         val appBgMedia = AppBackgroundMediaSettings.isEnabled(backgroundMediaPrefs, pkg)
+        val appSessionLimit = AppSessionLimits.read(sessionLimitPrefs, weeklySessionLimitPrefs, pkg).today()
         return if (group != null) {
             TrackingConfig(
                 group = group,
                 appLimitMinutes = appLimitMinutes,
                 groupLimitMinutes = group.timeLimit.todayMinutes(),
                 windows = TimeWindow.intersect(group.timeWindows.todayWindows(), appWindows),
-                trackBackgroundMedia = appBgMedia || group.trackBackgroundMedia
+                trackBackgroundMedia = appBgMedia || group.trackBackgroundMedia,
+                appSessionLimit = appSessionLimit,
+                groupSessionLimit = group.sessionLimit.today()
             )
         } else {
-            TrackingConfig(null, appLimitMinutes, 0, appWindows, appBgMedia)
+            TrackingConfig(null, appLimitMinutes, 0, appWindows, appBgMedia, appSessionLimit, SessionLimitConfig.NONE)
         }
     }
 
@@ -2512,6 +2535,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         handler.removeCallbacks(warnTickRunnable)
 
         val config = trackingConfigFor(pkg)
+        val nowWallMs = System.currentTimeMillis()
 
         if (config.windows.isNotEmpty()) {
             val nowMinute = currentMinuteOfDay()
@@ -2526,12 +2550,40 @@ class DechainerAccessibilityService : AccessibilityService() {
             )
         }
 
+        // Check session cooldowns first (both app and group).
+        val appSessionKey = SessionLimitTracker.appKey(pkg)
+        val groupSessionKey = config.group?.let { SessionLimitTracker.groupKey(it.id) }
+        val appCooldownMs = sessionTracker.prepareForEnter(appSessionKey, config.appSessionLimit, nowWallMs)
+        val groupCooldownMs = if (groupSessionKey != null) {
+            sessionTracker.prepareForEnter(groupSessionKey, config.groupSessionLimit, nowWallMs)
+        } else 0L
+
+        if (appCooldownMs > 0L || groupCooldownMs > 0L) {
+            val blockByGroup = groupCooldownMs >= appCooldownMs && config.group != null && config.groupSessionLimit.isSet
+            val until = if (blockByGroup) nowWallMs + groupCooldownMs else nowWallMs + appCooldownMs
+            val sessionMinutes = if (blockByGroup) config.groupSessionLimit.maxMinutes else config.appSessionLimit.maxMinutes
+            executeBlocking(
+                sessionCooldown = true,
+                sessionMinutes = sessionMinutes,
+                sessionCooldownUntilMs = until,
+                sessionByGroup = blockByGroup
+            )
+            return
+        }
+
         val remainingSecondsReopening = getRemainingSecondsToReopen(pkg)
-        if (config.appLimitMinutes <= 0 && config.groupLimitMinutes <= 0 && remainingSecondsReopening <= 0) return
+        if (config.appLimitMinutes <= 0 && config.groupLimitMinutes <= 0 &&
+            !config.appSessionLimit.isSet && !config.groupSessionLimit.isSet &&
+            remainingSecondsReopening <= 0
+        ) return
 
         var appRemaining: Long? = null
         var groupRemaining: Long? = null
+        var appSessionRemaining: Long? = null
+        var groupSessionRemaining: Long? = null
         var limitReached = false
+        var sessionLimitReached = false
+        var sessionReachedByGroup = false
 
         if (config.appLimitMinutes > 0) {
             val remaining = TimeUnit.MINUTES.toMillis(config.appLimitMinutes.toLong()) - usagePrefs.getLong(pkg, 0L)
@@ -2548,37 +2600,90 @@ class DechainerAccessibilityService : AccessibilityService() {
             executeBlocking()
             return
         }
-        val remainingMillis = listOfNotNull(appRemaining, groupRemaining).minOrNull()
+
+        if (config.appSessionLimit.isSet) {
+            val remaining = sessionTracker.getRemainingSessionMs(appSessionKey, config.appSessionLimit, nowWallMs)
+            if (remaining <= 0L) {
+                sessionLimitReached = true
+            } else {
+                appSessionRemaining = remaining
+            }
+        }
+
+        if (groupSessionKey != null && config.groupSessionLimit.isSet) {
+            val remaining = sessionTracker.getRemainingSessionMs(groupSessionKey, config.groupSessionLimit, nowWallMs)
+            if (remaining <= 0L) {
+                sessionLimitReached = true
+                sessionReachedByGroup = true
+            } else {
+                groupSessionRemaining = remaining
+            }
+        }
+
+        if (sessionLimitReached) {
+            val until = if (sessionReachedByGroup && groupSessionKey != null) {
+                sessionTracker.triggerCooldown(groupSessionKey, config.groupSessionLimit, nowWallMs)
+            } else {
+                sessionTracker.triggerCooldown(appSessionKey, config.appSessionLimit, nowWallMs)
+            }
+            val sessionMinutes = if (sessionReachedByGroup) config.groupSessionLimit.maxMinutes else config.appSessionLimit.maxMinutes
+            executeBlocking(
+                sessionCooldown = true,
+                sessionMinutes = sessionMinutes,
+                sessionCooldownUntilMs = until,
+                sessionByGroup = sessionReachedByGroup
+            )
+            return
+        }
+
+        val remainingMillis = listOfNotNull(appRemaining, groupRemaining, appSessionRemaining, groupSessionRemaining).minOrNull()
         if (remainingMillis != null) {
             handler.postDelayed(blockRunnable, remainingMillis)
         }
 
-        scheduleUsageWarning(pkg, config, appRemaining, groupRemaining)
+        scheduleUsageWarning(pkg, config, appRemaining, groupRemaining, appSessionRemaining, groupSessionRemaining)
 
         if (remainingSecondsReopening > 0)
             executeBlocking(reopening = true, remainingSeconds = remainingSecondsReopening)
     }
 
-    private fun scheduleUsageWarning(pkg: String, config: TrackingConfig, appRemaining: Long?, groupRemaining: Long?) {
+    private fun scheduleUsageWarning(
+        pkg: String,
+        config: TrackingConfig,
+        appRemaining: Long?,
+        groupRemaining: Long?,
+        appSessionRemaining: Long? = null,
+        groupSessionRemaining: Long? = null
+    ) {
         currentWarnKey = null
+        currentWarnIsSession = false
+        currentWarnIsGroup = false
         activeStageId = null
         if (!usageWarningEnabled || usageWarningStages.isEmpty()) return
 
-        val useGroup = groupRemaining != null && config.group != null &&
-            (appRemaining == null || groupRemaining < appRemaining)
-        val key = when {
-            useGroup -> config.group!!.id
-            appRemaining != null -> pkg
-            else -> return
+        data class Candidate(val key: String, val remaining: Long, val isGroup: Boolean, val isSession: Boolean)
+        val candidates = buildList {
+            if (appRemaining != null) add(Candidate(pkg, appRemaining, isGroup = false, isSession = false))
+            if (groupRemaining != null && config.group != null) {
+                add(Candidate(config.group.id, groupRemaining, isGroup = true, isSession = false))
+            }
+            if (appSessionRemaining != null) {
+                add(Candidate(SessionLimitTracker.appKey(pkg), appSessionRemaining, isGroup = false, isSession = true))
+            }
+            if (groupSessionRemaining != null && config.group != null) {
+                add(Candidate(SessionLimitTracker.groupKey(config.group.id), groupSessionRemaining, isGroup = true, isSession = true))
+            }
         }
-        val remaining = if (useGroup) groupRemaining!! else appRemaining!!
+        val best = candidates.minByOrNull { it.remaining } ?: return
 
-        currentWarnKey = key
+        currentWarnKey = best.key
+        currentWarnIsGroup = best.isGroup
+        currentWarnIsSession = best.isSession
 
         val farthestMillis = stageMillis(usageWarningStages.first())
-        if (remaining > farthestMillis) {
-            Timber.d("UsageWarning: schedule($key) - outside every stage, entering farthest in ${remaining - farthestMillis}ms")
-            handler.postDelayed(warnTickRunnable, remaining - farthestMillis)
+        if (best.remaining > farthestMillis) {
+            Timber.d("UsageWarning: schedule(${best.key}) - outside every stage, entering farthest in ${best.remaining - farthestMillis}ms")
+            handler.postDelayed(warnTickRunnable, best.remaining - farthestMillis)
         } else {
             tickUsageWarning()
         }
@@ -2594,17 +2699,31 @@ class DechainerAccessibilityService : AccessibilityService() {
 
         val config = trackingConfigFor(pkg)
         val now = SystemClock.elapsedRealtime()
-        val isGroupKey = config.group?.id == key
+        val nowWallMs = System.currentTimeMillis()
+        val isGroupKey = currentWarnIsGroup
+        val isSessionKey = currentWarnIsSession
 
         val remaining = when {
-            isGroupKey && config.groupLimitMinutes > 0 -> {
+            isSessionKey && isGroupKey && config.group != null && config.groupSessionLimit.isSet -> {
+                val live = synchronized(usageLock) {
+                    usageTracker.liveMillisForGroup(config.group.packageNames, now)
+                }
+                sessionTracker.getRemainingSessionMs(key, config.groupSessionLimit, nowWallMs, live)
+            }
+            isSessionKey && !isGroupKey && config.appSessionLimit.isSet -> {
+                val live = synchronized(usageLock) {
+                    usageTracker.liveMillisForApp(pkg, now)
+                }
+                sessionTracker.getRemainingSessionMs(key, config.appSessionLimit, nowWallMs, live)
+            }
+            !isSessionKey && isGroupKey && config.group != null && config.groupLimitMinutes > 0 -> {
                 val used = synchronized(usageLock) {
                     groupUsagePrefs.getLong(key, 0L) +
                         usageTracker.liveMillisForGroup(config.group.packageNames, now)
                 }
                 TimeUnit.MINUTES.toMillis(config.groupLimitMinutes.toLong()) - used
             }
-            !isGroupKey && config.appLimitMinutes > 0 -> {
+            !isSessionKey && !isGroupKey && config.appLimitMinutes > 0 -> {
                 val used = synchronized(usageLock) {
                     usagePrefs.getLong(pkg, 0L) + usageTracker.liveMillisForApp(pkg, now)
                 }
@@ -2612,7 +2731,7 @@ class DechainerAccessibilityService : AccessibilityService() {
             }
             else -> return
         }
-        Timber.d("UsageWarning: tick($key) pkg=$pkg remaining=${remaining}ms")
+        Timber.d("UsageWarning: tick($key) pkg=$pkg session=$isSessionKey remaining=${remaining}ms")
 
         if (remaining <= 0) {
             activeStageId?.let { UsageWarningNotifier.cancel(applicationContext, key, it) }
@@ -2645,7 +2764,8 @@ class DechainerAccessibilityService : AccessibilityService() {
             val displayName = if (isGroupKey) config.group?.name ?: key else appLabel(pkg)
             val barMillis = stageMillis(usageWarningStages.first())
             UsageWarningNotifier.showOrUpdate(
-                applicationContext, key, enteredStage, displayName, remaining, barMillis
+                applicationContext, key, enteredStage, displayName, remaining, barMillis,
+                isSession = isSessionKey
             )
         }
 
@@ -2677,6 +2797,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     private fun persistUsageDelta(delta: ActiveUsageTracker.UsageDelta) {
         if (delta.isEmpty) return
+        val nowWallMs = System.currentTimeMillis()
         var appUsageUpdated = false
         delta.activePackages.forEach { pkg ->
             val config = trackingConfigFor(pkg)
@@ -2685,6 +2806,14 @@ class DechainerAccessibilityService : AccessibilityService() {
             if (hasIndividualLimit || hasGroupLimit) {
                 usagePrefs.edit { putLong(pkg, usagePrefs.getLong(pkg, 0L) + delta.elapsedMs) }
                 appUsageUpdated = true
+            }
+            if (config.appSessionLimit.isSet) {
+                sessionTracker.recordUsage(
+                    SessionLimitTracker.appKey(pkg),
+                    config.appSessionLimit,
+                    delta.elapsedMs,
+                    nowWallMs
+                )
             }
         }
         if (appUsageUpdated) {
@@ -2704,6 +2833,17 @@ class DechainerAccessibilityService : AccessibilityService() {
             if (group != null && group.timeLimit.todayMinutes() > 0) {
                 groupUsagePrefs.edit {
                     putLong(groupId, groupUsagePrefs.getLong(groupId, 0L) + delta.elapsedMs)
+                }
+            }
+            if (group != null) {
+                val sessionCfg = group.sessionLimit.today()
+                if (sessionCfg.isSet) {
+                    sessionTracker.recordUsage(
+                        SessionLimitTracker.groupKey(groupId),
+                        sessionCfg,
+                        delta.elapsedMs,
+                        nowWallMs
+                    )
                 }
             }
         }
@@ -2742,7 +2882,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         val eligible = rawPlaying.filter { pkg ->
             val config = trackingConfigFor(pkg)
             config.trackBackgroundMedia &&
-                (config.appLimitMinutes > 0 || config.groupLimitMinutes > 0 || config.windows.isNotEmpty())
+                (config.appLimitMinutes > 0 || config.groupLimitMinutes > 0 ||
+                    config.appSessionLimit.isSet || config.groupSessionLimit.isSet || config.windows.isNotEmpty())
         }.toSet()
 
         synchronized(usageLock) {
@@ -2789,7 +2930,10 @@ class DechainerAccessibilityService : AccessibilityService() {
 
             var appRemaining: Long? = null
             var groupRemaining: Long? = null
+            var appSessionRemaining: Long? = null
+            var groupSessionRemaining: Long? = null
             var limitReached = false
+            val nowWallMs = System.currentTimeMillis()
 
             if (config.appLimitMinutes > 0) {
                 val remaining = TimeUnit.MINUTES.toMillis(config.appLimitMinutes.toLong()) -
@@ -2803,12 +2947,44 @@ class DechainerAccessibilityService : AccessibilityService() {
                 if (remaining <= 0L) limitReached = true else groupRemaining = remaining
             }
 
+            if (config.appSessionLimit.isSet) {
+                val key = SessionLimitTracker.appKey(pkg)
+                if (sessionTracker.getRemainingCooldownMs(key, nowWallMs) > 0L) {
+                    limitReached = true
+                } else {
+                    val remaining = sessionTracker.getRemainingSessionMs(key, config.appSessionLimit, nowWallMs)
+                    if (remaining <= 0L) {
+                        sessionTracker.triggerCooldown(key, config.appSessionLimit, nowWallMs)
+                        limitReached = true
+                    } else {
+                        appSessionRemaining = remaining
+                    }
+                }
+            }
+
+            if (config.group != null && config.groupSessionLimit.isSet) {
+                val key = SessionLimitTracker.groupKey(config.group.id)
+                if (sessionTracker.getRemainingCooldownMs(key, nowWallMs) > 0L) {
+                    limitReached = true
+                } else {
+                    val remaining = sessionTracker.getRemainingSessionMs(key, config.groupSessionLimit, nowWallMs)
+                    if (remaining <= 0L) {
+                        sessionTracker.triggerCooldown(key, config.groupSessionLimit, nowWallMs)
+                        limitReached = true
+                    } else {
+                        groupSessionRemaining = remaining
+                    }
+                }
+            }
+
             if (limitReached) {
                 executeBackgroundMediaBlocking(pkg, outsideWindow = false)
                 continue
             }
 
-            val pkgDeadline = listOfNotNull(appRemaining, groupRemaining, windowRemainingMs).minOrNull()
+            val pkgDeadline = listOfNotNull(
+                appRemaining, groupRemaining, appSessionRemaining, groupSessionRemaining, windowRemainingMs
+            ).minOrNull()
             if (pkgDeadline != null) {
                 earliestDeadlineMs = if (earliestDeadlineMs == null) pkgDeadline else minOf(earliestDeadlineMs, pkgDeadline)
             }
@@ -2832,7 +3008,11 @@ class DechainerAccessibilityService : AccessibilityService() {
         if (!outsideWindow) {
             usageWarningStages.forEach { stage ->
                 UsageWarningNotifier.cancel(applicationContext, pkg, stage.id)
-                config.group?.let { UsageWarningNotifier.cancel(applicationContext, it.id, stage.id) }
+                UsageWarningNotifier.cancel(applicationContext, SessionLimitTracker.appKey(pkg), stage.id)
+                config.group?.let { group ->
+                    UsageWarningNotifier.cancel(applicationContext, group.id, stage.id)
+                    UsageWarningNotifier.cancel(applicationContext, SessionLimitTracker.groupKey(group.id), stage.id)
+                }
             }
         }
     }
@@ -2866,7 +3046,15 @@ class DechainerAccessibilityService : AccessibilityService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    private fun executeBlocking(reopening: Boolean = false, remainingSeconds: Int = 0, outsideWindow: Boolean = false) {
+    private fun executeBlocking(
+        reopening: Boolean = false,
+        remainingSeconds: Int = 0,
+        outsideWindow: Boolean = false,
+        sessionCooldown: Boolean = false,
+        sessionMinutes: Int = 0,
+        sessionCooldownUntilMs: Long = 0L,
+        sessionByGroup: Boolean = false
+    ) {
         val pkg = currentPackage ?: return
         val config = trackingConfigFor(pkg)
 
@@ -2890,11 +3078,70 @@ class DechainerAccessibilityService : AccessibilityService() {
         if (!reopening && !outsideWindow) {
             usageWarningStages.forEach { stage ->
                 UsageWarningNotifier.cancel(applicationContext, pkg, stage.id)
-                config.group?.let { UsageWarningNotifier.cancel(applicationContext, it.id, stage.id) }
+                UsageWarningNotifier.cancel(applicationContext, SessionLimitTracker.appKey(pkg), stage.id)
+                UsageWarningNotifier.reset(applicationContext, SessionLimitTracker.appKey(pkg), stage.id)
+                config.group?.let { group ->
+                    UsageWarningNotifier.cancel(applicationContext, group.id, stage.id)
+                    UsageWarningNotifier.cancel(applicationContext, SessionLimitTracker.groupKey(group.id), stage.id)
+                    UsageWarningNotifier.reset(applicationContext, SessionLimitTracker.groupKey(group.id), stage.id)
+                }
             }
         }
 
         val individualAppName = appLabel(pkg)
+
+        if (sessionCooldown) {
+            val displayName = if (sessionByGroup && config.group != null) config.group.name else individualAppName
+            val intent = Intent(this, SessionLimitActivity::class.java).apply {
+                flags = FLAG_ACTIVITY_NEW_TASK
+                putExtra(SessionLimitActivity.EXTRA_APP_NAME, displayName)
+                putExtra(SessionLimitActivity.EXTRA_SESSION_MINUTES, sessionMinutes)
+                putExtra(SessionLimitActivity.EXTRA_COOLDOWN_UNTIL_MS, sessionCooldownUntilMs)
+            }
+            startActivity(intent)
+            return
+        }
+
+        // Check if blockRunnable fired because a session limit (rather than a daily limit) ran out.
+        if (!reopening && !outsideWindow) {
+            val nowWallMs = System.currentTimeMillis()
+            val appDailyReached = config.appLimitMinutes > 0 &&
+                usagePrefs.getLong(pkg, 0L) >= TimeUnit.MINUTES.toMillis(config.appLimitMinutes.toLong())
+            val groupDailyReached = config.group != null && config.groupLimitMinutes > 0 &&
+                groupUsagePrefs.getLong(config.group.id, 0L) >= TimeUnit.MINUTES.toMillis(config.groupLimitMinutes.toLong())
+            if (!appDailyReached && !groupDailyReached) {
+                val appKey = SessionLimitTracker.appKey(pkg)
+                val groupKey = config.group?.let { SessionLimitTracker.groupKey(it.id) }
+                val appCd = if (config.appSessionLimit.isSet) sessionTracker.getRemainingCooldownMs(appKey, nowWallMs) else 0L
+                val groupCd = if (groupKey != null && config.groupSessionLimit.isSet) {
+                    sessionTracker.getRemainingCooldownMs(groupKey, nowWallMs)
+                } else 0L
+                val appSessZero = config.appSessionLimit.isSet &&
+                    sessionTracker.getRemainingSessionMs(appKey, config.appSessionLimit, nowWallMs) <= 0L
+                val groupSessZero = groupKey != null && config.groupSessionLimit.isSet &&
+                    sessionTracker.getRemainingSessionMs(groupKey, config.groupSessionLimit, nowWallMs) <= 0L
+
+                if (appCd > 0L || groupCd > 0L || appSessZero || groupSessZero) {
+                    val byGroup = (groupCd >= appCd && groupCd > 0L) || (groupCd == 0L && appCd == 0L && groupSessZero)
+                    val until = when {
+                        byGroup && groupCd > 0L -> nowWallMs + groupCd
+                        byGroup && groupKey != null -> sessionTracker.triggerCooldown(groupKey, config.groupSessionLimit, nowWallMs)
+                        appCd > 0L -> nowWallMs + appCd
+                        else -> sessionTracker.triggerCooldown(appKey, config.appSessionLimit, nowWallMs)
+                    }
+                    val mins = if (byGroup) config.groupSessionLimit.maxMinutes else config.appSessionLimit.maxMinutes
+                    val displayName = if (byGroup && config.group != null) config.group.name else individualAppName
+                    val intent = Intent(this, SessionLimitActivity::class.java).apply {
+                        flags = FLAG_ACTIVITY_NEW_TASK
+                        putExtra(SessionLimitActivity.EXTRA_APP_NAME, displayName)
+                        putExtra(SessionLimitActivity.EXTRA_SESSION_MINUTES, mins)
+                        putExtra(SessionLimitActivity.EXTRA_COOLDOWN_UNTIL_MS, until)
+                    }
+                    startActivity(intent)
+                    return
+                }
+            }
+        }
 
         // For a plain limit block, name and blame whichever cap actually ran out: the app's own,
         // or (when both are exhausted) the shared group cap, since that's the one still binding.

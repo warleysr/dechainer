@@ -41,6 +41,10 @@ class ColorFilterViewModel : ViewModel() {
         ColorFilterMode.entries.associateWith { ColorFilterSettings.loadCoverage(prefs, it) }
     )
 
+    private var alwaysOnAppsByMode by mutableStateOf(
+        ColorFilterMode.entries.associateWith { ColorFilterSettings.loadAlwaysOnApps(prefs, it) }
+    )
+
     var nightLightIntensity by mutableIntStateOf(ColorFilterSettings.nightLightIntensity(prefs))
         private set
 
@@ -70,6 +74,8 @@ class ColorFilterViewModel : ViewModel() {
     fun windows(mode: ColorFilterMode): List<TimeWindow> = windowsByMode[mode].orEmpty()
 
     fun coverage(mode: ColorFilterMode): ColorFilterScope.Coverage = coverageByMode.getValue(mode)
+
+    fun alwaysOnApps(mode: ColorFilterMode): Set<String> = alwaysOnAppsByMode[mode].orEmpty()
 
     fun activeWindows(mode: ColorFilterMode): List<TimeWindow> =
         if (enabled && mode in modes) ColorFilterSettings.activeWindows(windows(mode), minuteOfDay) else emptyList()
@@ -154,6 +160,17 @@ class ColorFilterViewModel : ViewModel() {
             putStringSet(ColorFilterSettings.excludedAppsKey(mode), newCoverage.excludedApps)
             putStringSet(ColorFilterSettings.onlyAppsKey(mode), newCoverage.onlyApps)
         }
+        return true
+    }
+
+    fun isLooseningAlwaysOn(mode: ColorFilterMode, newApps: Set<String>): Boolean =
+        ColorFilterSettings.isLooseningAlwaysOn(alwaysOnApps(mode), newApps)
+
+    fun updateAlwaysOnApps(mode: ColorFilterMode, newApps: Set<String>): Boolean {
+        refresh()
+        if (isLooseningAlwaysOn(mode, newApps) && isLocked(mode)) return false
+        alwaysOnAppsByMode = alwaysOnAppsByMode + (mode to newApps)
+        prefs.edit { putStringSet(ColorFilterSettings.alwaysOnAppsKey(mode), newApps) }
         return true
     }
 

@@ -972,4 +972,18 @@
     <string name="config_backup_reason_device_owner">Requiere privilegios de Device Owner</string>
     <string name="config_backup_reason_not_installed">App no instalada en este dispositivo</string>
     <string name="config_backup_reason_failed">No se pudo aplicar</string>
+    <string name="session_limit_title">Límite por sesión (uso continuo)</string>
+    <string name="session_limit_description">Limita el uso continuo por sesión y exige una pausa antes de volver a abrir. El contador solo se reinicia tras permanecer cerrado toda la pausa.</string>
+    <string name="session_max_duration_label">Duración máxima de la sesión</string>
+    <string name="session_cooldown_duration_label">Pausa entre sesiones</string>
+    <string name="session_limit_summary_with_cooldown">%1$s · %2$s pausa</string>
+    <string name="session_limit_row">Sesión: %1$s</string>
+    <string name="group_session_limit_row">Sesión del grupo: %1$s</string>
+    <string name="group_session_limit">Límite de sesión del grupo</string>
+    <string name="group_session_limit_dialog_title">Límite de sesión para %1$s</string>
+    <string name="session_limit_reached_title">Límite de sesión alcanzado</string>
+    <string name="session_limit_cooldown_description">Alcanzaste el límite de %1$d min continuos para %2$s. Podrás abrirlo de nuevo en %3$s.</string>
+    <string name="session_limit_reached_description">Alcanzaste el límite de %1$d min continuos para %2$s.</string>
+    <string name="session_warning_title">Sesión por terminar</string>
+    <string name="session_warning_message">%1$s restantes en tu sesión de %2$s</string>
 </resources>
