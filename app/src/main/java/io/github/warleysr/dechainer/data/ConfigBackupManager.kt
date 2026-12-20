@@ -756,6 +756,9 @@ object ConfigBackupManager {
         val curDuration = prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_DURATION_MINUTES, VisualBlockingSettings.DEFAULT_SUSPEND_DURATION_MINUTES)
         if (obj.optInt("suspendDurationMinutes", curDuration).coerceAtLeast(1) < curDuration) return true
 
+        val curDisallowScreenshots = prefs.getBoolean(VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, false)
+        if (curDisallowScreenshots && !obj.optBoolean("disallowScreenshots", curDisallowScreenshots)) return true
+
         return false
     }
 
@@ -986,6 +989,7 @@ object ConfigBackupManager {
             put("suspendBlockCount", prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_BLOCK_COUNT, VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT))
             put("suspendWindowMinutes", prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_WINDOW_MINUTES, VisualBlockingSettings.DEFAULT_SUSPEND_WINDOW_MINUTES))
             put("suspendDurationMinutes", prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_DURATION_MINUTES, VisualBlockingSettings.DEFAULT_SUSPEND_DURATION_MINUTES))
+            put("disallowScreenshots", prefs.getBoolean(VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, false))
         }
     }
 
@@ -1632,6 +1636,7 @@ object ConfigBackupManager {
         val currentSuspendCount = prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_BLOCK_COUNT, VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT)
         val currentSuspendWindow = prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_WINDOW_MINUTES, VisualBlockingSettings.DEFAULT_SUSPEND_WINDOW_MINUTES)
         val currentSuspendDuration = prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_DURATION_MINUTES, VisualBlockingSettings.DEFAULT_SUSPEND_DURATION_MINUTES)
+        val currentDisallowScreenshots = prefs.getBoolean(VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, false)
 
         var anyApplied = false
         var anyBlockedLoosening = false
@@ -1742,6 +1747,15 @@ object ConfigBackupManager {
             importedSuspendDuration
         }
 
+        val importedDisallowScreenshots = obj.optBoolean("disallowScreenshots", currentDisallowScreenshots)
+        val newDisallowScreenshots = if (!canLoosen && currentDisallowScreenshots && !importedDisallowScreenshots) {
+            anyBlockedLoosening = true
+            true
+        } else {
+            if (importedDisallowScreenshots != currentDisallowScreenshots) anyApplied = true
+            importedDisallowScreenshots
+        }
+
         if (anyApplied) {
             prefs.edit {
                 putBoolean(VisualBlockingSettings.KEY_ENABLED, newEnabled)
@@ -1758,6 +1772,7 @@ object ConfigBackupManager {
                 putInt(VisualBlockingSettings.KEY_SUSPEND_BLOCK_COUNT, newSuspendCount)
                 putInt(VisualBlockingSettings.KEY_SUSPEND_WINDOW_MINUTES, newSuspendWindow)
                 putInt(VisualBlockingSettings.KEY_SUSPEND_DURATION_MINUTES, newSuspendDuration)
+                putBoolean(VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, newDisallowScreenshots)
             }
             applied.add(SettingKey.VISUAL_BLOCKING)
         }

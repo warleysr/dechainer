@@ -166,4 +166,21 @@ class NsfwScanWindowsTest {
         assertFalse(NsfwScanWindows.isConfirmed(chat, 1_000, feed, 2_000, 4_000))
         assertFalse(NsfwScanWindows.isConfirmed(null, 0, feed, 0, 4_000))
     }
+
+    @Test
+    fun `planned crops carry their window id and translate cleanly to window-local coordinates`() {
+        val bottomHalf = window(feed, bounds = Rect(100, 1000, 1000, 2000), focused = true, id = 42)
+        val region = NsfwScanWindows.Regions(listOf(Rect(200, 1200, 700, 1700)), videoLike = false)
+        val plan = NsfwScanWindows.plan(
+            targets = select(bottomHalf),
+            front = bottomHalf,
+            regionsOf = { region },
+            fallbackPkg = null,
+            fallback = { null }
+        )
+        assertEquals(1, plan.crops.size)
+        val crop = plan.crops.single()
+        assertEquals(42, crop.windowId)
+        assertEquals(Rect(100, 200, 600, 700), crop.toWindowLocalRect())
+    }
 }

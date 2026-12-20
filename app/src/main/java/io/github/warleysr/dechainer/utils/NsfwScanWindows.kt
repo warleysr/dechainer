@@ -94,7 +94,21 @@ object NsfwScanWindows {
         }
 
     /** One crop to classify: [rect] in screen pixels, attributed to [pkg]. */
-    data class Crop(val pkg: String, val rect: Rect)
+    data class Crop(
+        val pkg: String,
+        val rect: Rect,
+        val windowId: Int? = null,
+        val windowOriginX: Int = 0,
+        val windowOriginY: Int = 0
+    ) {
+        /** Translates [rect] from screen coordinates into coordinates relative to its window. */
+        fun toWindowLocalRect(): Rect = Rect(
+            rect.left - windowOriginX,
+            rect.top - windowOriginY,
+            rect.right - windowOriginX,
+            rect.bottom - windowOriginY
+        )
+    }
 
     /** Media regions found in one window's tree, and whether one of them looks like a video player. */
     data class Regions(val rects: List<Rect>, val videoLike: Boolean)
@@ -143,7 +157,9 @@ object NsfwScanWindows {
                 if (clipped.isNotEmpty() && found.videoLike) rescan = true
                 clipped
             }
-            (if (isFront) frontCrops else extraCrops) += rects.map { Crop(pkg, it) }
+            (if (isFront) frontCrops else extraCrops) += rects.map {
+                Crop(pkg, it, windowId = window.id, windowOriginX = window.bounds.left, windowOriginY = window.bounds.top)
+            }
         }
         if (front == null && fallbackPkg != null) {
             fallback()?.let { found ->

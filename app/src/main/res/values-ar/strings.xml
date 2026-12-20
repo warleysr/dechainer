@@ -477,6 +477,9 @@
     <string name="visual_blocking_suspend_duration">مدة التعليق (بالدقائق)</string>
     <string name="visual_blocking_suspend_duration_desc">المدة التي يبقى فيها التطبيق معلّقًا</string>
     <string name="visual_blocking_suspend_summary">إذا بلغ عدد مرات حظر التطبيق %1$d خلال %2$d د، فسيُعلَّق لمدة %3$d د ثم يُلغى تعليقه تلقائيًا.</string>
+    <string name="visual_blocking_disallow_screenshots">منع لقطات الشاشة</string>
+    <string name="visual_blocking_disallow_screenshots_desc">يمنع لقطات الشاشة وتسجيلها أثناء وجود تطبيق مراقَب في المقدّمة ويعيدها عند مغادرته</string>
+    <string name="visual_blocking_disallow_screenshots_unsupported">هذا الخيار غير متاح في الإصدارات الأقدم من Android 14</string>
     <string name="visual_blocking_show_triggers">إظهار سبب الحظر</string>
     <string name="visual_blocking_show_triggers_desc">يعرض الفئة والنسبة اللتين أدّتا إلى كل حظر، مخفيّتين حتى تلمسهما، في شاشة الحظر وفي سجلّ الحظر. ويؤدي إيقاف هذا الخيار إلى محو السجلّ.</string>
     <string name="visual_blocking_tap_to_show">المس لعرض سبب الحظر</string>

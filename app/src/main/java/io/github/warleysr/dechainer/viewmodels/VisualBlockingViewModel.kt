@@ -86,6 +86,11 @@ class VisualBlockingViewModel : ViewModel() {
     )
         private set
 
+    var disallowScreenshots by mutableStateOf(
+        prefs.getBoolean(VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, false)
+    )
+        private set
+
     var apps by mutableStateOf<List<AppItem>>(emptyList())
         private set
 
@@ -210,6 +215,11 @@ class VisualBlockingViewModel : ViewModel() {
     fun updateSuspendDurationMinutes(value: Int) {
         suspendDurationMinutes = value
         if (value >= 1) prefs.edit { putInt(VisualBlockingSettings.KEY_SUSPEND_DURATION_MINUTES, value) }
+    }
+
+    fun updateDisallowScreenshots(value: Boolean) {
+        disallowScreenshots = value
+        prefs.edit { putBoolean(VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, value) }
     }
 
     fun loadApps() {

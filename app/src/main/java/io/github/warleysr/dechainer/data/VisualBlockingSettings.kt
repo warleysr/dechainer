@@ -2,6 +2,7 @@ package io.github.warleysr.dechainer.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import io.github.warleysr.dechainer.utils.NsfwContentDetector
 
 /**
@@ -57,6 +58,14 @@ object VisualBlockingSettings {
     const val KEY_SUSPEND_BLOCK_COUNT = "suspend_block_count"
     const val KEY_SUSPEND_WINDOW_MINUTES = "suspend_window_minutes"
     const val KEY_SUSPEND_DURATION_MINUTES = "suspend_duration_minutes"
+
+    // When enabled (Android 14+), shows an invisible FLAG_SECURE accessibility overlay while a
+    // monitored app is in the foreground so user screenshots/recordings are blocked while
+    // takeScreenshotOfWindow still captures the underlying app cleanly. Off by default.
+    const val KEY_DISALLOW_SCREENSHOTS = "disallow_screenshots"
+
+    fun isDisallowScreenshotsSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
+        sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
     val DEFAULT_TARGET_PACKAGES: Set<String> = setOf("com.reddit.frontpage")
 

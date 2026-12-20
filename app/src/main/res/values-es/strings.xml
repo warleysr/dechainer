@@ -477,6 +477,9 @@
     <string name="visual_blocking_suspend_duration">Tiempo de suspensión (minutos)</string>
     <string name="visual_blocking_suspend_duration_desc">Cuánto tiempo permanece suspendida la app</string>
     <string name="visual_blocking_suspend_summary">Si la app se bloquea %1$d veces en %2$d minutos, se suspenderá durante %3$d minutos y se liberará automáticamente después.</string>
+    <string name="visual_blocking_disallow_screenshots">Prohibir capturas de pantalla</string>
+    <string name="visual_blocking_disallow_screenshots_desc">Bloquea capturas y grabación de pantalla mientras una app supervisada está en primer plano y las restaura al salir</string>
+    <string name="visual_blocking_disallow_screenshots_unsupported">Esta opción no está disponible en versiones anteriores a Android 14</string>
     <string name="visual_blocking_show_triggers">Mostrar qué activó los bloqueos</string>
     <string name="visual_blocking_show_triggers_desc">Muestra la categoría y la puntuación de cada bloqueo, ocultas hasta que las toques, en la pantalla de bloqueo y en tu historial. Desactivar esto borra el historial.</string>
     <string name="visual_blocking_tap_to_show">Toca para ver qué lo activó</string>

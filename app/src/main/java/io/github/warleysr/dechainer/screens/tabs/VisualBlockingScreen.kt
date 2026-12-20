@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -335,6 +336,40 @@ fun VisualBlockingScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
+        }
+
+        item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+
+        item {
+            val screenshotsSupported = remember { VisualBlockingSettings.isDisallowScreenshotsSupported() }
+            val toggleDisallowScreenshots = {
+                val target = !viewModel.disallowScreenshots
+                recoveryGate.change(loosening = !target) {
+                    viewModel.updateDisallowScreenshots(target)
+                }
+            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.visual_blocking_disallow_screenshots)) },
+                supportingContent = {
+                    if (screenshotsSupported) {
+                        Text(stringResource(R.string.visual_blocking_disallow_screenshots_desc))
+                    } else {
+                        Text(
+                            stringResource(R.string.visual_blocking_disallow_screenshots_unsupported),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                leadingContent = { Icon(Icons.Outlined.NoPhotography, null) },
+                trailingContent = {
+                    Switch(
+                        checked = screenshotsSupported && viewModel.disallowScreenshots,
+                        enabled = screenshotsSupported,
+                        onCheckedChange = { toggleDisallowScreenshots() }
+                    )
+                },
+                modifier = if (screenshotsSupported) Modifier.clickable { toggleDisallowScreenshots() } else Modifier
+            )
         }
 
         item { HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }

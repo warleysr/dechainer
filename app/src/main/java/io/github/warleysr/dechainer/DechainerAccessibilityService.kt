@@ -99,7 +99,9 @@ import io.github.warleysr.dechainer.utils.BlockedWordMatcher
 import io.github.warleysr.dechainer.utils.EmbeddedBrowserDetector
 import io.github.warleysr.dechainer.utils.NsfwContentDetector
 import io.github.warleysr.dechainer.utils.NsfwScanWindows
+import androidx.annotation.RequiresApi
 import io.github.warleysr.dechainer.utils.ScreenRuleMatcher
+import io.github.warleysr.dechainer.utils.SecureScreenOverlay
 import io.github.warleysr.dechainer.utils.WindowHierarchyTracker
 import org.jsoup.HttpStatusException
 import kotlinx.coroutines.CoroutineScope
@@ -109,7 +111,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
 import timber.log.Timber
 import java.util.concurrent.Executors
 import kotlin.math.max
@@ -192,6 +196,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var nsfwSuspendBlockCount: Int = VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT
     private var nsfwSuspendWindowMinutes: Int = VisualBlockingSettings.DEFAULT_SUSPEND_WINDOW_MINUTES
     private var nsfwSuspendDurationMinutes: Int = VisualBlockingSettings.DEFAULT_SUSPEND_DURATION_MINUTES
+    private var nsfwDisallowScreenshots: Boolean = false
 
     // Sliding-window block counter + persisted deadlines of the timed suspensions above.
     private lateinit var nsfwSuspensionTracker: VisualBlockingSuspensionTracker
@@ -320,6 +325,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                     lastForegroundPackage = currentPackage
                     stopTrackingAndSave(screenOff = true)
                     currentPackage = null
+                    syncVisualBlockingScreenshotRestriction()
                     windowHierarchyTracker.reset()
                     activeWordBlockTracker.reset()
                     evaluateBackgroundMedia()
@@ -338,6 +344,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                             persistUsageDelta(delta)
                         }
                         startTracking(it)
+                        syncVisualBlockingScreenshotRestriction()
                         evaluateBackgroundMedia()
                     }
                 }
@@ -477,6 +484,10 @@ class DechainerAccessibilityService : AccessibilityService() {
             VisualBlockingSettings.KEY_SUSPEND_DURATION_MINUTES,
             VisualBlockingSettings.DEFAULT_SUSPEND_DURATION_MINUTES
         )
+        nsfwDisallowScreenshots = visualBlockingPrefs.getBoolean(
+            VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, false
+        )
+        syncVisualBlockingScreenshotRestriction()
     }
 
     private fun updateUsageWarningSettings() {
@@ -534,6 +545,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     }
 
     private val nightLightOverlay by lazy { NightLightOverlay(this) }
+    private val secureScreenOverlay by lazy { SecureScreenOverlay(this) }
 
     private var colorFilterForegroundPackage: String? = null
     private var colorFilterAppliedModes: Set<ColorFilterMode> = emptySet()
@@ -607,6 +619,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         private const val NSFW_DIAG_MAX_NODES = 40
         private const val KEY_ACCESSIBILITY_ADDED_DISALLOW_INSTALL_APPS =
             "accessibility_added_disallow_install_apps"
+        private const val KEY_VISUAL_BLOCKING_APPLIED_DISALLOW_SCREENSHOTS =
+            "visual_blocking_applied_disallow_screenshots"
 
         var isRunning by mutableStateOf(false)
             private set
@@ -954,6 +968,12 @@ class DechainerAccessibilityService : AccessibilityService() {
                 dpm.clearUserRestriction(admin, UserManager.DISALLOW_INSTALL_APPS)
             }
         }
+        if (securityPrefs.getBoolean(KEY_VISUAL_BLOCKING_APPLIED_DISALLOW_SCREENSHOTS, false)) {
+            securityPrefs.edit { remove(KEY_VISUAL_BLOCKING_APPLIED_DISALLOW_SCREENSHOTS) }
+            if (dpm.isDeviceOwnerApp(packageName)) {
+                runCatching { dpm.setScreenCaptureDisabled(admin, false) }
+            }
+        }
         ApkUpdateInstaller.restoreUnknownSourcesRestrictionsIfIdle(applicationContext)
 
         val packageFilter = IntentFilter().apply {
@@ -1052,6 +1072,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         // The deadlines stay persisted, so restoreNsfwSuspensions() picks them up on reconnect.
         nsfwSuspensionReleases.values.forEach { handler.removeCallbacks(it) }
         nsfwSuspensionReleases.clear()
+        restoreVisualBlockingScreenshotRestriction()
         stopTrackingAndSave()
         synchronized(usageLock) {
             val delta = usageTracker.clear(SystemClock.elapsedRealtime()) { pkg ->
@@ -1109,6 +1130,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                 if (className != null && className.startsWith(packageName)) {
                     stopTrackingAndSave()
                     currentPackage = null
+                    syncVisualBlockingScreenshotRestriction()
                     windowHierarchyTracker.reset()
                     activeWordBlockTracker.reset()
                     syncBackgroundMediaMonitor()
@@ -1276,6 +1298,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         if (nsfwEnabled && newPackage in nsfwTargetPackages) {
             warmUpNsfwDetector()
         }
+        syncVisualBlockingScreenshotRestriction()
     }
 
     /**
@@ -1652,6 +1675,11 @@ class DechainerAccessibilityService : AccessibilityService() {
             }
             if (plan.crops.isEmpty()) {
                 finishNsfwScan(plan.rescan)
+                return@launch
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && secureScreenOverlay.isShowing) {
+                scanWindowsWithTakeScreenshotOfWindow(plan.crops, plan.rescan)
                 return@launch
             }
 
@@ -2070,6 +2098,110 @@ class DechainerAccessibilityService : AccessibilityService() {
         restore.reapply.forEach { (pkg, until) ->
             suspendPackage(pkg, reason = SuspensionReason.VISUAL_BLOCKING)
             scheduleNsfwSuspensionRelease(pkg, until)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private suspend fun scanWindowsWithTakeScreenshotOfWindow(
+        crops: List<NsfwScanWindows.Crop>,
+        rescan: Boolean
+    ) {
+        try {
+            val byWindow = linkedMapOf<Int, MutableList<NsfwScanWindows.Crop>>()
+            for (crop in crops) {
+                val wid = crop.windowId ?: continue
+                byWindow.getOrPut(wid) { mutableListOf() }.add(crop)
+            }
+            if (byWindow.isEmpty()) return
+
+            var hit: Pair<String, VisualBlockingTrigger>? = null
+            for ((windowId, windowCrops) in byWindow) {
+                val bitmap = captureWindowBitmap(windowId) ?: continue
+                val localCrops = windowCrops.map { it.copy(rect = it.toWindowLocalRect()) }
+                hit = withContext(nsfwDispatcher) {
+                    try {
+                        firstHit(bitmap, localCrops)
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+                if (hit != null) break
+            }
+
+            val nowMs = SystemClock.elapsedRealtime()
+            if (hit != null) {
+                onNsfwHit(hit.first, hit.second, nowMs)
+            } else if (nowMs - pendingNsfwViolationTimestamp > NSFW_PENDING_RESET_MS) {
+                pendingNsfwViolationPkg = null
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "NSFW window scan failed")
+        } finally {
+            finishNsfwScan(rescan)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private suspend fun captureWindowBitmap(windowId: Int): Bitmap? =
+        suspendCancellableCoroutine { cont ->
+            try {
+                takeScreenshotOfWindow(windowId, nsfwExecutor, object : TakeScreenshotCallback {
+                    override fun onSuccess(result: ScreenshotResult) {
+                        val hardwareBitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                        result.hardwareBuffer.close()
+                        if (hardwareBitmap == null) {
+                            Timber.w("NSFW scan: failed to wrap window screenshot hardware buffer (windowId=$windowId)")
+                            if (cont.isActive) cont.resume(null)
+                            return
+                        }
+                        val copy = try {
+                            hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        } catch (e: Exception) {
+                            Timber.w(e, "NSFW scan: failed to copy window screenshot (windowId=$windowId)")
+                            null
+                        } finally {
+                            hardwareBitmap.recycle()
+                        }
+                        if (cont.isActive) cont.resume(copy)
+                    }
+
+                    override fun onFailure(errorCode: Int) {
+                        Timber.w("NSFW scan: takeScreenshotOfWindow failed (windowId=$windowId, errorCode=$errorCode)")
+                        if (cont.isActive) cont.resume(null)
+                    }
+                })
+            } catch (e: Exception) {
+                Timber.e(e, "NSFW scan: takeScreenshotOfWindow threw (windowId=$windowId)")
+                if (cont.isActive) cont.resume(null)
+            }
+        }
+
+    private fun syncVisualBlockingScreenshotRestriction() {
+        val shouldShow = VisualBlockingSettings.isDisallowScreenshotsSupported() &&
+            nsfwEnabled &&
+            nsfwDisallowScreenshots &&
+            currentPackage != null &&
+            currentPackage in nsfwTargetPackages
+
+        val apply = {
+            if (shouldShow) {
+                secureScreenOverlay.show()
+            } else {
+                secureScreenOverlay.hide()
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            apply()
+        } else {
+            handler.post(apply)
+        }
+    }
+
+    private fun restoreVisualBlockingScreenshotRestriction() {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            secureScreenOverlay.hide()
+        } else {
+            handler.post { secureScreenOverlay.hide() }
         }
     }
 

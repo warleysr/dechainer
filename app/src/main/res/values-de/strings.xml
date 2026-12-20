@@ -478,6 +478,9 @@
     <string name="visual_blocking_suspend_duration">Pausendauer (Minuten)</string>
     <string name="visual_blocking_suspend_duration_desc">Wie lange die App pausiert bleibt</string>
     <string name="visual_blocking_suspend_summary">Wird die App innerhalb von %2$d Minuten %1$d-mal blockiert, wird sie für %3$d Minuten pausiert und danach automatisch wieder freigegeben.</string>
+    <string name="visual_blocking_disallow_screenshots">Screenshots verbieten</string>
+    <string name="visual_blocking_disallow_screenshots_desc">Blockiert Screenshots und Bildschirmaufnahmen, solange eine überwachte App im Vordergrund ist, und hebt die Sperre beim Verlassen wieder auf</string>
+    <string name="visual_blocking_disallow_screenshots_unsupported">Diese Option ist unter Android-Versionen vor Android 14 nicht verfügbar</string>
     <string name="visual_blocking_show_triggers">Auslöser von Blockierungen anzeigen</string>
     <string name="visual_blocking_show_triggers_desc">Zeigt Kategorie und Wert hinter jeder Blockierung (erst nach Antippen sichtbar) auf dem Sperrbildschirm und im Blockierungsverlauf an. Beim Deaktivieren wird der Verlauf gelöscht.</string>
     <string name="visual_blocking_tap_to_show">Tippen, um den Auslöser anzuzeigen</string>
