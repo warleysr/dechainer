@@ -27,6 +27,13 @@ class BrowserRestrictionsManager(
         const val EXTENSION_INSTALL_BLOCKLIST_KEY = "ExtensionInstallBlocklist"
         const val INCOGNITO_MODE_AVAILABILITY_KEY = "IncognitoModeAvailability"
         const val INCOGNITO_MODE_DISABLED = 1
+        const val DNS_OVER_HTTPS_MODE_KEY = "DnsOverHttpsMode"
+        const val DNS_OVER_HTTPS_MODE_OFF = "off"
+
+        fun isHiddenFromManagedConfigurations(key: String): Boolean {
+            return key.equals("URLBlocklist", ignoreCase = true) ||
+                key.equals(DNS_OVER_HTTPS_MODE_KEY, ignoreCase = true)
+        }
     }
 
     private fun isGenericWebFilter(filter: IntentFilter?): Boolean {
@@ -212,6 +219,32 @@ class BrowserRestrictionsManager(
         return applied
     }
 
+    /**
+     * Forcefully disables DNS-over-HTTPS (`DnsOverHttpsMode = "off"`) via managed app restrictions
+     * on every supported browser (or the subset in [packageNames]) so browsers cannot bypass
+     * Android's Private DNS.
+     * Returns the package names to which the policy was applied.
+     */
+    fun applyDnsOverHttpsRestriction(packageNames: Collection<String>? = null): List<String> {
+        val targets = packageNames ?: getPossibleBrowsers().map { it.activityInfo.packageName }
+        val applied = mutableListOf<String>()
+
+        targets.forEach { packageName ->
+            if (!supportsRestrictions(packageName)) return@forEach
+            val bundle = Bundle().apply {
+                putString(DNS_OVER_HTTPS_MODE_KEY, DNS_OVER_HTTPS_MODE_OFF)
+            }
+            try {
+                AppRepository.setApplicationRestrictions(packageName, bundle, merge = true)
+                applied.add(packageName)
+            } catch (_: SecurityException) {
+                // App is not currently Device Owner; skip silently.
+            }
+        }
+
+        return applied
+    }
+
     fun applyRestrictions(installed: Boolean = false) {
         val prefs = context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE)
         val json = prefs.getString("blocked_lists_json", null)
@@ -233,6 +266,7 @@ class BrowserRestrictionsManager(
             }
 
             putStringArray(EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("*"))
+            putString(DNS_OVER_HTTPS_MODE_KEY, DNS_OVER_HTTPS_MODE_OFF)
 
             if (installed)
                 putBoolean("ForceGoogleSafeSearch", true)

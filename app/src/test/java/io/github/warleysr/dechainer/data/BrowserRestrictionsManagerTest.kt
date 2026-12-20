@@ -172,6 +172,10 @@ class BrowserRestrictionsManagerTest {
             arrayOf("*"),
             applied.getStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
         )
+        assertEquals(
+            BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_OFF,
+            applied.getString(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY)
+        )
         assertTrue(applied.getBoolean("ForceGoogleSafeSearch", false))
     }
 
@@ -289,5 +293,65 @@ class BrowserRestrictionsManagerTest {
 
         assertTrue(customManager.supportsRestrictions("com.android.chrome"))
         assertFalse(customManager.supportsRestrictions("net.quetta.browser"))
+    }
+
+    @Test
+    fun `applyDnsOverHttpsRestriction disables DoH on supported browsers and skips unsupported ones`() {
+        val chromePkg = "com.android.chrome"
+        val firefoxPkg = "org.mozilla.firefox"
+        registerBrowser(chromePkg)
+        registerBrowser(firefoxPkg)
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        // Pre-populate Chrome with an existing policy and an enabled DoH mode to verify overwrite + merge
+        dpm.setApplicationRestrictions(
+            DeviceAdmin.component,
+            chromePkg,
+            android.os.Bundle().apply {
+                putBoolean("ForceGoogleSafeSearch", true)
+                putString(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY, "secure")
+            }
+        )
+
+        val fullRestrictions = listOf(
+            RestrictionEntry(RestrictionEntry.TYPE_STRING, "URLBlocklist"),
+            RestrictionEntry(RestrictionEntry.TYPE_BOOLEAN, "ForceGoogleSafeSearch"),
+            RestrictionEntry(RestrictionEntry.TYPE_STRING, BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY),
+            RestrictionEntry(RestrictionEntry.TYPE_STRING, BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY)
+        )
+
+        val customManager = BrowserRestrictionsManager(
+            context = context,
+            nonCompliantPackageChecker = { false },
+            manifestRestrictionsProvider = { pkg ->
+                if (pkg == chromePkg) fullRestrictions else null
+            }
+        )
+
+        val applied = customManager.applyDnsOverHttpsRestriction()
+
+        assertEquals(listOf(chromePkg), applied)
+        val chromeRestrictions = dpm.getApplicationRestrictions(DeviceAdmin.component, chromePkg)
+        assertEquals(
+            BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_OFF,
+            chromeRestrictions.getString(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY)
+        )
+        assertTrue(chromeRestrictions.getBoolean("ForceGoogleSafeSearch", false))
+        assertFalse(
+            dpm.getApplicationRestrictions(DeviceAdmin.component, firefoxPkg)
+                .containsKey(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY)
+        )
+    }
+
+    @Test
+    fun `isHiddenFromManagedConfigurations hides URLBlocklist and DnsOverHttpsMode`() {
+        assertTrue(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("URLBlocklist"))
+        assertTrue(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("urlblocklist"))
+        assertTrue(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("DnsOverHttpsMode"))
+        assertTrue(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("dnsoverhttpsmode"))
+        assertFalse(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("ForceGoogleSafeSearch"))
+        assertFalse(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("IncognitoModeAvailability"))
     }
 }

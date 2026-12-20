@@ -185,7 +185,7 @@ fun AppRestrictionsScreen(
 ) {
     val availableRestrictions = remember(app.packageName) {
         viewModel.getAvailableRestrictions(app.packageName)
-            .filter { !it.key.equals("URLBlocklist", ignoreCase = true) }
+            .filter { !BrowserRestrictionsManager.isHiddenFromManagedConfigurations(it.key) }
     }
     val currentRestrictions = remember(app.packageName) {
         viewModel.getApplicationRestrictions(app.packageName)
@@ -200,11 +200,12 @@ fun AppRestrictionsScreen(
     var showResetDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val permanentKey = remember(app.packageName) {
-        if (BrowserRestrictionsManager(context).supportsRestrictions(app.packageName))
-            PermanentRestrictionsManager.KEY_BROWSER_RESTRICTIONS
-        else null
+    val isSupportedBrowser = remember(app.packageName) {
+        BrowserRestrictionsManager(context).supportsRestrictions(app.packageName)
     }
+    val permanentKey = if (isSupportedBrowser) {
+        PermanentRestrictionsManager.KEY_BROWSER_RESTRICTIONS
+    } else null
     val recoveryGate = rememberRecoveryGate(permanentKey)
 
     val activeCount = states.count { it.isManaged }
@@ -431,6 +432,14 @@ fun AppRestrictionsScreen(
                     if (urls != null) bundle.putStringArray("URLBlocklist", urls)
                 }
                 states.filter { it.isManaged }.forEach { it.writeToBundle(bundle) }
+                if (isSupportedBrowser ||
+                    currentRestrictions.containsKey(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY)
+                ) {
+                    bundle.putString(
+                        BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY,
+                        BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_OFF
+                    )
+                }
 
                 recoveryGate.change(isLooserRestrictions(currentRestrictions, bundle)) {
                     viewModel.setApplicationRestrictions(app.packageName, bundle, merge = false)

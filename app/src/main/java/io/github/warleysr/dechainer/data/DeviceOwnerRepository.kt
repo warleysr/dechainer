@@ -289,12 +289,17 @@ object DeviceOwnerRepository {
             ColorFilterController.grantPermissionViaShizuku(context)
             BatteryOptimization.grantViaShizuku(context)
             MediaSessionMonitorService.grantViaShizuku(context)
+            BrowserRestrictionsManager(context).applyDnsOverHttpsRestriction()
         }
         return commandOutput
     }
 
     fun setPrivateDNS(host: String): Int {
-        return dpm.setGlobalPrivateDnsModeSpecifiedHost(adminName, host)
+        val result = dpm.setGlobalPrivateDnsModeSpecifiedHost(adminName, host)
+        if (result == DevicePolicyManager.PRIVATE_DNS_SET_NO_ERROR) {
+            BrowserRestrictionsManager(context).applyDnsOverHttpsRestriction()
+        }
+        return result
     }
 
     fun getPrivateDNS(): String? {

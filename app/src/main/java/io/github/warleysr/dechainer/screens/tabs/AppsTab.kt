@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
+import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.screens.common.NoDeviceOwnerPrivileges
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.durationText
@@ -322,7 +323,7 @@ fun AppsScreen(
             currentGroupName = viewModel.groupFor(app.packageName)?.name,
             onManageRestrictions = {
                 val available = deviceOwnerViewModel.getAvailableRestrictions(app.packageName)
-                    .filter { !it.key.equals("URLBlocklist", ignoreCase = true) }
+                    .filter { !BrowserRestrictionsManager.isHiddenFromManagedConfigurations(it.key) }
                 if (available.isEmpty()) {
                     showNoRestrictionsDialog = app
                 } else {

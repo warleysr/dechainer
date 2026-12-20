@@ -15,6 +15,7 @@ import android.provider.Settings
 import io.github.warleysr.dechainer.data.AccessibilityBootProtection
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.AppRepository
+import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
@@ -149,6 +150,10 @@ class DechainerApplication : Application() {
 
         applicationScope.launch {
             NonCompliantBrowsers.syncIfNeeded(this@DechainerApplication)
+        }
+
+        applicationScope.launch {
+            BrowserRestrictionsManager(this@DechainerApplication).applyDnsOverHttpsRestriction()
         }
 
         releaseOrphanedColorFilters()
