@@ -286,6 +286,8 @@
     <string name="app_reopening_description">أعدت فتح {appName} بسرعة بعد إغلاقه. يمكنك فتحه مجددًا بعد {seconds} ث.</string>
     <string name="blocked_word">كلمة محظورة!</string>
     <string name="blocked_word_description">تم رصد كلمة محظورة. أغلق التطبيق وانشغل بشيء آخر!</string>
+    <string name="blocked_word_suspended">تكرّر رصد كلمات محظورة، لذا عُلِّق هذا التطبيق لمدة %1$d د. انشغل بشيء آخر!</string>
+    <string name="blocked_words_suspend_desc">بدلًا من الاكتفاء بإغلاق التطبيق عند كل تفعيل، يُعلَّق لفترة إذا تكرّر رصد كلمات محظورة</string>
     <string name="blocked_words_feat">الكلمات المحظورة</string>
     <string name="blocked_words_feat_description">يحظر الكلمات التي قد تؤدي إلى محتوى غير مرغوب فيه في التطبيقات</string>
     <string name="add_word">إضافة كلمة</string>
@@ -672,6 +674,7 @@
     <string name="suspension_reason_torrent">تطبيق تورنت / P2P</string>
     <string name="suspension_reason_18_plus">مصنّف 18+ / محتوى فاضح</string>
     <string name="suspension_reason_visual_blocking">حظر المحتوى المرئي (غير لائق)</string>
+    <string name="suspension_reason_blocked_words">الكلمات المحظورة (تكرار التفعيل)</string>
     <string name="suspension_reason_impulse">قفل لحظة الضعف نشط</string>
     <string name="suspension_reason_focus">وضع التركيز نشط</string>
     <string name="suspension_reason_accessibility_disabled">تم إيقاف خدمة إمكانية الوصول</string>

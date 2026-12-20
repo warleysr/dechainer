@@ -227,7 +227,10 @@ object AppRepository {
     fun setAppSuspended(packageName: String, suspended: Boolean) {
         setManualSuspension(packageName, suspended)
         dpm.setPackagesSuspended(adminName, arrayOf(packageName), suspended)
-        if (!suspended) VisualBlockingSuspensionTracker(context).endSuspension(packageName)
+        if (!suspended) {
+            VisualBlockingSuspensionTracker(context).endSuspension(packageName)
+            BlockedWordsSuspensionTracker(context).endSuspension(packageName)
+        }
         updateCachedApp(packageName) { it.copy(isSuspended = suspended) }
         if (suspended) {
             SuspensionLogRepository.log(context, packageName, SuspensionReason.MANUAL)

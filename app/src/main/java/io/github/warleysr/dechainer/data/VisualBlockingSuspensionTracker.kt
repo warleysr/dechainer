@@ -20,10 +20,13 @@ import java.util.concurrent.TimeUnit
  * a reboot; the trade-off is that moving the system clock backwards extends a suspension, which is
  * the safe direction to fail for this feature.
  */
-class VisualBlockingSuspensionTracker(context: Context) {
+open class VisualBlockingSuspensionTracker(
+    context: Context,
+    prefsName: String = PREFS_NAME
+) {
 
     private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
     /**
      * Records one block for [pkg] and reports whether that was the [requiredHits]-th one inside

@@ -287,6 +287,8 @@
     <string name="app_reopening_description">Você abriu o {appName} muito rapidamente desde que o fechou. Aguarde {seconds} segundos para abri-lo novamente.</string>
     <string name="blocked_word">Palavra proibida!</string>
     <string name="blocked_word_description">Uma palavra proibida foi detectada. Feche o app e vá fazer outra coisa!</string>
+    <string name="blocked_word_suspended">Palavras proibidas foram detectadas vezes demais, então este app foi suspenso por %1$d minutos. Vá fazer outra coisa!</string>
+    <string name="blocked_words_suspend_desc">Em vez de apenas fechar o app a cada disparo, suspende o app por um tempo quando palavras proibidas são detectadas repetidamente</string>
     <string name="blocked_words_feat">Palavras proibidas</string>
     <string name="blocked_words_feat_description">Bloqueia palavras que possam levar a conteúdo indesejado nos apps</string>
     <string name="add_word">Adicionar palavra</string>
@@ -669,6 +671,7 @@
     <string name="suspension_reason_torrent">Aplicativo de torrent / P2P</string>
     <string name="suspension_reason_18_plus">Classificação 18+ / Conteúdo explícito</string>
     <string name="suspension_reason_visual_blocking">Bloqueio visual (conteúdo impróprio)</string>
+    <string name="suspension_reason_blocked_words">Palavras proibidas (bloqueios repetidos)</string>
     <string name="suspension_reason_impulse">Bloqueio de impulsos ativo</string>
     <string name="suspension_reason_focus">Modo foco ativo</string>
     <string name="suspension_reason_accessibility_disabled">Serviço de acessibilidade foi desativado</string>

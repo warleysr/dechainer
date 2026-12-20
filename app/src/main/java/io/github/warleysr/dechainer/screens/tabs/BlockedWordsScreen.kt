@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +24,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.screens.common.NumberSettingField
 import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
@@ -102,6 +104,74 @@ fun BlockedWordsScreen(
                         supportingText = { Text(stringResource(R.string.one_word_per_line)) },
                         readOnly = true
                     )
+
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
+                    val toggleSuspend = {
+                        val target = !viewModel.suspendEnabled
+                        recoveryGate.change(loosening = !target) {
+                            viewModel.updateSuspendEnabled(target)
+                        }
+                    }
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.visual_blocking_suspend)) },
+                        supportingContent = { Text(stringResource(R.string.blocked_words_suspend_desc)) },
+                        leadingContent = { Icon(Icons.Outlined.Timer, null) },
+                        trailingContent = {
+                            Checkbox(
+                                checked = viewModel.suspendEnabled,
+                                onCheckedChange = { toggleSuspend() }
+                            )
+                        },
+                        modifier = Modifier.clickable { toggleSuspend() }
+                    )
+
+                    if (viewModel.suspendEnabled) {
+                        NumberSettingField(
+                            label = stringResource(R.string.visual_blocking_suspend_count),
+                            supportingText = stringResource(R.string.visual_blocking_suspend_count_desc),
+                            value = viewModel.suspendBlockCount,
+                            onValueCommit = { newValue, onCancel ->
+                                val loosening = newValue > viewModel.suspendBlockCount
+                                recoveryGate.change(loosening, onCancel) {
+                                    viewModel.updateSuspendBlockCount(newValue)
+                                }
+                            }
+                        )
+                        NumberSettingField(
+                            label = stringResource(R.string.visual_blocking_suspend_window),
+                            supportingText = stringResource(R.string.visual_blocking_suspend_window_desc),
+                            value = viewModel.suspendWindowMinutes,
+                            onValueCommit = { newValue, onCancel ->
+                                val loosening = newValue < viewModel.suspendWindowMinutes
+                                recoveryGate.change(loosening, onCancel) {
+                                    viewModel.updateSuspendWindowMinutes(newValue)
+                                }
+                            }
+                        )
+                        NumberSettingField(
+                            label = stringResource(R.string.visual_blocking_suspend_duration),
+                            supportingText = stringResource(R.string.visual_blocking_suspend_duration_desc),
+                            value = viewModel.suspendDurationMinutes,
+                            onValueCommit = { newValue, onCancel ->
+                                val loosening = newValue < viewModel.suspendDurationMinutes
+                                recoveryGate.change(loosening, onCancel) {
+                                    viewModel.updateSuspendDurationMinutes(newValue)
+                                }
+                            }
+                        )
+                        Text(
+                            stringResource(
+                                R.string.visual_blocking_suspend_summary,
+                                viewModel.suspendBlockCount,
+                                viewModel.suspendWindowMinutes,
+                                viewModel.suspendDurationMinutes
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }

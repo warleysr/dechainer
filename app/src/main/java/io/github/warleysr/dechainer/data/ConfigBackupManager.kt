@@ -596,12 +596,24 @@ object ConfigBackupManager {
         // 5. Blocked words
         root.optJSONObject("blockedWords")?.let { obj ->
             if (!PermanentRestrictionsManager.isPermanent(context, PermanentRestrictionsManager.KEY_BLOCKED_WORDS)) {
-                val prefs = context.getSharedPreferences(BLOCKED_WORDS_PREFS, Context.MODE_PRIVATE)
-                val currentWords = prefs.getStringSet("blocked_words", emptySet()).orEmpty()
-                val currentTargets = prefs.getStringSet("target_packages", emptySet()).orEmpty()
+                val prefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
+                val currentWords = prefs.getStringSet(BlockedWordsSettings.KEY_WORDS, emptySet()).orEmpty()
+                val currentTargets = prefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()).orEmpty()
                 val importedWords = obj.optJSONArray("words").toStringSet()
                 val importedTargets = obj.optJSONArray("targetPackages").toStringSet()
                 if (!importedWords.containsAll(currentWords) || !importedTargets.containsAll(currentTargets)) return true
+
+                val curSuspEnabled = prefs.getBoolean(BlockedWordsSettings.KEY_SUSPEND_ENABLED, false)
+                if (curSuspEnabled && !obj.optBoolean("suspendEnabled", curSuspEnabled)) return true
+
+                val curCount = prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_BLOCK_COUNT, BlockedWordsSettings.DEFAULT_SUSPEND_BLOCK_COUNT)
+                if (obj.optInt("suspendBlockCount", curCount).coerceAtLeast(1) > curCount) return true
+
+                val curWindow = prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_WINDOW_MINUTES, BlockedWordsSettings.DEFAULT_SUSPEND_WINDOW_MINUTES)
+                if (obj.optInt("suspendWindowMinutes", curWindow).coerceAtLeast(1) < curWindow) return true
+
+                val curDuration = prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_DURATION_MINUTES, BlockedWordsSettings.DEFAULT_SUSPEND_DURATION_MINUTES)
+                if (obj.optInt("suspendDurationMinutes", curDuration).coerceAtLeast(1) < curDuration) return true
             }
         }
 
@@ -994,10 +1006,14 @@ object ConfigBackupManager {
     }
 
     private fun exportBlockedWords(context: Context): JSONObject {
-        val prefs = context.getSharedPreferences(BLOCKED_WORDS_PREFS, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
         return JSONObject().apply {
-            put("words", JSONArray(prefs.getStringSet("blocked_words", emptySet()).orEmpty().sorted()))
-            put("targetPackages", JSONArray(prefs.getStringSet("target_packages", emptySet()).orEmpty().sorted()))
+            put("words", JSONArray(prefs.getStringSet(BlockedWordsSettings.KEY_WORDS, emptySet()).orEmpty().sorted()))
+            put("targetPackages", JSONArray(prefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()).orEmpty().sorted()))
+            put("suspendEnabled", prefs.getBoolean(BlockedWordsSettings.KEY_SUSPEND_ENABLED, false))
+            put("suspendBlockCount", prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_BLOCK_COUNT, BlockedWordsSettings.DEFAULT_SUSPEND_BLOCK_COUNT))
+            put("suspendWindowMinutes", prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_WINDOW_MINUTES, BlockedWordsSettings.DEFAULT_SUSPEND_WINDOW_MINUTES))
+            put("suspendDurationMinutes", prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_DURATION_MINUTES, BlockedWordsSettings.DEFAULT_SUSPEND_DURATION_MINUTES))
         }
     }
 
@@ -1793,34 +1809,87 @@ object ConfigBackupManager {
         applied: MutableSet<SettingKey>,
         skipped: MutableList<SkippedItem>
     ) {
-        val prefs = context.getSharedPreferences(BLOCKED_WORDS_PREFS, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
         val isPermanent = PermanentRestrictionsManager.isPermanent(context, PermanentRestrictionsManager.KEY_BLOCKED_WORDS)
         val canLoosen = allowLoosening && !isPermanent
 
-        val currentWords = prefs.getStringSet("blocked_words", emptySet()).orEmpty()
-        val currentTargets = prefs.getStringSet("target_packages", emptySet()).orEmpty()
+        val currentWords = prefs.getStringSet(BlockedWordsSettings.KEY_WORDS, emptySet()).orEmpty()
+        val currentTargets = prefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()).orEmpty()
+        val currentSuspendEnabled = prefs.getBoolean(BlockedWordsSettings.KEY_SUSPEND_ENABLED, false)
+        val currentSuspendCount = prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_BLOCK_COUNT, BlockedWordsSettings.DEFAULT_SUSPEND_BLOCK_COUNT)
+        val currentSuspendWindow = prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_WINDOW_MINUTES, BlockedWordsSettings.DEFAULT_SUSPEND_WINDOW_MINUTES)
+        val currentSuspendDuration = prefs.getInt(BlockedWordsSettings.KEY_SUSPEND_DURATION_MINUTES, BlockedWordsSettings.DEFAULT_SUSPEND_DURATION_MINUTES)
+
         val importedWords = obj.optJSONArray("words").toStringSet()
         val importedTargets = obj.optJSONArray("targetPackages").toStringSet()
+        val importedSuspendEnabled = obj.optBoolean("suspendEnabled", currentSuspendEnabled)
+        val importedSuspendCount = obj.optInt("suspendBlockCount", currentSuspendCount).coerceAtLeast(1)
+        val importedSuspendWindow = obj.optInt("suspendWindowMinutes", currentSuspendWindow).coerceAtLeast(1)
+        val importedSuspendDuration = obj.optInt("suspendDurationMinutes", currentSuspendDuration).coerceAtLeast(1)
 
-        if (canLoosen) {
-            if (importedWords != currentWords || importedTargets != currentTargets) {
-                prefs.edit {
-                    putStringSet("blocked_words", importedWords)
-                    putStringSet("target_packages", importedTargets)
-                }
-                applied.add(SettingKey.BLOCKED_WORDS)
-            }
-            return
+        var anyApplied = false
+        var anyBlocked = false
+
+        val newWords = if (canLoosen) {
+            if (importedWords != currentWords) anyApplied = true
+            importedWords
+        } else {
+            if (!importedWords.containsAll(currentWords)) anyBlocked = true
+            val merged = currentWords + importedWords
+            if (merged != currentWords) anyApplied = true
+            merged
         }
 
-        val anyBlocked = !importedWords.containsAll(currentWords) || !importedTargets.containsAll(currentTargets)
-        val mergedWords = currentWords + importedWords
-        val mergedTargets = currentTargets + importedTargets
+        val newTargets = if (canLoosen) {
+            if (importedTargets != currentTargets) anyApplied = true
+            importedTargets
+        } else {
+            if (!importedTargets.containsAll(currentTargets)) anyBlocked = true
+            val merged = currentTargets + importedTargets
+            if (merged != currentTargets) anyApplied = true
+            merged
+        }
 
-        if (mergedWords != currentWords || mergedTargets != currentTargets) {
+        val newSuspendEnabled = if (!canLoosen && currentSuspendEnabled && !importedSuspendEnabled) {
+            anyBlocked = true
+            true
+        } else {
+            if (importedSuspendEnabled != currentSuspendEnabled) anyApplied = true
+            importedSuspendEnabled
+        }
+
+        val newSuspendCount = if (!canLoosen && importedSuspendCount > currentSuspendCount) {
+            anyBlocked = true
+            currentSuspendCount
+        } else {
+            if (importedSuspendCount != currentSuspendCount) anyApplied = true
+            importedSuspendCount
+        }
+
+        val newSuspendWindow = if (!canLoosen && importedSuspendWindow < currentSuspendWindow) {
+            anyBlocked = true
+            currentSuspendWindow
+        } else {
+            if (importedSuspendWindow != currentSuspendWindow) anyApplied = true
+            importedSuspendWindow
+        }
+
+        val newSuspendDuration = if (!canLoosen && importedSuspendDuration < currentSuspendDuration) {
+            anyBlocked = true
+            currentSuspendDuration
+        } else {
+            if (importedSuspendDuration != currentSuspendDuration) anyApplied = true
+            importedSuspendDuration
+        }
+
+        if (anyApplied) {
             prefs.edit {
-                putStringSet("blocked_words", mergedWords)
-                putStringSet("target_packages", mergedTargets)
+                putStringSet(BlockedWordsSettings.KEY_WORDS, newWords)
+                putStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, newTargets)
+                putBoolean(BlockedWordsSettings.KEY_SUSPEND_ENABLED, newSuspendEnabled)
+                putInt(BlockedWordsSettings.KEY_SUSPEND_BLOCK_COUNT, newSuspendCount)
+                putInt(BlockedWordsSettings.KEY_SUSPEND_WINDOW_MINUTES, newSuspendWindow)
+                putInt(BlockedWordsSettings.KEY_SUSPEND_DURATION_MINUTES, newSuspendDuration)
             }
             applied.add(SettingKey.BLOCKED_WORDS)
         }

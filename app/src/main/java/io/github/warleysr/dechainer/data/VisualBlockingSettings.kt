@@ -70,9 +70,9 @@ object VisualBlockingSettings {
     val DEFAULT_TARGET_PACKAGES: Set<String> = setOf("com.reddit.frontpage")
 
     const val DEFAULT_THRESHOLD = 0.45f
-    const val DEFAULT_SUSPEND_BLOCK_COUNT = 5
+    const val DEFAULT_SUSPEND_BLOCK_COUNT = 3
     const val DEFAULT_SUSPEND_WINDOW_MINUTES = 15
-    const val DEFAULT_SUSPEND_DURATION_MINUTES = 30
+    const val DEFAULT_SUSPEND_DURATION_MINUTES = 15
 
     val EXPLICIT_CATEGORIES: List<String> = listOf(
         "FEMALE_GENITALIA_EXPOSED",

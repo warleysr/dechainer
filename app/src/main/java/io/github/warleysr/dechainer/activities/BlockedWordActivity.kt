@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.activities
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,24 +43,49 @@ import io.github.warleysr.dechainer.ui.theme.DechainerTheme
 
 class BlockedWordActivity : ComponentActivity() {
 
+    companion object {
+        /** How long the app was suspended for, in minutes; 0 when it wasn't suspended. */
+        const val EXTRA_SUSPENDED_MINUTES = "suspendedMinutes"
+    }
+
+    private var forbiddenWord by mutableStateOf("")
+    private var suspendedMinutes by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyIntent(intent)
 
         setContent {
             DechainerTheme {
                 BlockedWordActivity(
-                    forbiddenWord = intent.getStringExtra("word")!!,
+                    forbiddenWord = forbiddenWord,
+                    suspendedMinutes = suspendedMinutes,
                     onClose = { finishAfterTransition() }
                 )
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyIntent(intent)
+    }
+
+    private fun applyIntent(intent: Intent) {
+        forbiddenWord = intent.getStringExtra("word").orEmpty()
+        suspendedMinutes = intent.getIntExtra(EXTRA_SUSPENDED_MINUTES, 0)
+    }
 }
 
 @Composable
-fun BlockedWordActivity(forbiddenWord: String, onClose: () -> Unit) {
+fun BlockedWordActivity(
+    forbiddenWord: String,
+    suspendedMinutes: Int = 0,
+    onClose: () -> Unit
+) {
     var showWordBlurred by remember { mutableStateOf(true) }
     DechainerBackdrop {
         Box(
@@ -80,7 +107,11 @@ fun BlockedWordActivity(forbiddenWord: String, onClose: () -> Unit) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(stringResource(R.string.blocked_word), style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        stringResource(R.string.blocked_word_description),
+                        if (suspendedMinutes > 0) {
+                            stringResource(R.string.blocked_word_suspended, suspendedMinutes)
+                        } else {
+                            stringResource(R.string.blocked_word_description)
+                        },
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyLarge
                     )

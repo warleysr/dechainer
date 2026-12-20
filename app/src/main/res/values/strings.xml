@@ -287,6 +287,8 @@
     <string name="app_reopening_description">You opened {appName} too quickly since you closed it. Wait {seconds} seconds to open it again.</string>
     <string name="blocked_word">Forbidden word!</string>
     <string name="blocked_word_description">A forbidden word was detected. Close the app and go do something else!</string>
+    <string name="blocked_word_suspended">Forbidden words were detected too many times, so this app has been suspended for %1$d minutes. Go do something else!</string>
+    <string name="blocked_words_suspend_desc">Instead of only closing the app on every trigger, suspend it for a while once forbidden words are detected repeatedly</string>
     <string name="blocked_words_feat">Forbidden words</string>
     <string name="blocked_words_feat_description">Blocks words that may lead to unwanted content in apps</string>
     <string name="add_word">Add word</string>
@@ -674,6 +676,7 @@
     <string name="suspension_reason_torrent">Torrent / P2P application</string>
     <string name="suspension_reason_18_plus">Rated 18+ / Explicit content</string>
     <string name="suspension_reason_visual_blocking">Visual blocking (NSFW content)</string>
+    <string name="suspension_reason_blocked_words">Blocked words (repeated triggers)</string>
     <string name="suspension_reason_impulse">Impulse lock active</string>
     <string name="suspension_reason_focus">Focus mode active</string>
     <string name="suspension_reason_accessibility_disabled">Accessibility service was disabled</string>
