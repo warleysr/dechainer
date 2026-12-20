@@ -263,7 +263,7 @@ fun VisualBlockingScreen(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.visual_blocking_rescan)) },
                 supportingContent = { Text(stringResource(R.string.visual_blocking_rescan_desc)) },
-                trailingContent = { Text(rescanLabel(viewModel.rescanSeconds)) },
+                trailingContent = { Text(rescanLabel(viewModel.rescanMs)) },
                 modifier = Modifier.clickable { showRescanDialog = true }
             )
         }
@@ -412,32 +412,58 @@ fun VisualBlockingScreen(
     }
 
     if (showRescanDialog) {
+        var input by remember(showRescanDialog) { mutableStateOf(viewModel.rescanMs.toString()) }
+        val parsed = input.toIntOrNull()
+        val isValid = parsed != null && (parsed == 0 || parsed in VisualBlockingSettings.MIN_RESCAN_MS..VisualBlockingSettings.MAX_RESCAN_MS)
+        val submit = {
+            if (isValid && parsed != null) {
+                showRescanDialog = false
+                val current = viewModel.rescanMs
+                if (parsed != current) {
+                    recoveryGate.change(VisualBlockingSettings.isLooserRescan(parsed, current)) {
+                        viewModel.updateRescanMs(parsed)
+                    }
+                }
+            }
+        }
         AlertDialog(
             onDismissRequest = { showRescanDialog = false },
             title = { Text(stringResource(R.string.visual_blocking_rescan)) },
             text = {
                 Column {
-                    VisualBlockingSettings.RESCAN_SECONDS_OPTIONS.forEach { option ->
-                        val select = {
-                            showRescanDialog = false
-                            val current = viewModel.rescanSeconds
-                            if (option != current) {
-                                recoveryGate.change(VisualBlockingSettings.isLooserRescan(option, current)) {
-                                    viewModel.updateRescanSeconds(option)
-                                }
-                            }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable { select() }
-                        ) {
-                            RadioButton(selected = option == viewModel.rescanSeconds, onClick = { select() })
-                            Text(rescanLabel(option))
-                        }
-                    }
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { raw ->
+                            input = raw.filter { it.isDigit() }.take(5)
+                        },
+                        label = { Text(stringResource(R.string.visual_blocking_rescan_ms_label)) },
+                        supportingText = {
+                            Text(
+                                stringResource(
+                                    R.string.visual_blocking_rescan_ms_hint,
+                                    VisualBlockingSettings.MIN_RESCAN_MS,
+                                    VisualBlockingSettings.MAX_RESCAN_MS
+                                )
+                            )
+                        },
+                        isError = input.isNotEmpty() && !isValid,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
+                TextButton(
+                    enabled = isValid,
+                    onClick = submit
+                ) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
                 TextButton(onClick = { showRescanDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
@@ -479,9 +505,9 @@ fun VisualBlockingScreen(
 }
 
 @Composable
-private fun rescanLabel(seconds: Int): String =
-    if (seconds == 0) stringResource(R.string.visual_blocking_rescan_off)
-    else stringResource(R.string.time_seconds, seconds)
+private fun rescanLabel(ms: Int): String =
+    if (ms == 0) stringResource(R.string.visual_blocking_rescan_off)
+    else stringResource(R.string.visual_blocking_rescan_ms_value, ms)
 
 /** Sets [category]'s own threshold, or resets it to [global] (`onApply(null)`). */
 @Composable

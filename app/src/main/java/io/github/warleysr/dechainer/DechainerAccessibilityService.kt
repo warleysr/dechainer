@@ -104,8 +104,10 @@ import io.github.warleysr.dechainer.utils.WindowHierarchyTracker
 import org.jsoup.HttpStatusException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -183,7 +185,7 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var nsfwTargetPackages: Set<String> = VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
     private var nsfwCategories: Set<String> = VisualBlockingSettings.DEFAULT_CATEGORIES
     private var nsfwThreshold: Float = VisualBlockingSettings.DEFAULT_THRESHOLD
-    private var nsfwRescanSeconds: Int = VisualBlockingSettings.DEFAULT_RESCAN_SECONDS
+    private var nsfwRescanMs: Int = VisualBlockingSettings.DEFAULT_RESCAN_MS
     private var nsfwCategoryThresholds: Map<String, Float> = emptyMap()
     private var nsfwSuspendEnabled: Boolean = false
     private var nsfwShowTriggers: Boolean = false
@@ -211,15 +213,19 @@ class DechainerAccessibilityService : AccessibilityService() {
     private var impulseReleaseRunnable: Runnable? = null
 
     // NsfwContentDetector may use a GPU delegate, which LiteRT requires to be created and
-    // driven from the same thread — this dedicated single-thread dispatcher is what gives it
-    // that guarantee across scans (Dispatchers.Default alone doesn't pin coroutines to a thread).
-    private val nsfwDispatcher = Executors.newSingleThreadExecutor { r -> Thread(r, "NsfwDetector") }
-        .asCoroutineDispatcher()
+    // driven from the same thread — this dedicated single-thread executor/dispatcher gives it
+    // that guarantee across scans AND keeps takeScreenshot callbacks off the main thread so
+    // high-frequency accessibility events can't stall screenshots.
+    private val nsfwExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "NsfwDetector") }
+    private val nsfwDispatcher = nsfwExecutor.asCoroutineDispatcher()
 
-    // Set on the main thread before a scan starts and cleared from whichever thread finishes
-    // it (background inference or the screenshot callback), so it must stay volatile.
-    @Volatile
+    private val nsfwStateLock = Any()
     private var nsfwScanInFlight = false
+    private var nsfwTrailingScanPending = false
+    private var nsfwRescanJob: Job? = null
+    private var nsfwTrailingScanJob: Job? = null
+
+    private var lastIdleActiveWordCheckElapsedMs = 0L
 
     // Frame-confirmation debouncing: requires 2 consecutive positive scans on the same package
     // before executing a block, filtering out transient single-frame false alarms.
@@ -447,10 +453,8 @@ class DechainerAccessibilityService : AccessibilityService() {
                 VisualBlockingSettings.KEY_CATEGORIES, VisualBlockingSettings.DEFAULT_CATEGORIES
             )
         )
-        nsfwRescanSeconds = visualBlockingPrefs.getInt(
-            VisualBlockingSettings.KEY_RESCAN_SECONDS, VisualBlockingSettings.DEFAULT_RESCAN_SECONDS
-        )
-        if (!nsfwEnabled || nsfwRescanSeconds == 0) stopNsfwRescan()
+        nsfwRescanMs = VisualBlockingSettings.getRescanMs(visualBlockingPrefs)
+        if (!nsfwEnabled || nsfwRescanMs == 0) stopNsfwRescan()
         nsfwThreshold = visualBlockingPrefs.getFloat(
             VisualBlockingSettings.KEY_THRESHOLD, VisualBlockingSettings.DEFAULT_THRESHOLD
         )
@@ -543,8 +547,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         private const val NSFW_SCAN_INTERVAL_MS = 2000L
 
         private const val NSFW_CONFIRM_WINDOW_MS = 4000L
-        private const val NSFW_CONFIRM_RESCAN_DELAY_MS = 500L
+        private const val NSFW_CONFIRM_RESCAN_DELAY_MS = 250L
         private const val NSFW_PENDING_RESET_MS = 2000L
+        private const val ACTIVE_WORD_IDLE_CONTENT_INTERVAL_MS = 150L
 
         // The lock screen takes a moment to go away after unlock; until then the app's window isn't listed.
         private const val NSFW_UNLOCK_SCAN_DELAY_MS = 1000L
@@ -1590,20 +1595,50 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     /**
      * Classifies the media of target apps currently on screen with [NsfwContentDetector], throttled to
-     * at most once every [NSFW_SCAN_INTERVAL_MS] and never overlapping a scan already in progress, since
-     * feeds fire content-changed events continuously while scrolling. [planNsfwScan] decides what to
-     * crop; one screenshot is taken only when there's at least one region.
+     * at most once every [effectiveNsfwScanIntervalMs] and never overlapping a scan already in progress,
+     * since feeds fire content-changed events continuously while scrolling. Events arriving while busy
+     * or throttled schedule a trailing-edge scan so the settled screen is checked promptly once scrolling
+     * stops. [planNsfwScan] decides what to crop; one screenshot is taken only when there's at least one
+     * region.
      *
      * While a floating window or a video-like region of a target app is visible, the scan repeats every
-     * [nsfwRescanSeconds] (if on), since videos change without accessibility events.
+     * [nsfwRescanMs] (if on), since videos change without accessibility events.
      */
-    private fun maybeScanForNsfwContent() {
+    private fun effectiveNsfwScanIntervalMs(): Long =
+        if (nsfwRescanMs in 1 until NSFW_SCAN_INTERVAL_MS.toInt()) nsfwRescanMs.toLong()
+        else NSFW_SCAN_INTERVAL_MS
+
+    private fun scheduleNsfwTrailingScanLocked(delayMs: Long) {
+        if (nsfwTrailingScanJob?.isActive == true) return
+        nsfwTrailingScanJob = serviceScope.launch {
+            delay(delayMs)
+            maybeScanForNsfwContent(bypassThrottle = true)
+        }
+    }
+
+    private fun maybeScanForNsfwContent(bypassThrottle: Boolean = false) {
         if (!nsfwEnabled || !bound) return
-        if (nsfwScanInFlight) return
         val now = SystemClock.elapsedRealtime()
-        if (now - lastNsfwScanElapsedMs < NSFW_SCAN_INTERVAL_MS) return
-        lastNsfwScanElapsedMs = now
-        nsfwScanInFlight = true
+        synchronized(nsfwStateLock) {
+            val intervalMs = effectiveNsfwScanIntervalMs()
+            if (nsfwScanInFlight) {
+                nsfwTrailingScanPending = true
+                return
+            }
+            if (!bypassThrottle && now - lastNsfwScanElapsedMs < intervalMs) {
+                val remainingMs = (intervalMs - (now - lastNsfwScanElapsedMs)).coerceAtLeast(1L)
+                scheduleNsfwTrailingScanLocked(remainingMs)
+                return
+            }
+            nsfwTrailingScanPending = false
+            nsfwTrailingScanJob?.cancel()
+            nsfwTrailingScanJob = null
+            nsfwRescanJob?.cancel()
+            nsfwRescanJob = null
+
+            lastNsfwScanElapsedMs = now
+            nsfwScanInFlight = true
+        }
 
         // The tree walks make many cross-process AccessibilityNodeInfo calls, too slow for the main
         // thread, so the whole scan runs in the background.
@@ -1621,7 +1656,9 @@ class DechainerAccessibilityService : AccessibilityService() {
             }
 
             try {
-                takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                // Deliver the screenshot callback directly to nsfwExecutor so a busy main thread
+                // (e.g. burst of Reddit accessibility events) never stalls screenshot delivery.
+                takeScreenshot(Display.DEFAULT_DISPLAY, nsfwExecutor, object : TakeScreenshotCallback {
                     override fun onSuccess(result: ScreenshotResult) {
                         val hardwareBitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
                         result.hardwareBuffer.close()
@@ -1725,41 +1762,50 @@ class DechainerAccessibilityService : AccessibilityService() {
             pendingNsfwViolationTimestamp = nowMs
             Timber.d("NSFW scan: suspected violation on $pkg ($trigger), awaiting frame confirmation")
             serviceScope.launch {
-                kotlinx.coroutines.delay(NSFW_CONFIRM_RESCAN_DELAY_MS)
+                delay(NSFW_CONFIRM_RESCAN_DELAY_MS)
                 if (!hasVisibleWindow(pkg)) return@launch
-                withContext(Dispatchers.Main) {
-                    lastNsfwScanElapsedMs = 0L
-                    maybeScanForNsfwContent()
-                }
+                maybeScanForNsfwContent(bypassThrottle = true)
             }
         }
     }
-
-    private val nsfwRescanRunnable = Runnable { maybeScanForNsfwContent() }
 
     // Whether this instance is still bound. Per instance, unlike the companion's isRunning, which a newer
     // instance also sets.
     @Volatile
     private var bound = false
 
-    private val nsfwUnlockScanRunnable = Runnable { if (nsfwEnabled) maybeScanForNsfwContent() }
+    private val nsfwUnlockScanRunnable = Runnable { if (nsfwEnabled) maybeScanForNsfwContent(bypassThrottle = true) }
 
-    /** Ends a scan and, if [rescan] and the setting is on, schedules the next one. */
+    /** Ends a scan and schedules either a pending trailing scan or the next periodic rescan. */
     private fun finishNsfwScan(rescan: Boolean) {
-        nsfwScanInFlight = false
-        handler.post {
-            handler.removeCallbacks(nsfwRescanRunnable)
-            // A scan that finishes after this instance unbound mustn't schedule another.
-            if (rescan && bound && nsfwEnabled && nsfwRescanSeconds > 0 &&
-                getSystemService(PowerManager::class.java)?.isInteractive == true
-            ) {
-                handler.postDelayed(nsfwRescanRunnable, nsfwRescanSeconds * 1000L)
+        val now = SystemClock.elapsedRealtime()
+        synchronized(nsfwStateLock) {
+            nsfwScanInFlight = false
+            val interactive = getSystemService(PowerManager::class.java)?.isInteractive == true
+            val active = bound && nsfwEnabled && interactive
+            if (active && nsfwTrailingScanPending) {
+                nsfwTrailingScanPending = false
+                val remainingMs = (effectiveNsfwScanIntervalMs() - (now - lastNsfwScanElapsedMs)).coerceAtLeast(50L)
+                scheduleNsfwTrailingScanLocked(remainingMs)
+            } else if (active && rescan && nsfwRescanMs > 0) {
+                val delayMs = nsfwRescanMs.toLong()
+                nsfwRescanJob?.cancel()
+                nsfwRescanJob = serviceScope.launch {
+                    delay(delayMs)
+                    maybeScanForNsfwContent(bypassThrottle = true)
+                }
             }
         }
     }
 
     private fun stopNsfwRescan() {
-        handler.removeCallbacks(nsfwRescanRunnable)
+        synchronized(nsfwStateLock) {
+            nsfwRescanJob?.cancel()
+            nsfwRescanJob = null
+            nsfwTrailingScanJob?.cancel()
+            nsfwTrailingScanJob = null
+            nsfwTrailingScanPending = false
+        }
         handler.removeCallbacks(nsfwUnlockScanRunnable)
     }
 
@@ -1885,6 +1931,10 @@ class DechainerAccessibilityService : AccessibilityService() {
         traverse(root)
         root.recycle()
 
+        if (regions.size > 1) {
+            // Classify tighter, more specific media crops before larger container bounds.
+            regions.sortBy { it.width().toLong() * it.height() }
+        }
         if (regions.isEmpty() && fallbackCandidates.isNotEmpty()) {
             val capped = fallbackCandidates
                 .sortedByDescending { it.width().toLong() * it.height() }
@@ -2430,6 +2480,12 @@ class DechainerAccessibilityService : AccessibilityService() {
                 executeActiveWordBlocking(decision.packageName, decision.forbiddenWord)
             }
             return
+        }
+
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && !activeWordBlockTracker.isTracking) {
+            val nowMs = SystemClock.elapsedRealtime()
+            if (nowMs - lastIdleActiveWordCheckElapsedMs < ACTIVE_WORD_IDLE_CONTENT_INTERVAL_MS) return
+            lastIdleActiveWordCheckElapsedMs = nowMs
         }
 
         val focusState = findEditableFocus(pkg)

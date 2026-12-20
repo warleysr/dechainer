@@ -52,8 +52,8 @@ class VisualBlockingViewModel : ViewModel() {
     )
         private set
 
-    var rescanSeconds by mutableIntStateOf(
-        prefs.getInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, VisualBlockingSettings.DEFAULT_RESCAN_SECONDS)
+    var rescanMs by mutableIntStateOf(
+        VisualBlockingSettings.getRescanMs(prefs)
     )
         private set
 
@@ -156,9 +156,10 @@ class VisualBlockingViewModel : ViewModel() {
         }
     }
 
-    fun updateRescanSeconds(value: Int) {
-        rescanSeconds = value
-        prefs.edit { putInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, value) }
+    fun updateRescanMs(value: Int) {
+        val sanitized = VisualBlockingSettings.sanitizeRescanMs(value)
+        rescanMs = sanitized
+        prefs.edit { putInt(VisualBlockingSettings.KEY_RESCAN_MS, sanitized) }
     }
 
     var showTriggers by mutableStateOf(

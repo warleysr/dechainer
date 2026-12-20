@@ -471,6 +471,9 @@
     <string name="visual_blocking_rescan">Rescan videos and floating players</string>
     <string name="visual_blocking_rescan_desc">Videos and floating players often change without anything else on screen changing, so they\'d only be checked when you touch the screen. While one from a monitored app is visible, this scans it again every few seconds, which uses more battery. Off checks only when the screen content changes.</string>
     <string name="visual_blocking_rescan_off">Off</string>
+    <string name="visual_blocking_rescan_ms_label">Interval (ms)</string>
+    <string name="visual_blocking_rescan_ms_hint">E.g. 1000 = 1s (0 = off, %1$d–%2$d ms)</string>
+    <string name="visual_blocking_rescan_ms_value">%1$d ms</string>
     <string name="visual_blocking_locked">Unlock to edit</string>
     <string name="visual_blocking_suspend">Suspend app</string>
     <string name="visual_blocking_suspend_desc">Instead of only closing the app on every detection, suspend it for a while once it is blocked repeatedly</string>

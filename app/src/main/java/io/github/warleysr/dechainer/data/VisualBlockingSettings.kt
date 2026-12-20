@@ -1,6 +1,7 @@
 package io.github.warleysr.dechainer.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import io.github.warleysr.dechainer.utils.NsfwContentDetector
 
 /**
@@ -16,10 +17,26 @@ object VisualBlockingSettings {
     const val KEY_THRESHOLD = "threshold"
 
     // Rescans while a monitored app shows a video or a floating player, which often change without
-    // any accessibility event. 0 turns it off; the default trades some battery for coverage.
+    // any accessibility event. Stored in milliseconds (0 turns it off).
+    const val KEY_RESCAN_MS = "rescan_ms"
+    // Legacy key (seconds); migrated transparently on read when KEY_RESCAN_MS is absent.
     const val KEY_RESCAN_SECONDS = "rescan_seconds"
-    val RESCAN_SECONDS_OPTIONS = listOf(0, 3, 5, 10)
-    const val DEFAULT_RESCAN_SECONDS = 3
+    const val DEFAULT_RESCAN_MS = 1000
+    const val MIN_RESCAN_MS = 250
+    const val MAX_RESCAN_MS = 60_000
+
+    fun getRescanMs(prefs: SharedPreferences): Int {
+        if (prefs.contains(KEY_RESCAN_MS)) {
+            return sanitizeRescanMs(prefs.getInt(KEY_RESCAN_MS, DEFAULT_RESCAN_MS))
+        }
+        if (prefs.contains(KEY_RESCAN_SECONDS)) {
+            val legacySeconds = prefs.getInt(KEY_RESCAN_SECONDS, DEFAULT_RESCAN_MS / 1000)
+            return sanitizeRescanMs(legacySeconds * 1000)
+        }
+        return DEFAULT_RESCAN_MS
+    }
+
+    fun sanitizeRescanMs(ms: Int): Int = if (ms <= 0) 0 else ms.coerceIn(MIN_RESCAN_MS, MAX_RESCAN_MS)
 
     // Per-category threshold overrides, stored as "CATEGORY=0.30" entries. A category without an
     // entry uses KEY_THRESHOLD (the global threshold) as its fallback.

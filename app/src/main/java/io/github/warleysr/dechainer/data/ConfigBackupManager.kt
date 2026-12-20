@@ -737,8 +737,9 @@ object ConfigBackupManager {
             }
         ) return true
 
-        val curRescan = prefs.getInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, VisualBlockingSettings.DEFAULT_RESCAN_SECONDS)
-        if (VisualBlockingSettings.isLooserRescan(obj.optInt("rescanSeconds", curRescan), curRescan)) return true
+        val curRescan = VisualBlockingSettings.getRescanMs(prefs)
+        val impRescan = parseRescanMsFromBackup(obj, curRescan)
+        if (VisualBlockingSettings.isLooserRescan(impRescan, curRescan)) return true
 
         val curShowTriggers = prefs.getBoolean(VisualBlockingSettings.KEY_SHOW_TRIGGERS, false)
         if (!curShowTriggers && obj.optBoolean("showTriggers", curShowTriggers)) return true
@@ -756,6 +757,17 @@ object ConfigBackupManager {
         if (obj.optInt("suspendDurationMinutes", curDuration).coerceAtLeast(1) < curDuration) return true
 
         return false
+    }
+
+    private fun parseRescanMsFromBackup(obj: JSONObject, fallbackMs: Int): Int {
+        if (obj.has("rescanMs")) {
+            return VisualBlockingSettings.sanitizeRescanMs(obj.optInt("rescanMs", fallbackMs))
+        }
+        if (obj.has("rescanSeconds")) {
+            val sec = obj.optInt("rescanSeconds", fallbackMs / 1000)
+            return VisualBlockingSettings.sanitizeRescanMs(sec * 1000)
+        }
+        return fallbackMs
     }
 
     private fun impulseLockWouldLoosen(context: Context, obj: JSONObject): Boolean {
@@ -968,7 +980,7 @@ object ConfigBackupManager {
             put("categories", JSONArray(categories.sorted()))
             put("threshold", prefs.getFloat(VisualBlockingSettings.KEY_THRESHOLD, VisualBlockingSettings.DEFAULT_THRESHOLD).toDouble())
             put("categoryThresholds", overridesObj)
-            put("rescanSeconds", prefs.getInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, VisualBlockingSettings.DEFAULT_RESCAN_SECONDS))
+            put("rescanMs", VisualBlockingSettings.getRescanMs(prefs))
             put("showTriggers", prefs.getBoolean(VisualBlockingSettings.KEY_SHOW_TRIGGERS, false))
             put("suspendEnabled", prefs.getBoolean(VisualBlockingSettings.KEY_SUSPEND_ENABLED, false))
             put("suspendBlockCount", prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_BLOCK_COUNT, VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT))
@@ -1614,7 +1626,7 @@ object ConfigBackupManager {
         val currentOverrides = VisualBlockingSettings.parseCategoryThresholds(
             prefs.getStringSet(VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS, null)
         )
-        val currentRescan = prefs.getInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, VisualBlockingSettings.DEFAULT_RESCAN_SECONDS)
+        val currentRescan = VisualBlockingSettings.getRescanMs(prefs)
         val currentShowTriggers = prefs.getBoolean(VisualBlockingSettings.KEY_SHOW_TRIGGERS, false)
         val currentSuspendEnabled = prefs.getBoolean(VisualBlockingSettings.KEY_SUSPEND_ENABLED, false)
         val currentSuspendCount = prefs.getInt(VisualBlockingSettings.KEY_SUSPEND_BLOCK_COUNT, VisualBlockingSettings.DEFAULT_SUSPEND_BLOCK_COUNT)
@@ -1676,7 +1688,7 @@ object ConfigBackupManager {
             }
         }
 
-        val importedRescan = obj.optInt("rescanSeconds", currentRescan)
+        val importedRescan = parseRescanMsFromBackup(obj, currentRescan)
         val newRescan = if (!canLoosen && VisualBlockingSettings.isLooserRescan(importedRescan, currentRescan)) {
             anyBlockedLoosening = true
             currentRescan
@@ -1740,7 +1752,7 @@ object ConfigBackupManager {
                     VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS,
                     VisualBlockingSettings.encodeCategoryThresholds(mergedOverrides)
                 )
-                putInt(VisualBlockingSettings.KEY_RESCAN_SECONDS, newRescan)
+                putInt(VisualBlockingSettings.KEY_RESCAN_MS, newRescan)
                 putBoolean(VisualBlockingSettings.KEY_SHOW_TRIGGERS, newShowTriggers)
                 putBoolean(VisualBlockingSettings.KEY_SUSPEND_ENABLED, newSuspendEnabled)
                 putInt(VisualBlockingSettings.KEY_SUSPEND_BLOCK_COUNT, newSuspendCount)

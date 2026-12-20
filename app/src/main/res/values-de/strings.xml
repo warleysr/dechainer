@@ -465,6 +465,9 @@
     <string name="visual_blocking_rescan">Videos und schwebende Player erneut prüfen</string>
     <string name="visual_blocking_rescan_desc">Videos und schwebende Player ändern sich oft, ohne dass sich sonst etwas auf dem Bildschirm ändert, sodass sie sonst nur beim Antippen geprüft würden. Solange einer aus einer überwachten App sichtbar ist, wird er alle paar Sekunden erneut geprüft, was mehr Akku verbraucht. Bei „Aus“ wird nur bei Änderungen des Bildschirminhalts geprüft.</string>
     <string name="visual_blocking_rescan_off">Aus</string>
+    <string name="visual_blocking_rescan_ms_label">Intervall (ms)</string>
+    <string name="visual_blocking_rescan_ms_hint">Z. B. 1000 = 1s (0 = aus, %1$d–%2$d ms)</string>
+    <string name="visual_blocking_rescan_ms_value">%1$d ms</string>
     <string name="visual_blocking_locked">Zum Bearbeiten entsperren</string>
     <string name="visual_blocking_suspend">App pausieren</string>
     <string name="visual_blocking_suspend_desc">Anstatt die App bei jeder Erkennung nur zu schließen, wird sie bei wiederholten Blockierungen eine Zeit lang pausiert</string>

@@ -48,7 +48,7 @@ Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest
 
 1. **Only in target apps**, the apps you select in Visual Blocking, in **every window they show** on the main screen: the app in front, a split-screen half, a picture-in-picture window, or a floating player drawn over other apps.
 2. **Triggered by accessibility events** from a target app's window (scrolling, items loading, player controls updating, a window appearing), or while a target app is in front, **at most once every 2 seconds**, and never while a scan is already running.
-3. **Rescanned on a timer** while a target app shows a floating window or a video-like region (a view whose class names a video, player, `SurfaceView` or `TextureView`, or any media region covering at least a third of its window, since many apps draw video in views with generic names), every 3 seconds by default (see [Rescan](#4-rescan-videos-and-floating-players)). Video frames send no events, so without this a video is only checked when something else on screen changes. The timer stops when nothing like that is visible or the screen turns off. A scan also runs when the screen is unlocked and when the service starts, so a video that's already playing is checked.
+3. **Rescanned on a timer** while a target app shows a floating window or a video-like region (a view whose class names a video, player, `SurfaceView` or `TextureView`, or any media region covering at least a third of its window, since many apps draw video in views with generic names), every 1000 ms (1 second) by default (see [Rescan](#4-rescan-videos-and-floating-players)). Video frames send no events, so without this a video is only checked when something else on screen changes. The timer stops when nothing like that is visible or the screen turns off. A scan also runs when the screen is unlocked and when the service starts, so a video that's already playing is checked.
 4. **Find media regions**:
    - a floating or picture-in-picture window is taken **whole**, since players expose few views;
    - in any other window, regions are found in its accessibility tree and clipped to the window. A region covered by another app's window is still scanned, since that window may be see-through. In order of reliability:
@@ -58,7 +58,7 @@ Box coordinates are **ignored**. For each class, Déchaîner keeps the **highest
 
    Regions and windows must be at least 96 dp on each side. If no region is found, **no screenshot is taken**. The target window in front (the focused one, or the app in front's largest window when another app has focus) gets every region; other target windows add **at most 3 crops** per scan, floating ones first.
 5. **Take one screenshot**, crop each region, and run the model on each crop (~100–200 ms per crop on a mid-range phone), stopping at the first crop where a selected category is over its threshold.
-6. **Confirm**: a single hit only marks a *suspected* violation; Déchaîner rescans about 0.5 s later and **blocks only if a second hit on the same app lands within 4 s**. This filters out one-frame glitches.
+6. **Confirm**: a single hit only marks a *suspected* violation; Déchaîner rescans about 0.25 s later and **blocks only if a second hit on the same app lands within 4 s**. This filters out one-frame glitches.
 7. **Block**: if the app that was hit is still a target and still on screen, it's closed and the block screen is shown (see escalation below). For a floating player, closing pauses it (it disappears for a moment and comes back paused); a picture-in-picture window is removed, and reopening the app finds the video paused. With escalation, the suspension keeps a floating player hidden until it ends.
 
 ---
@@ -85,7 +85,7 @@ Each threshold is a **confidence threshold**: Déchaîner blocks when a category
 **Recovery code:** enabling a category or lowering any threshold is free. Disabling a category, raising a threshold, or resetting a category to a higher global value needs the code, and is refused while Visual Blocking is a permanent restriction.
 
 ### 4. Rescan Videos and Floating Players
-**Off**, or every **3** (default), **5** or **10** seconds. While a target app shows a video or a floating player, it's scanned again at this interval: one screenshot and a few crops each time, so expect more battery use while such videos play. With **Off**, videos are only checked when something else on screen changes.
+**Off (`0`)**, or any custom interval in **milliseconds** (`250`–`60000` ms, default **`1000` ms** = 1 s). While a target app shows a video or a floating player, it's scanned again at this interval: one screenshot and a few crops each time, so shorter intervals use more battery while such videos play. With **Off (`0`)**, videos are only checked when something else on screen changes.
 
 Turning it off or making it less frequent needs the recovery code, and is refused while Visual Blocking is a permanent restriction.
 

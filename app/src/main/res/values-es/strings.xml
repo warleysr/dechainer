@@ -464,6 +464,9 @@
     <string name="visual_blocking_rescan">Volver a analizar vídeos y reproductores flotantes</string>
     <string name="visual_blocking_rescan_desc">Los vídeos y reproductores flotantes suelen cambiar sin que cambie nada más en la pantalla, por lo que solo se comprobarían al tocarla. Mientras haya uno visible de una app supervisada, esto lo analiza cada pocos segundos, lo que consume más batería. Desactivado analiza solo cuando cambia el contenido de la pantalla.</string>
     <string name="visual_blocking_rescan_off">Desactivado</string>
+    <string name="visual_blocking_rescan_ms_label">Intervalo (ms)</string>
+    <string name="visual_blocking_rescan_ms_hint">Ej.: 1000 = 1s (0 = desactivado, %1$d–%2$d ms)</string>
+    <string name="visual_blocking_rescan_ms_value">%1$d ms</string>
     <string name="visual_blocking_locked">Desbloquea para editar</string>
     <string name="visual_blocking_suspend">Suspender app</string>
     <string name="visual_blocking_suspend_desc">En lugar de solo cerrar la app en cada detección, suspéndela un tiempo cuando se bloquee repetidamente</string>

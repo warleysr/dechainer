@@ -465,6 +465,9 @@
     <string name="visual_blocking_rescan">Reanalisar vídeos e players flutuantes</string>
     <string name="visual_blocking_rescan_desc">Vídeos e players flutuantes costumam mudar sem que nada mais na tela mude, então só seriam verificados quando você tocasse na tela. Enquanto um deles estiver visível em um app monitorado, ele é analisado de novo a cada poucos segundos, o que gasta mais bateria. Desligado, a verificação só acontece quando o conteúdo da tela muda.</string>
     <string name="visual_blocking_rescan_off">Desligado</string>
+    <string name="visual_blocking_rescan_ms_label">Intervalo (ms)</string>
+    <string name="visual_blocking_rescan_ms_hint">Ex.: 1000 = 1s (0 = desligado, %1$d–%2$d ms)</string>
+    <string name="visual_blocking_rescan_ms_value">%1$d ms</string>
     <string name="visual_blocking_locked">Toque para desbloquear e editar</string>
     <string name="visual_blocking_suspend">Suspender app</string>
     <string name="visual_blocking_suspend_desc">Em vez de apenas fechar o app a cada detecção, suspende o app por um tempo quando ele é bloqueado repetidamente</string>

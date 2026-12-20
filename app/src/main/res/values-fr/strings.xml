@@ -464,6 +464,9 @@
     <string name="visual_blocking_rescan">Réanalyser les vidéos et lecteurs flottants</string>
     <string name="visual_blocking_rescan_desc">Les vidéos et lecteurs flottants changent souvent sans que le reste de l\'écran change, et ne seraient donc vérifiés que lorsque vous touchez l\'écran. Lorsqu\'un lecteur d\'une application surveillée est visible, cette option le réanalyse toutes les quelques secondes, ce qui consomme davantage de batterie. Désactivé n\'analyse que lorsque le contenu de l\'écran change.</string>
     <string name="visual_blocking_rescan_off">Désactivé</string>
+    <string name="visual_blocking_rescan_ms_label">Intervalle (ms)</string>
+    <string name="visual_blocking_rescan_ms_hint">Ex. : 1000 = 1s (0 = désactivé, %1$d–%2$d ms)</string>
+    <string name="visual_blocking_rescan_ms_value">%1$d ms</string>
     <string name="visual_blocking_locked">Déverrouiller pour modifier</string>
     <string name="visual_blocking_suspend">Suspendre l\'application</string>
     <string name="visual_blocking_suspend_desc">Au lieu de seulement fermer l\'application à chaque détection, la suspendre temporairement en cas de blocages répétés</string>

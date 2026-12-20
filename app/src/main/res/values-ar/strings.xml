@@ -464,6 +464,9 @@
     <string name="visual_blocking_rescan">إعادة فحص مقاطع الفيديو والمشغّلات العائمة</string>
     <string name="visual_blocking_rescan_desc">كثيرًا ما تتغير مقاطع الفيديو والمشغّلات العائمة (Picture-in-picture) دون أن يتغير شيء آخر على الشاشة، فلا تُفحص إلا عند لمسها. عند تفعيل هذا الخيار، يُعاد فحص ما يظهر منها في تطبيق مراقَب كل بضع ثوانٍ، وهذا يستهلك المزيد من البطارية. وعند إيقافه، يقتصر الفحص على تغيّر محتوى الشاشة.</string>
     <string name="visual_blocking_rescan_off">إيقاف</string>
+    <string name="visual_blocking_rescan_ms_label">الفاصل الزمني (مللي ثانية)</string>
+    <string name="visual_blocking_rescan_ms_hint">مثال: 1000 = 1 ثانية (0 = إيقاف، %1$d–%2$d مللي ثانية)</string>
+    <string name="visual_blocking_rescan_ms_value">%1$d ms</string>
     <string name="visual_blocking_locked">افتح القفل للتعديل</string>
     <string name="visual_blocking_suspend">تعليق التطبيق</string>
     <string name="visual_blocking_suspend_desc">بدلًا من الاكتفاء بإغلاق التطبيق عند كل رصد، يُعلَّق لفترة إذا تكرّر حظره</string>
