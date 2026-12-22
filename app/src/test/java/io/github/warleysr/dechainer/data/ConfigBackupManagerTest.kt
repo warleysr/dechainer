@@ -354,12 +354,13 @@ class ConfigBackupManagerTest {
         AppTimeLimits.read(dailyLimits, weeklyLimits, "com.example.video") shouldBe TimeLimit.daily(60)
         SecurityManager.isBlockTorrentsEnabled(context) shouldBe false
 
-        // Permanent settings were STILL blocked and reported to user!
+        // Permanent settings were STILL blocked and reported to user,
+        // while visual blocking threshold is allowed with an active session!
         fakeEnv.dpcRestrictions shouldContain UserManager.DISALLOW_FACTORY_RESET
         fakeEnv.dnsHost shouldBe "family.cloudflare-dns.com"
         VisualBlockingSettings.isEnabled(context) shouldBe true
         context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
-            .getFloat(VisualBlockingSettings.KEY_THRESHOLD, 0f) shouldBe 0.30f
+            .getFloat(VisualBlockingSettings.KEY_THRESHOLD, 0f) shouldBe 0.80f
 
         val permSkipped = result.skippedItems
             .filter { it.reason == ConfigBackupManager.SkipReason.PROTECTED_BY_PERMANENT }
@@ -367,6 +368,46 @@ class ConfigBackupManagerTest {
         permSkipped shouldContain ConfigBackupManager.SettingKey.DPC_RESTRICTIONS
         permSkipped shouldContain ConfigBackupManager.SettingKey.PRIVATE_DNS
         permSkipped shouldContain ConfigBackupManager.SettingKey.VISUAL_BLOCKING
+    }
+
+    @Test
+    fun visualBlockingThresholdLooseningRequiresSessionEvenWhenPermanent() {
+        PermanentRestrictionsManager.setPermanent(context, PermanentRestrictionsManager.KEY_VISUAL_BLOCKING, true)
+        val prefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit(commit = true) {
+            putBoolean(VisualBlockingSettings.KEY_ENABLED, true)
+            putFloat(VisualBlockingSettings.KEY_THRESHOLD, 0.30f)
+            putStringSet(
+                VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS,
+                VisualBlockingSettings.encodeCategoryThresholds(mapOf("FEMALE_BREAST_COVERED" to 0.35f))
+            )
+        }
+
+        val looserThresholdJson = JSONObject().apply {
+            put("app", ConfigBackupManager.APP_IDENTIFIER)
+            put("schemaVersion", ConfigBackupManager.SCHEMA_VERSION)
+            put("visualBlocking", JSONObject().apply {
+                put("enabled", true)
+                put("threshold", 0.70)
+                put("categoryThresholds", JSONObject().put("FEMALE_BREAST_COVERED", 0.65))
+            })
+        }.toString()
+
+        // Without an active session, raising thresholds still requires the recovery code
+        fakeEnv.sessionActive = false
+        ConfigBackupManager.importConfig(context, looserThresholdJson, fakeEnv) shouldBe
+            ConfigBackupManager.ImportOutcome.SessionRequired
+        prefs.getFloat(VisualBlockingSettings.KEY_THRESHOLD, 0f) shouldBe 0.30f
+
+        // With an active session, raising thresholds succeeds even though Visual Blocking is permanent
+        fakeEnv.sessionActive = true
+        val result = ConfigBackupManager.importConfig(context, looserThresholdJson, fakeEnv)
+            .shouldBeInstanceOf<ConfigBackupManager.ImportOutcome.Success>()
+        prefs.getFloat(VisualBlockingSettings.KEY_THRESHOLD, 0f) shouldBe 0.70f
+        VisualBlockingSettings.parseCategoryThresholds(
+            prefs.getStringSet(VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS, null)
+        )["FEMALE_BREAST_COVERED"] shouldBe 0.65f
+        result.skippedItems.filter { it.setting == ConfigBackupManager.SettingKey.VISUAL_BLOCKING } shouldBe emptyList()
     }
 
     @Test

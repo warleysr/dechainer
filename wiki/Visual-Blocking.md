@@ -82,7 +82,7 @@ Each threshold is a **confidence threshold**: Déchaîner blocks when a category
 - **Lower = stricter**: catches more, with more false positives.
 - **Higher = looser**: catches less.
 
-**Recovery code:** enabling a category or lowering any threshold is free. Disabling a category, raising a threshold, or resetting a category to a higher global value needs the code, and is refused while Visual Blocking is a permanent restriction.
+**Recovery code:** enabling a category or lowering any threshold is free. Disabling a category needs the code and is refused while Visual Blocking is a permanent restriction. Raising a threshold, or resetting a category to a higher global value, needs the code, but is still allowed while Visual Blocking is a permanent restriction.
 
 ### 4. Rescan Videos and Floating Players
 **Off (`0`)**, or any custom interval in **milliseconds** (`250`–`60000` ms, default **`1000` ms** = 1 s). While a target app shows a video or a floating player, it's scanned again at this interval: one screenshot and a few crops each time, so shorter intervals use more battery while such videos play. With **Off (`0`)**, videos are only checked when something else on screen changes.

@@ -238,7 +238,8 @@ fun VisualBlockingScreen(
                     onValueChangeFinished = {
                         if (draftThreshold != viewModel.threshold) {
                             val loosening = draftThreshold > viewModel.threshold
-                            recoveryGate.change(
+                            recoveryGate.changeForFeature(
+                                featureKey = null,
                                 loosening = loosening,
                                 onCancel = { draftThreshold = viewModel.threshold }
                             ) {
@@ -433,11 +434,14 @@ fun VisualBlockingScreen(
             onApply = { newOverride ->
                 editingThresholdCategory = null
                 if (newOverride != current) {
-                    // Raising a category's effective threshold loosens protection, so it needs the code.
+                    // Raising a category's effective threshold loosens protection, so it needs the code
+                    // (not locked by permanent restrictions).
                     val loosening = VisualBlockingSettings.isLooserOverride(
                         category, newOverride, global, viewModel.categoryThresholds
                     )
-                    recoveryGate.change(loosening) { viewModel.setCategoryThreshold(category, newOverride) }
+                    recoveryGate.changeForFeature(null, loosening) {
+                        viewModel.setCategoryThreshold(category, newOverride)
+                    }
                 }
             }
         )

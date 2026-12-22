@@ -586,9 +586,12 @@ object ConfigBackupManager {
             }
         }
 
-        // 4. Visual blocking
+        // 4. Visual blocking (thresholds are not locked by permanent restrictions, only gated by recovery code)
         root.optJSONObject("visualBlocking")?.let { obj ->
-            if (!PermanentRestrictionsManager.isPermanent(context, PermanentRestrictionsManager.KEY_VISUAL_BLOCKING)) {
+            val isPermanent = PermanentRestrictionsManager.isPermanent(context, PermanentRestrictionsManager.KEY_VISUAL_BLOCKING)
+            if (isPermanent) {
+                if (visualBlockingThresholdsWouldLoosen(context, obj)) return true
+            } else {
                 if (visualBlockingWouldLoosen(context, obj)) return true
             }
         }
@@ -734,20 +737,7 @@ object ConfigBackupManager {
             ?.let { VisualBlockingSettings.sanitizeCategories(it) } ?: curCats
         if (!impCats.containsAll(curCats)) return true
 
-        val curThreshold = prefs.getFloat(VisualBlockingSettings.KEY_THRESHOLD, VisualBlockingSettings.DEFAULT_THRESHOLD)
-        val impThreshold = obj.optDouble("threshold", curThreshold.toDouble()).toFloat().coerceIn(0f, 1f)
-        if (impThreshold > curThreshold + 0.0001f) return true
-
-        val curOverrides = VisualBlockingSettings.parseCategoryThresholds(
-            prefs.getStringSet(VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS, null)
-        )
-        val impOverrides = parseCategoryThresholdsObj(obj.optJSONObject("categoryThresholds"))
-        if ((curOverrides.keys + impOverrides.keys).any { cat ->
-                val curEff = VisualBlockingSettings.effectiveThreshold(cat, curThreshold, curOverrides)
-                val impEff = impOverrides[cat] ?: impThreshold
-                impEff > curEff + 0.0001f
-            }
-        ) return true
+        if (visualBlockingThresholdsWouldLoosen(context, obj)) return true
 
         val curRescan = VisualBlockingSettings.getRescanMs(prefs)
         val impRescan = parseRescanMsFromBackup(obj, curRescan)
@@ -770,6 +760,26 @@ object ConfigBackupManager {
 
         val curDisallowScreenshots = prefs.getBoolean(VisualBlockingSettings.KEY_DISALLOW_SCREENSHOTS, false)
         if (curDisallowScreenshots && !obj.optBoolean("disallowScreenshots", curDisallowScreenshots)) return true
+
+        return false
+    }
+
+    private fun visualBlockingThresholdsWouldLoosen(context: Context, obj: JSONObject): Boolean {
+        val prefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        val curThreshold = prefs.getFloat(VisualBlockingSettings.KEY_THRESHOLD, VisualBlockingSettings.DEFAULT_THRESHOLD)
+        val impThreshold = obj.optDouble("threshold", curThreshold.toDouble()).toFloat().coerceIn(0f, 1f)
+        if (impThreshold > curThreshold + 0.0001f) return true
+
+        val curOverrides = VisualBlockingSettings.parseCategoryThresholds(
+            prefs.getStringSet(VisualBlockingSettings.KEY_CATEGORY_THRESHOLDS, null)
+        )
+        val impOverrides = parseCategoryThresholdsObj(obj.optJSONObject("categoryThresholds"))
+        if ((curOverrides.keys + impOverrides.keys).any { cat ->
+                val curEff = VisualBlockingSettings.effectiveThreshold(cat, curThreshold, curOverrides)
+                val impEff = impOverrides[cat] ?: impThreshold
+                impEff > curEff + 0.0001f
+            }
+        ) return true
 
         return false
     }
@@ -1686,8 +1696,9 @@ object ConfigBackupManager {
         }
         if (newCategories != currentCategories) anyApplied = true
 
+        // Threshold adjustments only require the recovery code, even when Visual Blocking is permanent.
         val importedThreshold = obj.optDouble("threshold", currentThreshold.toDouble()).toFloat().coerceIn(0f, 1f)
-        val newThreshold = if (!canLoosen && importedThreshold > currentThreshold + 0.0001f) {
+        val newThreshold = if (!allowLoosening && importedThreshold > currentThreshold + 0.0001f) {
             anyBlockedLoosening = true
             currentThreshold
         } else {
@@ -1701,7 +1712,7 @@ object ConfigBackupManager {
             val importedVal = importedOverrides[cat]
             val currentEff = VisualBlockingSettings.effectiveThreshold(cat, currentThreshold, currentOverrides)
             val importedEff = importedVal ?: newThreshold
-            if (!canLoosen && importedEff > currentEff + 0.0001f) {
+            if (!allowLoosening && importedEff > currentEff + 0.0001f) {
                 anyBlockedLoosening = true
             } else if (importedVal != currentOverrides[cat]) {
                 if (importedVal == null) mergedOverrides.remove(cat) else mergedOverrides[cat] = importedVal
