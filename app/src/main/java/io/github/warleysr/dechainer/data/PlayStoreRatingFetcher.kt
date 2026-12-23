@@ -48,9 +48,17 @@ object PlayStoreRatingFetcher {
         return age >= minAge
     }
 
+    internal fun hasExplicitSexualContent(contentRating: String?, descriptors: List<String>): Boolean {
+        if (!isRatedAtLeast(contentRating, 18)) return false
+        return descriptors.any { desc ->
+            BLOCKED_CONTENTS.any { desc.contains(it, ignoreCase = true) }
+        }
+    }
+
     internal fun matchesQuarantineDescriptors(descriptors: List<String>): Boolean {
         return descriptors.any { desc ->
-            QUARANTINE_DESCRIPTORS.any { desc.contains(it, ignoreCase = true) }
+            QUARANTINE_DESCRIPTORS.any { desc.contains(it, ignoreCase = true) } ||
+                BLOCKED_CONTENTS.any { desc.contains(it, ignoreCase = true) }
         }
     }
 
@@ -97,9 +105,7 @@ object PlayStoreRatingFetcher {
         }
 
         val descriptors = extractContentRatingDescriptors(doc)
-        val hasExplicitContent = descriptors.any { desc ->
-            BLOCKED_CONTENTS.any { desc.contains(it, ignoreCase = true) }
-        }
+        val hasExplicitContent = hasExplicitSexualContent(contentRating, descriptors)
         val hasUnrestrictedInternet = descriptors.any { desc ->
             UNRESTRICTED_INTERNET_VARIANTS.any { desc.contains(it, ignoreCase = true) }
         }

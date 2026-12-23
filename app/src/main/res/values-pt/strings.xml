@@ -315,6 +315,7 @@
     <string name="manage_app_restrictions">Configurações gerenciadas</string>
     <string name="no_restrictions_available">Nenhuma configuração gerenciada disponível para %1$s.</string>
     <string name="show_system_apps">Mostrar apps do sistema</string>
+    <string name="selected_apps_filter">Selecionados (%1$d)</string>
     <string name="active_restrictions_count">%1$d ativas de %2$d</string>
     <string name="filter_all">Todas</string>
     <string name="filter_active">Ativas</string>

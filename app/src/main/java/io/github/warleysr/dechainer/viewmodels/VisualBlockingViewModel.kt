@@ -1,6 +1,7 @@
 package io.github.warleysr.dechainer.viewmodels
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,6 +30,7 @@ class VisualBlockingViewModel : ViewModel() {
 
     var targetPackages by mutableStateOf(
         prefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, VisualBlockingSettings.DEFAULT_TARGET_PACKAGES)
+            ?.toSet()
             ?: VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
     )
         private set
@@ -100,12 +102,41 @@ class VisualBlockingViewModel : ViewModel() {
     var isLoadingApps by mutableStateOf(false)
         private set
 
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            VisualBlockingSettings.KEY_ENABLED -> {
+                enabled = prefs.getBoolean(VisualBlockingSettings.KEY_ENABLED, false)
+            }
+            VisualBlockingSettings.KEY_TARGET_PACKAGES -> {
+                val updated = prefs.getStringSet(
+                    VisualBlockingSettings.KEY_TARGET_PACKAGES,
+                    VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
+                )?.toSet() ?: VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
+                if (updated != targetPackages) {
+                    targetPackages = updated
+                    viewModelScope.launch(Dispatchers.IO) {
+                        val updatedUnsupported = findUnsupportedIncognitoBrowsers(apps, updated)
+                        withContext(Dispatchers.Main) {
+                            unsupportedIncognitoBrowsers = updatedUnsupported
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     init {
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         val rawCategories = prefs.getStringSet(VisualBlockingSettings.KEY_CATEGORIES, null)
         if (rawCategories != selectedCategories) {
             prefs.edit { putStringSet(VisualBlockingSettings.KEY_CATEGORIES, selectedCategories) }
         }
         loadApps()
+    }
+
+    override fun onCleared() {
+        prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onCleared()
     }
 
     fun updateEnabled(value: Boolean) {
@@ -225,11 +256,24 @@ class VisualBlockingViewModel : ViewModel() {
     fun loadApps() {
         viewModelScope.launch {
             isLoadingApps = true
-            val (loadedApps, unsupportedBrowsers) = withContext(Dispatchers.IO) {
-                val allApps = AppRepository.getApps()
-                allApps to findUnsupportedIncognitoBrowsers(allApps, targetPackages)
+            val loadedApps = withContext(Dispatchers.IO) {
+                AppRepository.getApps()
             }
             apps = loadedApps
+            val currentTargets = if (loadedApps.isNotEmpty()) {
+                val installedSet = loadedApps.mapTo(HashSet()) { it.packageName }
+                val synced = targetPackages.filterTo(HashSet()) { it in installedSet }
+                if (synced != targetPackages) {
+                    targetPackages = synced
+                    prefs.edit { putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, synced) }
+                }
+                synced
+            } else {
+                targetPackages
+            }
+            val unsupportedBrowsers = withContext(Dispatchers.IO) {
+                findUnsupportedIncognitoBrowsers(loadedApps, currentTargets)
+            }
             unsupportedIncognitoBrowsers = unsupportedBrowsers
             isLoadingApps = false
         }

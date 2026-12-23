@@ -3,6 +3,8 @@ package io.github.warleysr.dechainer.data
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import androidx.test.core.app.ApplicationProvider
+import io.github.warleysr.dechainer.viewmodels.BlockedWordsViewModel
+import io.github.warleysr.dechainer.viewmodels.VisualBlockingViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -221,5 +223,44 @@ class QuarantineManagerTest {
 
         QuarantineManager.clearHistory(context)
         assertTrue(QuarantineManager.getHistory(context).isEmpty())
+    }
+
+    @Test
+    fun `confirmQuarantine updates already-created VisualBlocking and BlockedWords ViewModels`() {
+        QuarantineManager.setEnabled(context, true)
+        val visualViewModel = VisualBlockingViewModel()
+        val wordsViewModel = BlockedWordsViewModel()
+
+        val pkg = "org.thunderdog.challegram"
+        assertFalse(pkg in visualViewModel.targetPackages)
+        assertFalse(pkg in wordsViewModel.targetPackages)
+
+        assertTrue(QuarantineManager.confirmQuarantine(context, pkg))
+        assertTrue(pkg in visualViewModel.targetPackages)
+        assertTrue(pkg in wordsViewModel.targetPackages)
+    }
+
+    @Test
+    fun `explicit sexual content only suspends at 18+ and quarantines at 14+ or 16+`() {
+        val sexualDescriptors = listOf("Sexual Content")
+
+        // 18+ with sexual descriptor -> suspended (hasExplicitContent = true)
+        assertTrue(PlayStoreRatingFetcher.hasExplicitSexualContent("Rated 18+", sexualDescriptors))
+        assertTrue(PlayStoreRatingFetcher.hasExplicitSexualContent("Rated 18+", listOf("Nudity")))
+        assertTrue(PlayStoreRatingFetcher.hasExplicitSexualContent("Rated 18+", listOf("Explicit Sex")))
+        assertFalse(PlayStoreRatingFetcher.hasExplicitSexualContent("Rated 18+", listOf("Users Interact")))
+
+        // 14+ or 16+ with sexual descriptor -> not suspended, eligible for quarantine
+        for (rating in listOf("Rated 14+", "Rated 16+")) {
+            assertFalse(PlayStoreRatingFetcher.hasExplicitSexualContent(rating, sexualDescriptors))
+            val info = makeRatingInfo(contentRating = rating, descriptors = sexualDescriptors)
+            assertTrue(info.hasQuarantineDescriptor)
+            assertTrue(QuarantineManager.isEligible(info, isLocalGame = false))
+        }
+
+        // Under 14+ with sexual descriptor -> neither suspended nor quarantined
+        assertFalse(PlayStoreRatingFetcher.hasExplicitSexualContent("Rated 12+", sexualDescriptors))
+        val info12 = makeRatingInfo(contentRating = "Rated 12+", descriptors = sexualDescriptors)
+        assertFalse(QuarantineManager.isEligible(info12, isLocalGame = false))
     }
 }

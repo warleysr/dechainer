@@ -1,6 +1,7 @@
 package io.github.warleysr.dechainer.viewmodels
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +24,9 @@ class BlockedWordsViewModel : ViewModel() {
     var blockedWordsText by mutableStateOf(prefs.getStringSet(BlockedWordsSettings.KEY_WORDS, emptySet())?.joinToString("\n") ?: "")
         private set
 
-    var targetPackages by mutableStateOf(prefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet())
+    var targetPackages by mutableStateOf(
+        prefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet())?.toSet() ?: emptySet()
+    )
         private set
 
     var suspendEnabled by mutableStateOf(
@@ -61,8 +64,33 @@ class BlockedWordsViewModel : ViewModel() {
     var isLoadingApps by mutableStateOf(false)
         private set
 
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            BlockedWordsSettings.KEY_TARGET_PACKAGES -> {
+                val updated = prefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet())
+                    ?.toSet() ?: emptySet()
+                if (updated != targetPackages) {
+                    targetPackages = updated
+                }
+            }
+            BlockedWordsSettings.KEY_WORDS -> {
+                val updated = prefs.getStringSet(BlockedWordsSettings.KEY_WORDS, emptySet())
+                    ?.joinToString("\n") ?: ""
+                if (updated != blockedWordsText) {
+                    blockedWordsText = updated
+                }
+            }
+        }
+    }
+
     init {
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         loadApps()
+    }
+
+    override fun onCleared() {
+        prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onCleared()
     }
 
     fun updateWords(text: String) {
@@ -107,8 +135,17 @@ class BlockedWordsViewModel : ViewModel() {
     fun loadApps() {
         viewModelScope.launch {
             isLoadingApps = true
-            apps = withContext(Dispatchers.IO) {
+            val loadedApps = withContext(Dispatchers.IO) {
                 AppRepository.getApps()
+            }
+            apps = loadedApps
+            if (loadedApps.isNotEmpty()) {
+                val installedSet = loadedApps.mapTo(HashSet()) { it.packageName }
+                val synced = targetPackages.filterTo(HashSet()) { it in installedSet }
+                if (synced != targetPackages) {
+                    targetPackages = synced
+                    prefs.edit { putStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, synced) }
+                }
             }
             isLoadingApps = false
         }

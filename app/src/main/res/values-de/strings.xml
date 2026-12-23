@@ -315,6 +315,7 @@
     <string name="manage_app_restrictions">App-Einschränkungen</string>
     <string name="no_restrictions_available">Keine Einschränkungen für %1$s verfügbar.</string>
     <string name="show_system_apps">System-Apps anzeigen</string>
+    <string name="selected_apps_filter">Ausgewählt (%1$d)</string>
     <string name="active_restrictions_count">%1$d von %2$d aktiv</string>
     <string name="filter_all">Alle</string>
     <string name="filter_active">Aktiv</string>

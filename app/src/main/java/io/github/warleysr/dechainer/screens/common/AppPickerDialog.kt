@@ -2,6 +2,7 @@ package io.github.warleysr.dechainer.screens.common
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,12 +44,16 @@ fun AppPickerDialog(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var showSystemApps by remember { mutableStateOf(false) }
+    var showSelectedOnly by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
 
-    val filteredApps = remember(searchQuery, apps, showSystemApps) {
+    val selectedPackages = apps.filter { isSelected(it.packageName) }.mapTo(HashSet()) { it.packageName }
+
+    val filteredApps = remember(searchQuery, apps, showSystemApps, showSelectedOnly, selectedPackages) {
         apps
             .filter {
-                (showSystemApps || !it.isSystem) &&
+                (showSelectedOnly || showSystemApps || !it.isSystem) &&
+                    (!showSelectedOnly || it.packageName in selectedPackages) &&
                     (it.name.contains(searchQuery, ignoreCase = true) ||
                         it.packageName.contains(searchQuery, ignoreCase = true))
             }
@@ -96,6 +101,22 @@ fun AppPickerDialog(
                     }
                 }
 
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                ) {
+                    FilterChip(
+                        selected = !showSelectedOnly,
+                        onClick = { showSelectedOnly = false },
+                        label = { Text(stringResource(R.string.all_apps_filter)) }
+                    )
+                    FilterChip(
+                        selected = showSelectedOnly,
+                        onClick = { showSelectedOnly = !showSelectedOnly },
+                        label = { Text(stringResource(R.string.selected_apps_filter, selectedPackages.size)) }
+                    )
+                }
+
                 if (isLoading) {
                     Box(
                         modifier = Modifier
@@ -105,9 +126,22 @@ fun AppPickerDialog(
                     ) {
                         CircularProgressIndicator()
                     }
+                } else if (filteredApps.isEmpty() && showSelectedOnly && selectedPackages.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.no_apps),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                        items(filteredApps) { app ->
+                        items(filteredApps, key = { it.packageName }) { app ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

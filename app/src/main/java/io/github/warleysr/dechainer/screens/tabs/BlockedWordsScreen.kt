@@ -24,6 +24,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.screens.common.AppPickerDialog
 import io.github.warleysr.dechainer.screens.common.NumberSettingField
 import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
@@ -72,6 +73,7 @@ fun BlockedWordsScreen(
                         },
                         trailingContent = {
                             Button(onClick = {
+                                viewModel.loadApps()
                                 showAppSelectionDialog = true
                             }) {
                                 Text(stringResource(R.string.select_apps))
@@ -178,10 +180,18 @@ fun BlockedWordsScreen(
     }
 
     if (showAppSelectionDialog) {
-        var selectedPackages by remember { mutableStateOf(viewModel.targetPackages) }
-        AppSelectionDialog(
-            viewModel = viewModel,
-            selectedPackages = selectedPackages,
+        var selectedPackages by remember(showAppSelectionDialog) { mutableStateOf(viewModel.targetPackages) }
+        AppPickerDialog(
+            apps = viewModel.apps,
+            isLoading = viewModel.isLoadingApps,
+            isSelected = { it in selectedPackages },
+            onToggle = { pkg ->
+                selectedPackages = if (pkg in selectedPackages) {
+                    selectedPackages - pkg
+                } else {
+                    selectedPackages + pkg
+                }
+            },
             onDismiss = { showAppSelectionDialog = false },
             onConfirm = {
                 val loosening = !selectedPackages.containsAll(viewModel.targetPackages)
@@ -189,15 +199,7 @@ fun BlockedWordsScreen(
                     viewModel.updateTargetPackages(selectedPackages)
                 }
                 showAppSelectionDialog = false
-            },
-            onAppClick = { pkg ->
-                selectedPackages = if (selectedPackages.contains(pkg)) {
-                    selectedPackages - pkg
-                } else {
-                    selectedPackages + pkg
-                }
-            },
-            multiSelect = true
+            }
         )
     }
 
@@ -284,120 +286,6 @@ fun SectionHeader(
             }
         )
     }
-}
-
-@Composable
-fun AppSelectionDialog(
-    viewModel: BlockedWordsViewModel,
-    selectedPackages: Set<String> = viewModel.targetPackages,
-    onDismiss: () -> Unit,
-    onConfirm: (() -> Unit)? = null,
-    onAppClick: (String) -> Unit,
-    multiSelect: Boolean
-) {
-    var searchQuery by remember { mutableStateOf("") }
-    var showSystemApps by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
-
-    val filteredApps = remember(searchQuery, viewModel.apps, showSystemApps) {
-        viewModel.apps
-            .filter {
-                (showSystemApps || !it.isSystem) &&
-                (it.name.contains(searchQuery, ignoreCase = true) ||
-                        it.packageName.contains(searchQuery, ignoreCase = true))
-            }
-            .sortedBy { it.name.lowercase() }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.select_apps)) },
-        text = {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(vertical = 8.dp),
-                        placeholder = { Text(stringResource(R.string.search_apps)) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        singleLine = true
-                    )
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Default.MoreVert, null)
-                        }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.show_system_apps)) },
-                                onClick = {
-                                    showSystemApps = !showSystemApps
-                                    showMenu = false
-                                },
-                                trailingIcon = {
-                                    Checkbox(checked = showSystemApps, onCheckedChange = null)
-                                }
-                            )
-                        }
-                    }
-                }
-
-                if (viewModel.isLoadingApps) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(200.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                        items(filteredApps) { app ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onAppClick(app.packageName) }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Image(
-                                    bitmap = app.icon.toBitmap().asImageBitmap(),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                    Text(app.name, fontWeight = FontWeight.Bold)
-                                    Text(app.packageName, style = MaterialTheme.typography.bodySmall)
-                                }
-                                if (multiSelect) {
-                                    Checkbox(
-                                        checked = selectedPackages.contains(app.packageName),
-                                        onCheckedChange = { onAppClick(app.packageName) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (multiSelect) {
-                Button(onClick = {
-                    onConfirm?.invoke() ?: onDismiss()
-                }) {
-                    Text(stringResource(R.string.confirm))
-                }
-            }
-        }
-    )
 }
 
 private fun wordSet(text: String) = text.lines().map { it.trim() }.filter { it.isNotBlank() }.toSet()

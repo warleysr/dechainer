@@ -314,6 +314,7 @@
     <string name="manage_app_restrictions">قيود التطبيق</string>
     <string name="no_restrictions_available">لا تتوفر قيود لتطبيق %1$s.</string>
     <string name="show_system_apps">إظهار تطبيقات النظام</string>
+    <string name="selected_apps_filter">المحددة (%1$d)</string>
     <string name="active_restrictions_count">%1$d من %2$d نشطة</string>
     <string name="filter_all">الكل</string>
     <string name="filter_active">النشطة</string>

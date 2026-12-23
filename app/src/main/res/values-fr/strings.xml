@@ -314,6 +314,7 @@
     <string name="manage_app_restrictions">Restrictions d\'application</string>
     <string name="no_restrictions_available">Aucune restriction disponible pour %1$s.</string>
     <string name="show_system_apps">Afficher les applications système</string>
+    <string name="selected_apps_filter">Sélectionnées (%1$d)</string>
     <string name="active_restrictions_count">%1$d actives sur %2$d</string>
     <string name="filter_all">Toutes</string>
     <string name="filter_active">Actives</string>

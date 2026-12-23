@@ -162,7 +162,10 @@ fun VisualBlockingScreen(
                 },
                 trailingContent = {
                     Button(
-                        onClick = { showAppSelectionDialog = true }
+                        onClick = {
+                            viewModel.loadApps()
+                            showAppSelectionDialog = true
+                        }
                     ) {
                         Text(stringResource(R.string.select_apps))
                     }
