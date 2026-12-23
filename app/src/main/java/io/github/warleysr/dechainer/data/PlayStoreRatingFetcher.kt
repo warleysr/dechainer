@@ -12,13 +12,27 @@ data class AppRatingInfo(
     val descriptorLines: List<String>,
     val descriptorsAvailable: Boolean,
     val hasExplicitContent: Boolean,
-    val hasUnrestrictedInternet: Boolean = false
-)
+    val hasUnrestrictedInternet: Boolean = false,
+    val applicationCategory: String? = null,
+    val hasQuarantineDescriptor: Boolean = false
+) {
+    val isGame: Boolean
+        get() = applicationCategory?.trim()?.uppercase()?.startsWith("GAME") == true
+
+    val isRated14Plus: Boolean
+        get() = PlayStoreRatingFetcher.isRatedAtLeast(contentRating, 14)
+}
 
 object PlayStoreRatingFetcher {
 
     private val BLOCKED_CONTENTS = arrayOf("Nudity", "Explicit Sex", "Sexual Content")
-    private val UNRESTRICTED_INTERNET_VARIANTS = arrayOf("Unrestricted Internet",)
+    private val UNRESTRICTED_INTERNET_VARIANTS = arrayOf("Unrestricted Internet")
+    internal val QUARANTINE_DESCRIPTORS = arrayOf(
+        "Impacting Content",
+        "Inappropriate Language",
+        "Users Interact"
+    )
+    private val AGE_RATING_REGEX = Regex("""(\d+)\+""")
 
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
@@ -26,6 +40,19 @@ object PlayStoreRatingFetcher {
 
     private const val HL = "en"
     private const val GL = "BR"
+
+    internal fun isRatedAtLeast(contentRating: String?, minAge: Int): Boolean {
+        if (contentRating.isNullOrBlank()) return false
+        val age = AGE_RATING_REGEX.find(contentRating)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: return false
+        return age >= minAge
+    }
+
+    internal fun matchesQuarantineDescriptors(descriptors: List<String>): Boolean {
+        return descriptors.any { desc ->
+            QUARANTINE_DESCRIPTORS.any { desc.contains(it, ignoreCase = true) }
+        }
+    }
 
     fun fetch(packageName: String): AppRatingInfo {
         val url = "https://play.google.com/store/apps/details?id=$packageName&hl=$HL&gl=$GL"
@@ -37,15 +64,23 @@ object PlayStoreRatingFetcher {
 
         var title: String? = null
         var contentRating: String? = null
+        var applicationCategory: String? = null
 
         for (script in doc.select("script[type=application/ld+json]")) {
             val raw = script.data()
             if (raw.isBlank()) continue
             try {
                 val json = JSONObject(raw)
-                if (json.has("contentRating")) contentRating = json.optString("contentRating", null)
-                if (json.has("name")) title = json.optString("name", null)
-                if (contentRating != null) break
+                if (contentRating == null && json.has("contentRating")) {
+                    contentRating = json.optString("contentRating").ifBlank { null }
+                }
+                if (title == null && json.has("name")) {
+                    title = json.optString("name").ifBlank { null }
+                }
+                if (applicationCategory == null && json.has("applicationCategory")) {
+                    applicationCategory = json.optString("applicationCategory").ifBlank { null }
+                }
+                if (contentRating != null && applicationCategory != null) break
             } catch (e: JSONException) {
                 continue
             }
@@ -68,6 +103,7 @@ object PlayStoreRatingFetcher {
         val hasUnrestrictedInternet = descriptors.any { desc ->
             UNRESTRICTED_INTERNET_VARIANTS.any { desc.contains(it, ignoreCase = true) }
         }
+        val hasQuarantineDescriptor = matchesQuarantineDescriptors(descriptors)
 
         return AppRatingInfo(
             packageName = packageName,
@@ -76,7 +112,9 @@ object PlayStoreRatingFetcher {
             descriptorLines = descriptors,
             descriptorsAvailable = descriptors.isNotEmpty(),
             hasExplicitContent = hasExplicitContent,
-            hasUnrestrictedInternet = hasUnrestrictedInternet
+            hasUnrestrictedInternet = hasUnrestrictedInternet,
+            applicationCategory = applicationCategory,
+            hasQuarantineDescriptor = hasQuarantineDescriptor
         )
     }
 

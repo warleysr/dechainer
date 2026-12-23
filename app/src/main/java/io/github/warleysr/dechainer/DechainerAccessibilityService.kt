@@ -65,9 +65,11 @@ import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.DeviceAdmin
+import io.github.warleysr.dechainer.data.CuratedBlockedApps
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.NonCompliantBrowsers
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.data.QuarantineManager
 import io.github.warleysr.dechainer.data.StatsRepository
 import io.github.warleysr.dechainer.data.SuspensionLogRepository
 import io.github.warleysr.dechainer.models.BlockEventType
@@ -278,8 +280,15 @@ class DechainerAccessibilityService : AccessibilityService() {
             }
             else {
                 val isTorrentApp = manager.isTorrentApp(packageName)
-                if (isTorrentApp && SecurityManager.isBlockTorrentsEnabled(applicationContext))
+                if (isTorrentApp && SecurityManager.isBlockTorrentsEnabled(applicationContext)) {
                     suspendPackage(packageName, reason = SuspensionReason.TORRENT_APP)
+                    return
+                }
+            }
+
+            if (CuratedBlockedApps.isCuratedBlocked(applicationContext, packageName)) {
+                suspendPackage(packageName, reason = SuspensionReason.CURATED_BLOCKLIST)
+                return
             }
 
             if (!isUpdate) {
@@ -300,12 +309,21 @@ class DechainerAccessibilityService : AccessibilityService() {
                             }
                         }
 
-                        if (info.hasExplicitContent && info.contentRating == "Rated 18+")
+                        if (info.hasExplicitContent) {
                             withContext(Dispatchers.Main) {
                                 suspendPackage(packageName, reason = SuspensionReason.RATED_18_PLUS)
                             }
+                            ratingPrefs.edit { putBoolean(packageName, true) }
+                            return@launch
+                        }
 
-                        ratingPrefs.edit { putBoolean(packageName, info.hasExplicitContent) }
+                        ratingPrefs.edit { putBoolean(packageName, false) }
+
+                        if (QuarantineManager.quarantineIfEligible(applicationContext, packageName, info)) {
+                            withContext(Dispatchers.Main) {
+                                scheduleNextQuarantineExpiration()
+                            }
+                        }
 
                     } catch (e: HttpStatusException) {
                         e.printStackTrace()
@@ -342,6 +360,7 @@ class DechainerAccessibilityService : AccessibilityService() {
 
                 Intent.ACTION_SCREEN_ON -> {
                     syncColorFilters()
+                    checkAndScheduleQuarantineExpiration()
                     lastForegroundPackage?.let {
                         checkDateReset()
                         val now = SystemClock.elapsedRealtime()
@@ -980,6 +999,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         FocusMode.sync(applicationContext)
         enforceNonCompliantBrowsers()
         syncNonCompliantBrowsers()
+        enforceCuratedBlockedApps()
+        syncCuratedBlockedApps()
+        checkAndScheduleQuarantineExpiration()
 
         if (AccessibilityKeepAliveSettings.isEnabled(this)) {
             AccessibilityKeepAliveService.start(this)
@@ -1094,6 +1116,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         nightLightOverlay.hide()
         impulseReleaseRunnable?.let { handler.removeCallbacks(it) }
         impulseReleaseRunnable = null
+        quarantineExpirationRunnable?.let { handler.removeCallbacks(it) }
+        quarantineExpirationRunnable = null
         // Drop the pending release timers: with the service gone the block below re-suspends the
         // controlled packages on purpose, and a stale timer firing afterwards would undo that.
         // The deadlines stay persisted, so restoreNsfwSuspensions() and restoreBlockedWordsSuspensions()
@@ -1271,7 +1295,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                             }
                         }
 
-                        if (info.hasExplicitContent && info.contentRating == "Rated 18+")
+                        if (info.hasExplicitContent)
                             withContext(Dispatchers.Main) {
                                 suspendPackage(pkg, reason = SuspensionReason.RATED_18_PLUS)
                             }
@@ -1544,6 +1568,9 @@ class DechainerAccessibilityService : AccessibilityService() {
             pkg,
             forbiddenWord
         )
+        if (QuarantineManager.onBlockTriggered(applicationContext, pkg)) {
+            scheduleNextQuarantineExpiration()
+        }
         serviceScope.launch {
             withContext(Dispatchers.Main) {
                 val intent = Intent(
@@ -1556,6 +1583,28 @@ class DechainerAccessibilityService : AccessibilityService() {
                 startActivity(intent)
             }
         }
+    }
+
+    private var quarantineExpirationRunnable: Runnable? = null
+
+    private fun checkAndScheduleQuarantineExpiration() {
+        QuarantineManager.expireDueQuarantines(applicationContext)
+        scheduleNextQuarantineExpiration()
+    }
+
+    private fun scheduleNextQuarantineExpiration() {
+        quarantineExpirationRunnable?.let { handler.removeCallbacks(it) }
+        quarantineExpirationRunnable = null
+
+        val nextExpiry = QuarantineManager.getNextExpirationTime(applicationContext) ?: return
+        val delayMs = (nextExpiry - System.currentTimeMillis()).coerceAtLeast(0L)
+        val runnable = Runnable {
+            quarantineExpirationRunnable = null
+            QuarantineManager.expireDueQuarantines(applicationContext)
+            scheduleNextQuarantineExpiration()
+        }
+        quarantineExpirationRunnable = runnable
+        handler.postDelayed(runnable, delayMs)
     }
 
     private fun enforceNonCompliantBrowsers() {
@@ -1580,6 +1629,32 @@ class DechainerAccessibilityService : AccessibilityService() {
                 withContext(Dispatchers.Main) {
                     browserRestrictionsSupportCache.clear()
                     enforceNonCompliantBrowsers()
+                }
+            }
+        }
+    }
+
+    private fun enforceCuratedBlockedApps() {
+        val packages = CuratedBlockedApps.getAllBlockedPackages(applicationContext)
+        if (packages.isEmpty()) return
+
+        val toSuspend = packages.filter { pkg ->
+            val installed = runCatching { packageManager.getPackageInfo(pkg, 0) }.isSuccess
+            installed &&
+                !DeviceAdmin.isPackageSuspended(pkg, ifUnreadable = true) &&
+                !AppRepository.isManuallyUnsuspended(pkg)
+        }
+        if (toSuspend.isNotEmpty()) {
+            suspendPackages(toSuspend.toTypedArray(), reason = SuspensionReason.CURATED_BLOCKLIST)
+        }
+    }
+
+    private fun syncCuratedBlockedApps() {
+        serviceScope.launch(Dispatchers.IO) {
+            val result = CuratedBlockedApps.syncIfNeeded(applicationContext)
+            if (result is CuratedBlockedApps.SyncResult.Updated) {
+                withContext(Dispatchers.Main) {
+                    enforceCuratedBlockedApps()
                 }
             }
         }
@@ -2062,6 +2137,9 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
 
         StatsRepository.recordBlockEvent(applicationContext, BlockEventType.VISUAL, pkg)
+        if (QuarantineManager.onBlockTriggered(applicationContext, pkg)) {
+            scheduleNextQuarantineExpiration()
+        }
         if (nsfwShowTriggers) {
             VisualBlockingTriggerLog.record(
                 applicationContext,

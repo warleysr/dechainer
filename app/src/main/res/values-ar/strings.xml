@@ -172,6 +172,8 @@
     <string name="browser_restrictions_desc">إدارة أذونات المتصفحات والمواقع المحظورة</string>
     <string name="block_torrents">حظر تطبيقات التورنت</string>
     <string name="block_torrents_desc">يحظر تلقائيًا تطبيقات التورنت المثبّتة حديثًا</string>
+    <string name="quarantine_mode">وضع الحجر</string>
+    <string name="quarantine_mode_desc">يراقب التطبيقات المؤهلة المثبّتة حديثًا (14+) لمدة 48 ساعة عبر الحظر المرئي وحظر الكلمات النشط</string>
     <string name="apk_update_button">تحديث التطبيقات</string>
     <string name="apk_update_intro_title">تحديث التطبيقات عبر ملف APK</string>
     <string name="apk_update_intro_text">اختر ملف APK لأحد التطبيقات المثبّتة على هذا الهاتف لتحديثه.\n\nيُسمح بالتحديثات فقط، أما ملفات APK للتطبيقات الجديدة فتبقى محظورة.</string>
@@ -673,6 +675,7 @@
     <string name="suspension_reason_browser_unsupported">المتصفح لا يدعم القيود</string>
     <string name="suspension_reason_torrent">تطبيق تورنت / P2P</string>
     <string name="suspension_reason_18_plus">مصنّف 18+ / محتوى فاضح</string>
+    <string name="suspension_reason_curated_blocklist">قائمة الحظر المنسّقة</string>
     <string name="suspension_reason_visual_blocking">حظر المحتوى المرئي (غير لائق)</string>
     <string name="suspension_reason_blocked_words">الكلمات المحظورة (تكرار التفعيل)</string>
     <string name="suspension_reason_impulse">قفل لحظة الضعف نشط</string>

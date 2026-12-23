@@ -601,6 +601,11 @@ private fun activateFeatureIfDisabled(
                 SecurityManager.setBlockTorrentsEnabled(context, true)
             }
         }
+        PermanentRestrictionsManager.KEY_QUARANTINE_MODE -> {
+            if (!io.github.warleysr.dechainer.data.QuarantineManager.isEnabled(context)) {
+                io.github.warleysr.dechainer.data.QuarantineManager.setEnabled(context, true)
+            }
+        }
         PermanentRestrictionsManager.KEY_COLOR_FILTER_SETTINGS -> {
             val prefs = context.getSharedPreferences(ColorFilterSettings.PREFS_NAME, Context.MODE_PRIVATE)
             if (!ColorFilterSettings.isEnabled(prefs)) {

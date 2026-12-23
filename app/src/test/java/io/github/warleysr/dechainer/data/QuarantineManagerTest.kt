@@ -1,0 +1,172 @@
+package io.github.warleysr.dechainer.data
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class QuarantineManagerTest {
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun setUp() {
+        context.getSharedPreferences(QuarantineManager.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().clear().commit()
+    }
+
+    private fun makeRatingInfo(
+        packageName: String = "com.example.chat",
+        contentRating: String? = "Rated 14+",
+        descriptors: List<String> = listOf("Users Interact"),
+        applicationCategory: String? = "COMMUNICATION"
+    ): AppRatingInfo = AppRatingInfo(
+        packageName = packageName,
+        title = "Example Chat",
+        contentRating = contentRating,
+        descriptorLines = descriptors,
+        descriptorsAvailable = descriptors.isNotEmpty(),
+        hasExplicitContent = false,
+        hasUnrestrictedInternet = false,
+        applicationCategory = applicationCategory,
+        hasQuarantineDescriptor = PlayStoreRatingFetcher.matchesQuarantineDescriptors(descriptors)
+    )
+
+    @Test
+    fun `quarantine mode is disabled by default`() {
+        assertFalse(QuarantineManager.isEnabled(context))
+        val info = makeRatingInfo()
+        assertFalse(QuarantineManager.quarantineIfEligible(context, info.packageName, info))
+    }
+
+    @Test
+    fun `isEligible enforces non-game, rated 14+, and required descriptors`() {
+        // Eligible cases
+        assertTrue(QuarantineManager.isEligible(makeRatingInfo(descriptors = listOf("Users Interact")), isLocalGame = false))
+        assertTrue(QuarantineManager.isEligible(makeRatingInfo(descriptors = listOf("Impacting Content")), isLocalGame = false))
+        assertTrue(QuarantineManager.isEligible(makeRatingInfo(descriptors = listOf("Inappropriate Language")), isLocalGame = false))
+        assertTrue(QuarantineManager.isEligible(makeRatingInfo(contentRating = "Rated 16+"), isLocalGame = false))
+
+        // Games excluded (both Play Store category and local ApplicationInfo)
+        assertFalse(QuarantineManager.isEligible(makeRatingInfo(applicationCategory = "GAME_ACTION"), isLocalGame = false))
+        assertFalse(QuarantineManager.isEligible(makeRatingInfo(applicationCategory = "COMMUNICATION"), isLocalGame = true))
+
+        // Under 14+ excluded
+        assertFalse(QuarantineManager.isEligible(makeRatingInfo(contentRating = "Rated 12+"), isLocalGame = false))
+        assertFalse(QuarantineManager.isEligible(makeRatingInfo(contentRating = "Rated for 3+"), isLocalGame = false))
+        assertFalse(QuarantineManager.isEligible(makeRatingInfo(contentRating = null), isLocalGame = false))
+
+        // Without any quarantine descriptor excluded
+        assertFalse(QuarantineManager.isEligible(makeRatingInfo(descriptors = listOf("Mild Violence")), isLocalGame = false))
+        assertFalse(QuarantineManager.isEligible(makeRatingInfo(descriptors = emptyList()), isLocalGame = false))
+    }
+
+    @Test
+    fun `isGameAppInfo detects CATEGORY_GAME and FLAG_IS_GAME`() {
+        val gameByCategory = ApplicationInfo().apply {
+            category = ApplicationInfo.CATEGORY_GAME
+        }
+        assertTrue(QuarantineManager.isGameAppInfo(gameByCategory))
+
+        @Suppress("DEPRECATION")
+        val gameByFlag = ApplicationInfo().apply {
+            flags = ApplicationInfo.FLAG_IS_GAME
+        }
+        assertTrue(QuarantineManager.isGameAppInfo(gameByFlag))
+
+        val normalApp = ApplicationInfo().apply {
+            category = ApplicationInfo.CATEGORY_SOCIAL
+        }
+        assertFalse(QuarantineManager.isGameAppInfo(normalApp))
+    }
+
+    @Test
+    fun `quarantined app with no blocks for 48h exits quarantine and is removed from features`() {
+        QuarantineManager.setEnabled(context, true)
+        val pkg = "com.example.chat"
+        val startMs = 1_000_000L
+
+        assertTrue(QuarantineManager.quarantineIfEligible(context, pkg, makeRatingInfo(pkg), nowMs = startMs))
+        assertTrue(QuarantineManager.isQuarantined(context, pkg))
+
+        val visualPrefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        val wordsPrefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        assertTrue(pkg in (visualPrefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+        assertTrue(pkg in (wordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+
+        // Before 48h -> still quarantined
+        val earlyExpired = QuarantineManager.expireDueQuarantines(
+            context,
+            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS - 1_000L
+        )
+        assertTrue(earlyExpired.isEmpty())
+        assertTrue(QuarantineManager.isQuarantined(context, pkg))
+
+        // At 48h -> exits quarantine and is removed from both features
+        val expired = QuarantineManager.expireDueQuarantines(
+            context,
+            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS
+        )
+        assertEquals(listOf(pkg), expired)
+        assertFalse(QuarantineManager.isQuarantined(context, pkg))
+        assertFalse(pkg in (visualPrefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+        assertFalse(pkg in (wordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+    }
+
+    @Test
+    fun `quarantined app that triggers a block leaves quarantine and stays in features`() {
+        QuarantineManager.setEnabled(context, true)
+        val pkg = "com.example.unsafe"
+        val startMs = 2_000_000L
+
+        assertTrue(QuarantineManager.quarantineIfEligible(context, pkg, makeRatingInfo(pkg), nowMs = startMs))
+        assertTrue(QuarantineManager.isQuarantined(context, pkg))
+
+        // Block happens during quarantine
+        assertTrue(QuarantineManager.onBlockTriggered(context, pkg))
+        assertFalse(QuarantineManager.isQuarantined(context, pkg))
+
+        // Even after 48h pass, app remains in both Visual Blocking and Active Word Blocking
+        QuarantineManager.expireDueQuarantines(
+            context,
+            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS + 10_000L
+        )
+        val visualPrefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        val wordsPrefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        assertTrue(pkg in (visualPrefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+        assertTrue(pkg in (wordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+    }
+
+    @Test
+    fun `expiring quarantine preserves pre-existing feature membership`() {
+        QuarantineManager.setEnabled(context, true)
+        val pkg = "com.example.existing"
+        val visualPrefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        visualPrefs.edit().putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, setOf(pkg)).commit()
+
+        val startMs = 3_000_000L
+        assertTrue(QuarantineManager.quarantineIfEligible(context, pkg, makeRatingInfo(pkg), nowMs = startMs))
+
+        QuarantineManager.expireDueQuarantines(
+            context,
+            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS
+        )
+
+        val wordsPrefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        // Was already in Visual Blocking before quarantine -> stays
+        assertTrue(pkg in (visualPrefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+        // Was added to Blocked Words by quarantine -> removed
+        assertFalse(pkg in (wordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+    }
+}

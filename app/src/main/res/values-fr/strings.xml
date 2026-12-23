@@ -172,6 +172,8 @@
     <string name="browser_restrictions_desc">Gérer les autorisations des navigateurs et les sites bloqués</string>
     <string name="block_torrents">Bloquer les applications Torrent</string>
     <string name="block_torrents_desc">Bloque automatiquement les applications Torrent nouvellement installées</string>
+    <string name="quarantine_mode">Mode quarantaine</string>
+    <string name="quarantine_mode_desc">Surveille les nouvelles applications éligibles (14+) pendant 48h avec le blocage visuel et le blocage actif de mots</string>
     <string name="apk_update_button">Mettre à jour des applications</string>
     <string name="apk_update_intro_title">Mettre à jour des applications via APK</string>
     <string name="apk_update_intro_text">Choisissez le fichier APK d\'une application déjà installée sur ce téléphone pour la mettre à jour.\n\nSeules les mises à jour sont autorisées : les APK de nouvelles applications restent bloqués.</string>
@@ -666,6 +668,7 @@
     <string name="suspension_reason_browser_unsupported">Le navigateur ne prend pas en charge les restrictions</string>
     <string name="suspension_reason_torrent">Application Torrent / P2P</string>
     <string name="suspension_reason_18_plus">Classé 18+ / Contenu explicite</string>
+    <string name="suspension_reason_curated_blocklist">Liste de blocage curatée</string>
     <string name="suspension_reason_visual_blocking">Blocage visuel (contenu NSFW)</string>
     <string name="suspension_reason_blocked_words">Mots interdits (déclenchements répétés)</string>
     <string name="suspension_reason_impulse">Verrouillage anti-impulsion actif</string>

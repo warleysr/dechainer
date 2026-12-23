@@ -18,9 +18,11 @@ import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.data.ColorFilterController
 import io.github.warleysr.dechainer.data.CrashLogRepository
+import io.github.warleysr.dechainer.data.CuratedBlockedApps
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.NonCompliantBrowsers
+import io.github.warleysr.dechainer.data.QuarantineManager
 import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
@@ -69,6 +71,7 @@ class DechainerApplication : Application() {
                 val packageName = intent.data?.encodedSchemeSpecificPart
                 if (packageName != null) {
                     AppRepository.clearManualSuspension(packageName)
+                    QuarantineManager.removeQuarantine(this@DechainerApplication, packageName)
                 }
             }
             AppRepository.invalidateCache()
@@ -151,6 +154,12 @@ class DechainerApplication : Application() {
         applicationScope.launch {
             NonCompliantBrowsers.syncIfNeeded(this@DechainerApplication)
         }
+
+        applicationScope.launch {
+            CuratedBlockedApps.syncIfNeeded(this@DechainerApplication)
+        }
+
+        QuarantineManager.expireDueQuarantines(this)
 
         applicationScope.launch {
             BrowserRestrictionsManager(this@DechainerApplication).applyDnsOverHttpsRestriction()

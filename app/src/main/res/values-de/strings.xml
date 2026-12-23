@@ -173,6 +173,8 @@
     <string name="browser_restrictions_desc">Browser-Berechtigungen und blockierte Websites verwalten</string>
     <string name="block_torrents">Torrent-Apps blockieren</string>
     <string name="block_torrents_desc">Blockiert neu installierte Torrent-Apps automatisch</string>
+    <string name="quarantine_mode">Quarantänemodus</string>
+    <string name="quarantine_mode_desc">Überwacht geeignete neu installierte Apps (ab 14) 48 Std. lang mit visueller Sperre und aktiver Wortsperre</string>
     <string name="apk_update_button">Apps aktualisieren</string>
     <string name="apk_update_intro_title">Apps per APK aktualisieren</string>
     <string name="apk_update_intro_text">Wähle die APK-Datei einer bereits auf diesem Gerät installierten App aus, um sie zu aktualisieren.\n\nNur Updates sind erlaubt: APKs neuer Apps bleiben blockiert.</string>
@@ -667,6 +669,7 @@
     <string name="suspension_reason_browser_unsupported">Browser unterstützt keine Einschränkungen</string>
     <string name="suspension_reason_torrent">Torrent- / P2P-Anwendung</string>
     <string name="suspension_reason_18_plus">Ab 18 / Explizite Inhalte</string>
+    <string name="suspension_reason_curated_blocklist">Kuratierte Sperrliste</string>
     <string name="suspension_reason_visual_blocking">Visuelle Blockierung (NSFW-Inhalte)</string>
     <string name="suspension_reason_blocked_words">Verbotene Wörter (wiederholte Auslöser)</string>
     <string name="suspension_reason_impulse">Impulssperre aktiv</string>

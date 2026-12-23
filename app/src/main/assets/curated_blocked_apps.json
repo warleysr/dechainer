@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "packageName": "org.thunderdog.challegram",
+      "name": "Telegram X",
+      "reason": "Alternative Telegram client rated 14+ without explicit content descriptors on Play Store."
+    }
+  ],
+  "deepLinks": [
+    {
+      "link": "tg://resolve?domain=dechainer",
+      "name": "Telegram (tg://)",
+      "reason": "Custom URI scheme declared by Telegram clients and forks."
+    },
+    {
+      "link": "https://t.me/dechainer",
+      "name": "Telegram (t.me)",
+      "reason": "Web deep link declared by Telegram clients and forks."
+    },
+    {
+      "link": "https://telegram.me/dechainer",
+      "name": "Telegram (telegram.me)",
+      "reason": "Legacy web deep link declared by Telegram clients and forks."
+    }
+  ]
+}

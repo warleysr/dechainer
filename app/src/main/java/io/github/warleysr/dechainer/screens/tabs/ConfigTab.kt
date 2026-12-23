@@ -71,6 +71,7 @@ import io.github.warleysr.dechainer.data.BatteryOptimization
 import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import io.github.warleysr.dechainer.data.CrashLogRepository
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
+import io.github.warleysr.dechainer.data.QuarantineManager
 import io.github.warleysr.dechainer.data.SystemRestrictions
 import io.github.warleysr.dechainer.notifications.AccessibilityKeepAliveService
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
@@ -128,6 +129,7 @@ fun ConfigTab(
 
     var shuffleKeyboard by remember { mutableStateOf(SecurityManager.isShuffleKeyboardEnabled(context)) }
     var blockTorrents by remember { mutableStateOf(SecurityManager.isBlockTorrentsEnabled(context)) }
+    var quarantineMode by remember { mutableStateOf(QuarantineManager.isEnabled(context)) }
     var calendarDisguise by remember { mutableStateOf(CalendarDisguiseManager.isEnabled(context)) }
     var batteryExempt by remember { mutableStateOf(BatteryOptimization.isExempt(context)) }
     var crashLogCount by remember { mutableIntStateOf(CrashLogRepository.getCrashLogCount(context)) }
@@ -493,6 +495,36 @@ fun ConfigTab(
                             recoveryGate.changeForFeature(PermanentRestrictionsManager.KEY_BLOCK_TORRENTS, loosening = !checked) {
                                 blockTorrents = checked
                                 SecurityManager.setBlockTorrentsEnabled(context, checked)
+                            }
+                        })
+                    }
+                )
+            }
+        }
+        val quarantineTitle = stringResource(R.string.quarantine_mode)
+        val quarantineDesc = stringResource(R.string.quarantine_mode_desc)
+        if (matches(quarantineTitle, quarantineDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Shield,
+                    headline = {
+                        ConfigHeadline(
+                            quarantineTitle,
+                            PermanentRestrictionsManager.KEY_QUARANTINE_MODE in permanentKeys
+                        )
+                    },
+                    supportingText = quarantineDesc,
+                    trailingContent = {
+                        Switch(quarantineMode, onCheckedChange = { checked ->
+                            if (checked && !advancedBlocking) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
+                                }
+                                return@Switch
+                            }
+                            recoveryGate.changeForFeature(PermanentRestrictionsManager.KEY_QUARANTINE_MODE, loosening = !checked) {
+                                quarantineMode = checked
+                                QuarantineManager.setEnabled(context, checked)
                             }
                         })
                     }
