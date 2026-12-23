@@ -3,6 +3,7 @@ package io.github.warleysr.dechainer.data
 import android.Manifest
 import android.app.AppOpsManager
 import android.app.Application
+import android.app.admin.DevicePolicyManager
 import android.app.usage.UsageEvents
 import android.content.ComponentName
 import android.content.Context
@@ -16,10 +17,21 @@ import android.os.Process
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.DechainerAccessibilityService
+import io.github.warleysr.dechainer.DechainerDeviceAdminReceiver
 import io.github.warleysr.dechainer.activities.TrustedAppsLauncherActivity
 import io.github.warleysr.dechainer.data.TrustedApps.Limit
 import io.github.warleysr.dechainer.data.TrustedAppsPause.Result
+import io.github.warleysr.dechainer.models.ColorFilterMode
+import io.github.warleysr.dechainer.models.ColorFilterScope
+import io.github.warleysr.dechainer.models.ScreenBlockMode
+import io.github.warleysr.dechainer.models.ScreenBlockRule
+import io.github.warleysr.dechainer.models.SessionLimit
+import io.github.warleysr.dechainer.models.SessionLimitConfig
+import io.github.warleysr.dechainer.models.TimeLimit
+import io.github.warleysr.dechainer.models.TimeWindow
+import io.github.warleysr.dechainer.models.TimeWindows
 import io.github.warleysr.dechainer.notifications.TrustedAppsPauseService
+import androidx.core.content.edit
 import java.time.Duration
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -45,6 +57,7 @@ class TrustedAppsPauseTest {
 
     @Before
     fun setUp() {
+        ScreenBlockerRepository.resetCacheForTests()
         shadowOf(context as Application).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)
         setUsageAccess(AppOpsManager.MODE_ALLOWED)
         installApp(bank, system = false, launchable = true)
@@ -403,5 +416,181 @@ class TrustedAppsPauseTest {
         assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseAndLaunch(context, "com.example.other"))
         assertFalse(TrustedAppsPause.isPaused(context))
         assertNull(shadowOf(context as Application).nextStartedActivity)
+    }
+
+    @Test
+    fun `apps with visual blocking cannot be added to trusted apps`() {
+        val reddit = "com.reddit.frontpage"
+        val social = "com.example.social"
+        context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putBoolean(VisualBlockingSettings.KEY_ENABLED, true)
+            putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, setOf(reddit, social))
+        }
+
+        assertTrue(TrustedApps.isRestricted(context, reddit))
+        assertTrue(TrustedApps.isRestricted(context, social))
+        assertFalse(TrustedApps.addPackage(context, reddit))
+        assertFalse(TrustedApps.addPackage(context, social))
+        assertFalse(reddit in TrustedApps.getPackages(context))
+        assertFalse(social in TrustedApps.getPackages(context))
+    }
+
+    @Test
+    fun `apps with active word blocking cannot be added to trusted apps`() {
+        val browser = "com.example.browser"
+        context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, setOf(browser))
+        }
+
+        assertTrue(TrustedApps.isRestricted(context, browser))
+        assertFalse(TrustedApps.addPackage(context, browser))
+        assertFalse(browser in TrustedApps.getPackages(context))
+    }
+
+    @Test
+    fun `apps with screen blocker, time limits, session limits, windows, reopen, color filter or focus mode cannot be trusted`() {
+        val screenPkg = "com.example.screen"
+        val limitPkg = "com.example.limit"
+        val sessionPkg = "com.example.session"
+        val windowPkg = "com.example.window"
+        val reopenPkg = "com.example.reopen"
+        val colorPkg = "com.example.color"
+        val focusPkg = "com.example.focus"
+        val quarantinePkg = "com.example.quarantine"
+
+        ScreenBlockerRepository.upsertRule(
+            context,
+            ScreenBlockRule(
+                packageName = screenPkg,
+                hierarchyPath = listOf("com.example.screen.FeedActivity"),
+                mode = ScreenBlockMode.TOTAL
+            )
+        )
+        AppTimeLimits.write(
+            context.getSharedPreferences(AppTimeLimits.PREFS_NAME, Context.MODE_PRIVATE),
+            context.getSharedPreferences(AppTimeLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE),
+            limitPkg,
+            TimeLimit.daily(30)
+        )
+        AppSessionLimits.write(
+            context.getSharedPreferences(AppSessionLimits.PREFS_NAME, Context.MODE_PRIVATE),
+            context.getSharedPreferences(AppSessionLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE),
+            sessionPkg,
+            SessionLimit(daily = SessionLimitConfig(maxMinutes = 15, cooldownMinutes = 10))
+        )
+        AppTimeWindows.write(
+            context.getSharedPreferences(AppTimeWindows.PREFS_NAME, Context.MODE_PRIVATE),
+            context.getSharedPreferences(AppTimeWindows.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE),
+            windowPkg,
+            TimeWindows.daily(listOf(TimeWindow(480, 1080)))
+        )
+        context.getSharedPreferences("reopen_times", Context.MODE_PRIVATE).edit {
+            putInt(reopenPkg, 60)
+        }
+        context.getSharedPreferences(ColorFilterSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putBoolean(ColorFilterSettings.KEY_ENABLED, true)
+            putStringSet(ColorFilterSettings.KEY_MODES, setOf(ColorFilterMode.GRAYSCALE.name))
+            putString(ColorFilterSettings.scopeKey(ColorFilterMode.GRAYSCALE), ColorFilterScope.ONLY_APPS.name)
+            putStringSet(ColorFilterSettings.onlyAppsKey(ColorFilterMode.GRAYSCALE), setOf(colorPkg))
+        }
+        FocusMode.setApps(context, setOf(focusPkg))
+        QuarantineManager.startQuarantine(context, quarantinePkg)
+
+        val restricted = listOf(screenPkg, limitPkg, sessionPkg, windowPkg, reopenPkg, colorPkg, focusPkg, quarantinePkg)
+        restricted.forEach { pkg ->
+            assertTrue("Expected $pkg to be restricted", TrustedApps.isRestricted(context, pkg))
+            assertFalse("Expected $pkg to be rejected from TrustedApps", TrustedApps.addPackage(context, pkg))
+        }
+    }
+
+    @Test
+    fun `already trusted app that becomes restricted cannot pause accessibility and is pruned`() {
+        Settings.Secure.putString(
+            context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "$otherService:$selfService"
+        )
+        assertTrue(bank in TrustedApps.getPackages(context))
+
+        // Add bank to blocked words after it was already in TrustedApps.
+        context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, setOf(bank))
+        }
+
+        assertFalse(bank in TrustedApps.getPackages(context))
+        assertEquals(Result.NOT_ALLOWED, TrustedAppsPause.pauseForApp(context, bank))
+        assertFalse(TrustedAppsPause.isPaused(context))
+        assertEquals("$otherService:$selfService", enabledServices())
+        assertTrue(TrustedAppsPause.hasLeftTrustedApps(context, setOf(bank), later))
+
+        val pruned = TrustedApps.pruneRestrictedPackages(context)
+        assertEquals(setOf(bank), pruned)
+
+        // Even if the restriction is later lifted, it stays removed from TrustedApps.
+        context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            remove(BlockedWordsSettings.KEY_TARGET_PACKAGES)
+        }
+        assertFalse(bank in TrustedApps.getPackages(context))
+    }
+
+    @Test
+    fun `pause suspends accessibility-restricted apps via Device Owner and unsuspends only claimed ones on resume`() {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java)
+        val admin = ComponentName(context, DechainerDeviceAdminReceiver::class.java)
+        shadowOf(dpm).setDeviceOwner(admin)
+
+        val reddit = "com.reddit.frontpage"
+        val browser = "com.example.browser"
+        val alreadySuspended = "com.example.alreadysuspended"
+        val sms = "com.example.sms"
+        installApp(reddit, system = false, launchable = true)
+        installApp(browser, system = false, launchable = true)
+        installApp(alreadySuspended, system = false, launchable = true)
+        installApp(sms, system = false, launchable = true)
+
+        context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putBoolean(VisualBlockingSettings.KEY_ENABLED, true)
+            putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, setOf(reddit, alreadySuspended))
+        }
+        context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, setOf(browser))
+        }
+        // Pre-suspend one app to verify the pause never claims or unsuspends it.
+        dpm.setPackagesSuspended(admin, arrayOf(alreadySuspended), true)
+
+        Settings.Secure.putString(
+            context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "$otherService:$selfService"
+        )
+
+        assertEquals(Result.STARTED, TrustedAppsPause.pauseForApp(context, bank))
+
+        assertTrue(dpm.isPackageSuspended(admin, reddit))
+        assertTrue(dpm.isPackageSuspended(admin, browser))
+        assertTrue(dpm.isPackageSuspended(admin, alreadySuspended))
+        assertFalse(dpm.isPackageSuspended(admin, sms))
+        assertFalse(dpm.isPackageSuspended(admin, bank))
+        assertEquals(setOf(reddit, browser), TrustedAppsPause.getSuspendedPackages(context))
+        assertTrue(TrustedAppsPause.isHolding(context, reddit))
+        assertFalse(TrustedAppsPause.isHolding(context, alreadySuspended))
+
+        TrustedAppsPause.resume(context)
+
+        assertFalse(dpm.isPackageSuspended(admin, reddit))
+        assertFalse(dpm.isPackageSuspended(admin, browser))
+        assertTrue(dpm.isPackageSuspended(admin, alreadySuspended))
+        assertTrue(TrustedAppsPause.getSuspendedPackages(context).isEmpty())
+    }
+
+    @Test
+    fun `hasRestrictedAppVisible detects restricted apps immediately without grace period`() {
+        val browser = "com.example.browser"
+        val sms = "com.example.sms"
+        context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, setOf(browser))
+        }
+
+        assertTrue(TrustedAppsPause.hasRestrictedAppVisible(context, setOf(browser)))
+        assertTrue(TrustedAppsPause.hasRestrictedAppVisible(context, setOf(bank, browser)))
+        assertFalse(TrustedAppsPause.hasRestrictedAppVisible(context, setOf(bank, sms)))
+        assertFalse(TrustedAppsPause.hasRestrictedAppVisible(context, emptySet()))
+        assertFalse(TrustedAppsPause.hasRestrictedAppVisible(context, null))
     }
 }

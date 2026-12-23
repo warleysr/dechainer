@@ -482,6 +482,7 @@ object FocusMode {
         pkg in SecurityManager.getActiveImpulseSuspension(context) ||
             VisualBlockingSuspensionTracker(context).isSuspended(pkg) ||
             BlockedWordsSuspensionTracker(context).isSuspended(pkg) ||
+            TrustedAppsPause.isHolding(context, pkg) ||
             AppRepository.isManuallySuspended(pkg)
 
     private fun alarmIntent(context: Context) = PendingIntent.getBroadcast(

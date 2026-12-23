@@ -915,6 +915,8 @@
     <string name="trusted_apps_cooldown_desc">How long after a pause ends before another can start.</string>
     <string name="trusted_apps_permanent">Trusted apps list and limits</string>
     <string name="trusted_apps_permanent_desc">Prevents adding trusted apps or relaxing their pause limits.</string>
+    <string name="trusted_apps_restricted_badge">Restricted app — cannot be trusted</string>
+    <string name="trusted_apps_restricted_error">Apps with active restrictions cannot be added to trusted apps.</string>
 
     <string name="persistent_notification">Persistent notification</string>
     <string name="persistent_notification_desc">Runs a foreground service to prevent aggressive battery optimizations from killing the accessibility service</string>

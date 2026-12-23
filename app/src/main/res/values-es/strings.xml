@@ -900,6 +900,8 @@
     <string name="trusted_apps_cooldown_desc">Cuánto tiempo tras acabar una pausa antes de poder iniciar otra.</string>
     <string name="trusted_apps_permanent">Lista y límites de apps de confianza</string>
     <string name="trusted_apps_permanent_desc">Impide añadir apps de confianza o relajar sus límites de pausa.</string>
+    <string name="trusted_apps_restricted_badge">App con restricciones — no puede ser de confianza</string>
+    <string name="trusted_apps_restricted_error">Las apps con restricciones activas no pueden añadirse a apps de confianza.</string>
 
     <string name="persistent_notification">Notificación persistente</string>
     <string name="persistent_notification_desc">Ejecuta un servicio en primer plano para evitar que las optimizaciones agresivas de batería cierren el servicio de accesibilidad</string>

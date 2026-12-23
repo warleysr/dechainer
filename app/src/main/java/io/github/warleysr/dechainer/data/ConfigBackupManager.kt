@@ -435,6 +435,7 @@ object ConfigBackupManager {
                 importPermanentRestrictions(context, it, env)
             }
 
+            TrustedApps.pruneRestrictedPackages(context)
             env.invalidateAppCache()
 
             ImportOutcome.Success(
@@ -2507,11 +2508,13 @@ object ConfigBackupManager {
         var anyApplied = false
         var anyBlocked = false
 
-        val addedPkgs = importedPkgs - currentPkgs
+        val addedPkgs = (importedPkgs - currentPkgs)
+            .filterNot { TrustedApps.isRestricted(context, it) }
         if (addedPkgs.isNotEmpty()) {
             if (canLoosen) {
-                addedPkgs.forEach { TrustedApps.addPackage(context, it) }
-                anyApplied = true
+                addedPkgs.forEach {
+                    if (TrustedApps.addPackage(context, it)) anyApplied = true
+                }
             } else {
                 anyBlocked = true
             }

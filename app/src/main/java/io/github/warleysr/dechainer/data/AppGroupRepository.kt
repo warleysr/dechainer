@@ -17,7 +17,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 object AppGroupRepository {
-    private val context = DechainerApplication.getInstance()
+    private val context get() = DechainerApplication.getInstance()
 
     const val PREFS_NAME = "app_groups"
     private const val KEY_GROUPS = "groups"
@@ -28,6 +28,12 @@ object AppGroupRepository {
     private val lock = Any()
 
     private fun prefs() = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getGroups(context: Context): List<AppGroup> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_GROUPS, null)
+        return decode(raw)
+    }
 
     fun getGroups(forceRefresh: Boolean = false): List<AppGroup> {
         if (!forceRefresh) cachedGroups?.let { return it }

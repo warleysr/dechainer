@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +41,10 @@ fun AppPickerDialog(
     isSelected: (String) -> Boolean,
     onToggle: (String) -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: (() -> Unit)? = null
+    onConfirm: (() -> Unit)? = null,
+    isDisabled: (String) -> Boolean = { false },
+    disabledLabel: String? = null,
+    onDisabledClick: ((String) -> Unit)? = null
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var showSystemApps by remember { mutableStateOf(false) }
@@ -142,10 +146,16 @@ fun AppPickerDialog(
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                         items(filteredApps, key = { it.packageName }) { app ->
+                            val selected = isSelected(app.packageName)
+                            val disabled = isDisabled(app.packageName) && !selected
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onToggle(app.packageName) }
+                                    .alpha(if (disabled) 0.45f else 1f)
+                                    .clickable {
+                                        if (disabled) onDisabledClick?.invoke(app.packageName)
+                                        else onToggle(app.packageName)
+                                    }
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -161,10 +171,20 @@ fun AppPickerDialog(
                                 ) {
                                     Text(app.name, fontWeight = FontWeight.Bold)
                                     Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+                                    if (disabled && disabledLabel != null) {
+                                        Text(
+                                            text = disabledLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
                                 }
                                 Checkbox(
-                                    checked = isSelected(app.packageName),
-                                    onCheckedChange = { onToggle(app.packageName) }
+                                    checked = selected,
+                                    enabled = !disabled,
+                                    onCheckedChange = {
+                                        if (!disabled) onToggle(app.packageName)
+                                    }
                                 )
                             }
                         }

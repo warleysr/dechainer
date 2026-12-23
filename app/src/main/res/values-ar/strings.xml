@@ -906,6 +906,8 @@
     <string name="trusted_apps_cooldown_desc">المدة اللازمة بعد انتهاء الإيقاف قبل أن تبدأ إيقافًا جديدًا.</string>
     <string name="trusted_apps_permanent">قائمة التطبيقات الموثوقة وحدودها</string>
     <string name="trusted_apps_permanent_desc">يمنع إضافة تطبيقات موثوقة أو تخفيف حدود إيقافها.</string>
+    <string name="trusted_apps_restricted_badge">تطبيق مقيّد — لا يمكن الوثوق به</string>
+    <string name="trusted_apps_restricted_error">لا يمكن إضافة التطبيقات التي عليها قيود نشطة إلى التطبيقات الموثوقة.</string>
     <string name="persistent_notification">إشعار دائم</string>
     <string name="persistent_notification_desc">يشغّل خدمة في المقدّمة (Foreground service) حتى لا يوقف تحسين استخدام البطارية خدمة إمكانية الوصول (Accessibility).</string>
     <string name="keep_alive_channel_name">الخدمة الدائمة</string>

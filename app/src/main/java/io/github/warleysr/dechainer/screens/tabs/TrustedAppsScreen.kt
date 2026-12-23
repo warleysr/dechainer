@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -80,6 +81,7 @@ fun TrustedAppsScreen(
     }
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_TRUSTED_APPS)
     var packages by remember { mutableStateOf(TrustedApps.getPackages(context)) }
+    var restrictedPackages by remember { mutableStateOf(TrustedApps.getRestrictedPackages(context)) }
     var launcherEntryEnabled by remember { mutableStateOf(TrustedApps.isLauncherEntryEnabled(context)) }
     var hasUsageAccess by remember { mutableStateOf(UsageAccess.isGranted(context)) }
     var hasSecureSettings by remember { mutableStateOf(DechainerAccessibilityService.hasSecureSettingsPermission(context)) }
@@ -88,7 +90,9 @@ fun TrustedAppsScreen(
     var showAppPicker by remember { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
+        TrustedApps.pruneRestrictedPackages(context)
         packages = TrustedApps.getPackages(context)
+        restrictedPackages = TrustedApps.getRestrictedPackages(context)
         launcherEntryEnabled = TrustedApps.isLauncherEntryEnabled(context)
         hasUsageAccess = UsageAccess.isGranted(context)
         hasSecureSettings = DechainerAccessibilityService.hasSecureSettingsPermission(context)
@@ -112,6 +116,11 @@ fun TrustedAppsScreen(
     // Adding loosens protection (the app runs unwatched), so it needs the recovery code; removing doesn't.
     fun toggle(pkg: String) {
         val adding = pkg !in packages
+        if (adding && TrustedApps.isRestricted(context, pkg)) {
+            restrictedPackages = TrustedApps.getRestrictedPackages(context)
+            Toast.makeText(context, R.string.trusted_apps_restricted_error, Toast.LENGTH_LONG).show()
+            return
+        }
         recoveryGate.change(loosening = adding) {
             if (adding) TrustedApps.addPackage(context, pkg) else TrustedApps.removePackage(context, pkg)
             packages = TrustedApps.getPackages(context)
@@ -210,7 +219,11 @@ fun TrustedAppsScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { showAppPicker = true }) {
+                TextButton(onClick = {
+                    restrictedPackages = TrustedApps.getRestrictedPackages(context)
+                    packages = TrustedApps.getPackages(context)
+                    showAppPicker = true
+                }) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(stringResource(R.string.select_apps))
@@ -258,6 +271,11 @@ fun TrustedAppsScreen(
             apps = appsViewModel.apps,
             isLoading = appsViewModel.isLoading,
             isSelected = { it in packages },
+            isDisabled = { it in restrictedPackages },
+            disabledLabel = stringResource(R.string.trusted_apps_restricted_badge),
+            onDisabledClick = {
+                Toast.makeText(context, R.string.trusted_apps_restricted_error, Toast.LENGTH_LONG).show()
+            },
             onToggle = { toggle(it) },
             onDismiss = { showAppPicker = false }
         )

@@ -181,6 +181,7 @@ class DechainerApplication : Application() {
         applicationScope.launch {
             TrustedAppsPause.sync(this@DechainerApplication)
         }
+        TrustedApps.pruneRestrictedPackages(this)
         TrustedApps.syncLauncherEntry(this)
 
         if (AccessibilityKeepAliveSettings.isEnabled(this) && DechainerAccessibilityService.isServiceEnabled(this)) {

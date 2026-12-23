@@ -901,6 +901,8 @@
     <string name="trusted_apps_cooldown_desc">Wie lange nach dem Ende einer Pause gewartet werden muss, bevor eine neue starten kann.</string>
     <string name="trusted_apps_permanent">Liste und Limits vertrauenswürdiger Apps</string>
     <string name="trusted_apps_permanent_desc">Verhindert das Hinzufügen vertrauenswürdiger Apps oder das Lockern ihrer Pausenlimits.</string>
+    <string name="trusted_apps_restricted_badge">Eingeschränkte App — kann nicht vertraut werden</string>
+    <string name="trusted_apps_restricted_error">Apps mit aktiven Einschränkungen können nicht zu vertrauenswürdigen Apps hinzugefügt werden.</string>
 
     <string name="persistent_notification">Dauerhafte Benachrichtigung</string>
     <string name="persistent_notification_desc">Führt einen Vordergrunddienst aus, damit aggressive Akkuoptimierungen den Bedienungshilfedienst nicht beenden</string>

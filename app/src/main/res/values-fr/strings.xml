@@ -900,6 +900,8 @@
     <string name="trusted_apps_cooldown_desc">Durée après la fin d\'une pause avant qu\'une autre puisse commencer.</string>
     <string name="trusted_apps_permanent">Liste et limites des applications de confiance</string>
     <string name="trusted_apps_permanent_desc">Empêche d\'ajouter des applications de confiance ou d\'assouplir leurs limites de pause.</string>
+    <string name="trusted_apps_restricted_badge">Application restreinte — ne peut pas être de confiance</string>
+    <string name="trusted_apps_restricted_error">Les applications soumises à des restrictions actives ne peuvent pas être ajoutées aux applications de confiance.</string>
 
     <string name="persistent_notification">Notification persistante</string>
     <string name="persistent_notification_desc">Exécute un service au premier plan pour empêcher les optimisations agressives de la batterie de fermer le service d\'accessibilité</string>

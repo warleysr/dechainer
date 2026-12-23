@@ -2,8 +2,10 @@ package io.github.warleysr.dechainer.data
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.app.admin.DevicePolicyManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -13,8 +15,10 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.warleysr.dechainer.DechainerAccessibilityService
+import io.github.warleysr.dechainer.DechainerDeviceAdminReceiver
 import io.github.warleysr.dechainer.notifications.TrustedAppsPauseReceiver
 import io.github.warleysr.dechainer.notifications.TrustedAppsPauseService
+import io.github.warleysr.dechainer.security.SecurityManager
 import io.github.warleysr.dechainer.utils.ShizukuRunner
 import io.github.warleysr.dechainer.utils.UsageAccess
 import kotlinx.coroutines.NonCancellable
@@ -51,6 +55,7 @@ object TrustedAppsPause {
     private const val KEY_ENDED_BOOT_COUNT = "ended_boot_count"
     private const val KEY_VISIBLE_AT_START = "visible_at_start"
     private const val KEY_SERVICE_DISABLED = "service_disabled"
+    private const val KEY_SUSPENDED_PACKAGES = "suspended_packages"
 
     private val pauseLock = Any()
     private val resumeLock = Any()
@@ -58,6 +63,12 @@ object TrustedAppsPause {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun isPaused(context: Context): Boolean = prefs(context).contains(KEY_STARTED_ELAPSED)
+
+    fun getSuspendedPackages(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_SUSPENDED_PACKAGES, emptySet()).orEmpty().toSet()
+
+    fun isHolding(context: Context, packageName: String): Boolean =
+        isPaused(context) && packageName in getSuspendedPackages(context)
 
     fun getPausedPackage(context: Context): String? = prefs(context).getString(KEY_PAUSED_PACKAGE, null)
 
@@ -106,6 +117,17 @@ object TrustedAppsPause {
         if (visible.isEmpty()) return true
         val trusted = TrustedApps.getPackages(context)
         return visible.any { it != context.packageName && it !in trusted && !isSystemPrompt(context, it) }
+    }
+
+    /**
+     * True when any package currently on screen has active restrictions (visual/word blocking,
+     * time/session limits, etc.). Unlike normal leaving, this ignores [LAUNCH_GRACE_MS] and the
+     * return window so a restricted app can never be used unprotected during a pause.
+     */
+    fun hasRestrictedAppVisible(context: Context, visible: Set<String>?): Boolean {
+        if (visible.isNullOrEmpty()) return false
+        val restricted = TrustedApps.getRestrictedPackages(context)
+        return visible.any { it in restricted }
     }
 
     /**
@@ -201,6 +223,10 @@ object TrustedAppsPause {
         }
         scheduleBackstop(context)
 
+        // Suspend accessibility-restricted apps via Device Owner before turning off the service,
+        // so they cannot be opened unprotected during the pause or return window.
+        suspendRestrictedApps(context)
+
         if (DechainerAccessibilityService.isEnabledInSettings(context)) {
             DechainerAccessibilityService.prepareServiceDisable()
             if (!DechainerAccessibilityService.setEnabledInSettings(context, false)) {
@@ -242,6 +268,7 @@ object TrustedAppsPause {
     fun resume(context: Context) = synchronized(resumeLock) {
         val wasPaused = isPaused(context)
         val serviceDisabled = prefs(context).getBoolean(KEY_SERVICE_DISABLED, false)
+        val claimedSuspended = getSuspendedPackages(context)
         prefs(context).edit(commit = true) {
             remove(KEY_PAUSED_PACKAGE)
             remove(KEY_STARTED_ELAPSED)
@@ -249,6 +276,7 @@ object TrustedAppsPause {
             remove(KEY_TRIPS_TAKEN)
             remove(KEY_VISIBLE_AT_START)
             remove(KEY_SERVICE_DISABLED)
+            remove(KEY_SUSPENDED_PACKAGES)
             if (wasPaused) {
                 putLong(KEY_ENDED_ELAPSED, SystemClock.elapsedRealtime())
                 putInt(KEY_ENDED_BOOT_COUNT, bootCount(context))
@@ -256,10 +284,80 @@ object TrustedAppsPause {
         }
         cancelBackstop(context)
         context.stopService(Intent(context, TrustedAppsPauseService::class.java))
-        if (serviceDisabled && !reenableService(context)) {
+        val reenabled = !serviceDisabled || reenableService(context)
+        if (!reenabled) {
             Timber.e("Trusted apps: couldn't turn the Accessibility Service back on; applying its disable penalty")
             DechainerAccessibilityService.applyDisablePenalty(context)
+        } else if (claimedSuspended.isNotEmpty()) {
+            releaseSuspendedApps(context, claimedSuspended)
         }
+    }
+
+    /**
+     * Suspends accessibility-restricted packages that are not already suspended by another source,
+     * recording only the packages claimed by this pause so [resume] never unsuspends packages held
+     * by manual suspension, Focus Mode, Impulse Lock, or escalation blocks.
+     */
+    private fun suspendRestrictedApps(context: Context) {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return
+        val admin = ComponentName(context, DechainerDeviceAdminReceiver::class.java)
+        if (!dpm.isDeviceOwnerApp(context.packageName)) return
+
+        val alreadyClaimed = getSuspendedPackages(context)
+        val targets = TrustedApps.getAccessibilityRestrictedPackages(context)
+        val toSuspend = targets.filter { pkg ->
+            pkg !in alreadyClaimed && !isPackageSuspended(dpm, admin, pkg)
+        }
+        if (toSuspend.isEmpty()) return
+
+        val failed = runCatching {
+            dpm.setPackagesSuspended(admin, toSuspend.toTypedArray(), true)
+        }.onFailure {
+            Timber.w(it, "Trusted apps: failed to suspend restricted apps during pause")
+        }.getOrElse { toSuspend.toTypedArray() }
+
+        val newlyClaimed = toSuspend.toSet() - failed.toSet()
+        if (newlyClaimed.isNotEmpty()) {
+            prefs(context).edit(commit = true) {
+                putStringSet(KEY_SUSPENDED_PACKAGES, alreadyClaimed + newlyClaimed)
+            }
+            runCatching { AppRepository.invalidateCache() }
+        }
+    }
+
+    private fun releaseSuspendedApps(context: Context, claimed: Set<String>) {
+        if (claimed.isEmpty()) return
+        val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return
+        val admin = ComponentName(context, DechainerDeviceAdminReceiver::class.java)
+        if (!dpm.isDeviceOwnerApp(context.packageName)) return
+
+        val releasable = claimed.filterNot { isTrackedElsewhere(context, it) }
+        if (releasable.isEmpty()) return
+
+        runCatching {
+            dpm.setPackagesSuspended(admin, releasable.toTypedArray(), false)
+            runCatching { AppRepository.invalidateCache() }
+        }.onFailure {
+            Timber.w(it, "Trusted apps: failed to unsuspend restricted apps on resume")
+        }
+    }
+
+    private fun isPackageSuspended(dpm: DevicePolicyManager, admin: ComponentName, pkg: String): Boolean =
+        try {
+            dpm.isPackageSuspended(admin, pkg)
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun isTrackedElsewhere(context: Context, pkg: String): Boolean {
+        val manualSuspended = context
+            .getSharedPreferences("manual_suspensions_prefs", Context.MODE_PRIVATE)
+            .getBoolean(pkg, false)
+        return manualSuspended ||
+            FocusMode.isHolding(context, pkg) ||
+            pkg in SecurityManager.getActiveImpulseSuspension(context) ||
+            VisualBlockingSuspensionTracker(context).isSuspended(pkg) ||
+            BlockedWordsSuspensionTracker(context).isSuspended(pkg)
     }
 
     private fun reenableService(context: Context): Boolean {
@@ -276,7 +374,14 @@ object TrustedAppsPause {
      * sure its watcher is running. Fails closed: if the watcher can't start, protection resumes.
      */
     fun sync(context: Context) {
-        if (!isPaused(context)) return
+        if (!isPaused(context)) {
+            val orphaned = getSuspendedPackages(context)
+            if (orphaned.isNotEmpty() && DechainerAccessibilityService.isEnabledInSettings(context)) {
+                prefs(context).edit(commit = true) { remove(KEY_SUSPENDED_PACKAGES) }
+                releaseSuspendedApps(context, orphaned)
+            }
+            return
+        }
         if (remainingMillis(context) == 0L || !startWatcher(context)) resume(context)
     }
 

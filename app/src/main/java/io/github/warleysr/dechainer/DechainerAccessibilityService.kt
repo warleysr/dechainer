@@ -2423,7 +2423,8 @@ class DechainerAccessibilityService : AccessibilityService() {
         val releasable = suspended.filterNot {
             nsfwSuspensionTracker.isSuspended(it) ||
                 blockedWordsSuspensionTracker.isSuspended(it) ||
-                FocusMode.isHolding(ctx, it)
+                FocusMode.isHolding(ctx, it) ||
+                TrustedAppsPause.isHolding(ctx, it)
         }
         if (releasable.isNotEmpty()) suspendPackages(releasable.toTypedArray(), false)
 
@@ -2433,7 +2434,9 @@ class DechainerAccessibilityService : AccessibilityService() {
 
     private fun isHeldByOtherBlock(pkg: String): Boolean {
         val ctx = applicationContext
-        return pkg in SecurityManager.getActiveImpulseSuspension(ctx) || FocusMode.isHolding(ctx, pkg)
+        return pkg in SecurityManager.getActiveImpulseSuspension(ctx) ||
+            FocusMode.isHolding(ctx, pkg) ||
+            TrustedAppsPause.isHolding(ctx, pkg)
     }
 
     private fun syncColorFilters() {
@@ -2524,6 +2527,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         val packages = getControlledPackages().toSet()
         securityPrefs.edit(commit = true) { putStringSet(KEY_CONTROLLED_PACKAGES, packages) }
         AccessibilityBootProtection.updateControlledPackages(applicationContext, packages)
+        TrustedApps.pruneRestrictedPackages(applicationContext)
     }
 
     private fun getControlledPackages(): Array<String> {

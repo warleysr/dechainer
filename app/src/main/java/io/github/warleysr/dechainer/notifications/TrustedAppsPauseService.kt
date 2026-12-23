@@ -52,10 +52,16 @@ class TrustedAppsPauseService : Service() {
             lastQueryMillis = nowMillis
 
             val now = SystemClock.elapsedRealtime()
+            val visiblePackages = TrustedAppsPause.packagesOf(visible)
+            if (TrustedAppsPause.hasRestrictedAppVisible(context, visiblePackages)) {
+                Timber.d("Trusted apps: resuming immediately (restricted app visible=$visiblePackages)")
+                TrustedAppsPause.resume(context)
+                return
+            }
             val keyguardLocked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
             val left = screenOff || keyguardLocked ||
                 TrustedAppsPause.hasLeftTrustedApps(
-                    context, TrustedAppsPause.packagesOf(visible), TrustedAppsPause.elapsedSincePause(context)
+                    context, visiblePackages, TrustedAppsPause.elapsedSincePause(context)
                 )
             val startingTrip = left && leftSinceElapsed == null
             leftSinceElapsed = if (left) leftSinceElapsed ?: now else null

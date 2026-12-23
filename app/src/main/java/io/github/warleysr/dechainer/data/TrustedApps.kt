@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.edit
 import io.github.warleysr.dechainer.activities.TrustedAppsLauncherActivity
+import io.github.warleysr.dechainer.models.ColorFilterScope
 
 /**
  * Trusted apps: apps that refuse to run alongside an accessibility service (e.g. banking, payment or
@@ -66,19 +67,168 @@ object TrustedApps {
         syncLauncherEntry(context)
     }
 
-    fun getPackages(context: Context): Set<String> =
+    private fun getRawPackages(context: Context): Set<String> =
         prefs(context).getStringSet(KEY_PACKAGES, emptySet()).orEmpty()
             .filterTo(mutableSetOf()) { it != context.packageName }
 
-    fun addPackage(context: Context, packageName: String) {
-        if (packageName == context.packageName) return
+    /**
+     * Packages whose active protections depend on the Accessibility Service (visual blocking,
+     * word blocking, screen/activity blocker, time/session/reopening limits, time windows,
+     * restricted app groups, per-app color filters, or quarantine).
+     *
+     * These apps are suspended via Device Owner while a trusted-apps pause temporarily disables
+     * the Accessibility Service, so they can never be used unprotected during a pause.
+     */
+    fun getAccessibilityRestrictedPackages(context: Context): Set<String> {
+        val restricted = mutableSetOf<String>()
+
+        // Visual blocking targets: default targets apply when enabled; explicitly saved targets always apply.
+        val visualPrefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        val visualTargets = if (visualPrefs.getBoolean(VisualBlockingSettings.KEY_ENABLED, false)) {
+            visualPrefs.getStringSet(
+                VisualBlockingSettings.KEY_TARGET_PACKAGES,
+                VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
+            ) ?: VisualBlockingSettings.DEFAULT_TARGET_PACKAGES
+        } else {
+            visualPrefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, emptySet()).orEmpty()
+        }
+        restricted.addAll(visualTargets)
+
+        // Active blocked-words targets.
+        val blockedWordsPrefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        restricted.addAll(
+            blockedWordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()).orEmpty()
+        )
+
+        // Screen / activity blocker and passive word blocking rules.
+        ScreenBlockerRepository.getRules(context).forEach { rule ->
+            if (rule.packageName.isNotBlank()) restricted.add(rule.packageName)
+        }
+
+        // Daily and weekly time limits.
+        restricted.addAll(
+            AppTimeLimits.readAll(
+                context.getSharedPreferences(AppTimeLimits.PREFS_NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(AppTimeLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
+            ).keys
+        )
+
+        // Daily and weekly session limits.
+        restricted.addAll(
+            AppSessionLimits.readAll(
+                context.getSharedPreferences(AppSessionLimits.PREFS_NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(AppSessionLimits.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
+            ).keys
+        )
+
+        // Daily and weekly time windows.
+        restricted.addAll(
+            AppTimeWindows.readAll(
+                context.getSharedPreferences(AppTimeWindows.PREFS_NAME, Context.MODE_PRIVATE),
+                context.getSharedPreferences(AppTimeWindows.WEEKLY_PREFS_NAME, Context.MODE_PRIVATE)
+            ).keys
+        )
+
+        // Reopening limits.
+        val reopenPrefs = context.getSharedPreferences("reopen_times", Context.MODE_PRIVATE)
+        reopenPrefs.all.forEach { (pkg, value) ->
+            if ((value as? Int ?: 0) > 0) restricted.add(pkg)
+        }
+
+        // App groups with active accessibility-enforced limits.
+        AppGroupRepository.getGroups(context).forEach { group ->
+            if (group.timeLimit.isSet || group.timeWindows.isNotEmpty() || group.sessionLimit.isSet) {
+                restricted.addAll(group.packageNames)
+            }
+        }
+
+        // Per-app color filter rules (when enabled).
+        val colorPrefs = context.getSharedPreferences(ColorFilterSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        if (ColorFilterSettings.isEnabled(colorPrefs)) {
+            ColorFilterSettings.loadModes(colorPrefs).forEach { mode ->
+                restricted.addAll(ColorFilterSettings.loadAlwaysOnApps(colorPrefs, mode))
+                if (ColorFilterSettings.loadScope(colorPrefs, mode) == ColorFilterScope.ONLY_APPS) {
+                    restricted.addAll(ColorFilterSettings.loadOnlyApps(colorPrefs, mode))
+                }
+            }
+        }
+
+        // Active quarantine entries.
+        QuarantineManager.getEntries(context).forEach { restricted.add(it.packageName) }
+
+        restricted.remove(context.packageName)
+        return restricted
+    }
+
+    /**
+     * Packages that currently have any active restriction (accessibility-enforced protections,
+     * focus mode, or manual block/suspension).
+     *
+     * These apps must never be allowed in Trusted Apps, because pausing the Accessibility Service
+     * for them would bypass their protections.
+     */
+    fun getRestrictedPackages(context: Context): Set<String> {
+        val restricted = getAccessibilityRestrictedPackages(context).toMutableSet()
+
+        // Focus mode target apps and groups.
+        val focusGroupIds = FocusMode.getGroupIds(context)
+        if (focusGroupIds.isNotEmpty()) {
+            AppGroupRepository.getGroups(context).forEach { group ->
+                if (group.id in focusGroupIds) restricted.addAll(group.packageNames)
+            }
+        }
+        restricted.addAll(FocusMode.getApps(context))
+
+        // Manually blocked (hidden) or suspended apps.
+        val hiddenPrefs = context.getSharedPreferences("hidden_apps_prefs", Context.MODE_PRIVATE)
+        restricted.addAll(hiddenPrefs.getStringSet("hidden_packages", emptySet()).orEmpty())
+
+        val manualSuspPrefs = context.getSharedPreferences("manual_suspensions_prefs", Context.MODE_PRIVATE)
+        manualSuspPrefs.all.forEach { (pkg, value) ->
+            if (value == true) restricted.add(pkg)
+        }
+
+        return restricted
+    }
+
+    fun isRestricted(context: Context, packageName: String): Boolean =
+        packageName in getRestrictedPackages(context)
+
+    fun getPackages(context: Context): Set<String> {
+        val raw = getRawPackages(context)
+        if (raw.isEmpty()) return emptySet()
+        return raw - getRestrictedPackages(context)
+    }
+
+    /**
+     * Adds [packageName] to the trusted apps list. Returns false without modifying the list if it
+     * is Déchaîner itself or has any active restriction.
+     */
+    fun addPackage(context: Context, packageName: String): Boolean {
+        if (packageName == context.packageName || isRestricted(context, packageName)) return false
         prefs(context).edit { putStringSet(KEY_PACKAGES, getPackages(context) + packageName) }
         syncLauncherEntry(context)
+        return true
     }
 
     fun removePackage(context: Context, packageName: String) {
-        prefs(context).edit { putStringSet(KEY_PACKAGES, getPackages(context) - packageName) }
+        prefs(context).edit { putStringSet(KEY_PACKAGES, getRawPackages(context) - packageName) }
         syncLauncherEntry(context)
+    }
+
+    /**
+     * Removes any packages from the trusted apps list that now have active restrictions.
+     * Returns the set of packages that were removed.
+     */
+    fun pruneRestrictedPackages(context: Context): Set<String> {
+        val raw = getRawPackages(context)
+        if (raw.isEmpty()) return emptySet()
+        val restricted = getRestrictedPackages(context)
+        val removed = raw intersect restricted
+        if (removed.isEmpty()) return emptySet()
+        prefs(context).edit { putStringSet(KEY_PACKAGES, raw - removed) }
+        syncLauncherEntry(context)
+        return removed
     }
 
     /** Shows the "Trusted apps" launcher entry only when enabled in settings and the list has apps. */
