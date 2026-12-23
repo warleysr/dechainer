@@ -291,7 +291,7 @@ class MainActivity : ComponentActivity() {
                         val selectedBaseTab = when (currentScreen) {
                             "restrictions" -> "restrictions"
                             "apps", "app_restrictions" -> "apps"
-                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps", "block_history", "appearance", "config_backup" -> "config"
+                            "config", "setup_device_owner", "device_owner_texts", "activity_blocker", "browser_restrictions", "blocked_words", "visual_blocking", "quarantine_mode", "impulse_lock", "focus_mode", "usage_warning", "color_filters", "suspension_logs", "stats_dashboard", "permanent_restrictions", "hide_apps", "trusted_apps", "block_history", "appearance", "config_backup" -> "config"
                             else -> "restrictions"
                         }
 
@@ -363,6 +363,7 @@ class MainActivity : ComponentActivity() {
                                         "browser_restrictions" -> BrowserRestrictionsScreen()
                                         "blocked_words" -> BlockedWordsScreen()
                                         "visual_blocking" -> VisualBlockingScreen()
+                                        "quarantine_mode" -> QuarantineScreen()
                                         "block_history" -> BlockHistoryScreen()
                                         "impulse_lock" -> ImpulseLockScreen()
                                         "focus_mode" -> FocusModeScreen()
@@ -431,6 +432,7 @@ private fun resolveScreenTitle(currentScreen: String, navViewModel: NavigationVi
         "browser_restrictions" -> stringResource(R.string.browser_restrictions)
         "blocked_words" -> stringResource(R.string.blocked_words_feat)
         "visual_blocking" -> stringResource(R.string.visual_blocking)
+        "quarantine_mode" -> stringResource(R.string.quarantine_mode)
         "block_history" -> stringResource(R.string.visual_blocking_recent_triggers)
         "impulse_lock" -> stringResource(R.string.impulse_lock)
         "focus_mode" -> stringResource(R.string.focus_mode)

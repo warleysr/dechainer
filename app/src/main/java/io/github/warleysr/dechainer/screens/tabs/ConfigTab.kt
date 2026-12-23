@@ -129,7 +129,6 @@ fun ConfigTab(
 
     var shuffleKeyboard by remember { mutableStateOf(SecurityManager.isShuffleKeyboardEnabled(context)) }
     var blockTorrents by remember { mutableStateOf(SecurityManager.isBlockTorrentsEnabled(context)) }
-    var quarantineMode by remember { mutableStateOf(QuarantineManager.isEnabled(context)) }
     var calendarDisguise by remember { mutableStateOf(CalendarDisguiseManager.isEnabled(context)) }
     var batteryExempt by remember { mutableStateOf(BatteryOptimization.isExempt(context)) }
     var crashLogCount by remember { mutableIntStateOf(CrashLogRepository.getCrashLogCount(context)) }
@@ -514,20 +513,8 @@ fun ConfigTab(
                         )
                     },
                     supportingText = quarantineDesc,
-                    trailingContent = {
-                        Switch(quarantineMode, onCheckedChange = { checked ->
-                            if (checked && !advancedBlocking) {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
-                                }
-                                return@Switch
-                            }
-                            recoveryGate.changeForFeature(PermanentRestrictionsManager.KEY_QUARANTINE_MODE, loosening = !checked) {
-                                quarantineMode = checked
-                                QuarantineManager.setEnabled(context, checked)
-                            }
-                        })
-                    }
+                    trailingContent = chevron,
+                    onClick = { navViewModel.navigateTo("quarantine_mode") }
                 )
             }
         }

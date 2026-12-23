@@ -22,6 +22,31 @@
       "link": "https://telegram.me/dechainer",
       "name": "Telegram (telegram.me)",
       "reason": "Legacy web deep link declared by Telegram clients and forks."
+    },
+    {
+      "link": "reddit://dechainer",
+      "name": "Reddit (reddit://)",
+      "reason": "Custom URI scheme declared by Reddit clients."
+    },
+    {
+      "link": "https://www.reddit.com/dechainer",
+      "name": "Reddit (www.reddit.com)",
+      "reason": "Web deep link declared by Reddit clients."
+    },
+    {
+      "link": "https://reddit.com/dechainer",
+      "name": "Reddit (reddit.com)",
+      "reason": "Web deep link declared by Reddit clients."
+    },
+    {
+      "link": "https://old.reddit.com/dechainer",
+      "name": "Reddit (old.reddit.com)",
+      "reason": "Legacy web deep link declared by Reddit clients."
+    },
+    {
+      "link": "https://redd.it/dechainer",
+      "name": "Reddit (redd.it)",
+      "reason": "Short web deep link declared by Reddit clients."
     }
   ]
 }

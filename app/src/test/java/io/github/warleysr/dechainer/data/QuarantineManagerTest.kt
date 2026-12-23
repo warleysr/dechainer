@@ -169,4 +169,57 @@ class QuarantineManagerTest {
         // Was added to Blocked Words by quarantine -> removed
         assertFalse(pkg in (wordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
     }
+
+    @Test
+    fun `confirmQuarantine adds app permanently to visual and word blocking only when enabled`() {
+        val pkg = "com.example.suspended"
+        assertFalse(QuarantineManager.confirmQuarantine(context, pkg))
+
+        QuarantineManager.setEnabled(context, true)
+        assertTrue(QuarantineManager.confirmQuarantine(context, pkg))
+        assertFalse(QuarantineManager.isQuarantined(context, pkg))
+
+        val visualPrefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        val wordsPrefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        assertTrue(pkg in (visualPrefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+        assertTrue(pkg in (wordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+
+        // Even after 48h pass, confirmed app stays in both features
+        QuarantineManager.expireDueQuarantines(
+            context,
+            nowMs = System.currentTimeMillis() + QuarantineManager.QUARANTINE_DURATION_MS + 10_000L
+        )
+        assertTrue(pkg in (visualPrefs.getStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+        assertTrue(pkg in (wordsPrefs.getStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, emptySet()) ?: emptySet()))
+    }
+
+    @Test
+    fun `quarantine history tracks pending, confirmed, and released states`() {
+        QuarantineManager.setEnabled(context, true)
+        val pendingPkg = "com.example.pending"
+        val confirmedByBlockPkg = "com.example.blocked"
+        val confirmedAutoPkg = "com.example.autosuspended"
+
+        QuarantineManager.quarantineIfEligible(context, pendingPkg, makeRatingInfo(pendingPkg), nowMs = 1_000L)
+        QuarantineManager.quarantineIfEligible(context, confirmedByBlockPkg, makeRatingInfo(confirmedByBlockPkg), nowMs = 2_000L)
+        QuarantineManager.onBlockTriggered(context, confirmedByBlockPkg, nowMs = 3_000L)
+        QuarantineManager.confirmQuarantine(context, confirmedAutoPkg, nowMs = 4_000L)
+
+        var history = QuarantineManager.getHistory(context)
+        assertEquals(3, history.size)
+        assertEquals(QuarantineManager.QuarantineStatus.CONFIRMED, history.first { it.packageName == confirmedAutoPkg }.status)
+        assertEquals(QuarantineManager.QuarantineStatus.CONFIRMED, history.first { it.packageName == confirmedByBlockPkg }.status)
+        assertEquals(QuarantineManager.QuarantineStatus.PENDING, history.first { it.packageName == pendingPkg }.status)
+
+        // Expire pendingPkg after 48h -> status transitions to RELEASED
+        QuarantineManager.expireDueQuarantines(
+            context,
+            nowMs = 1_000L + QuarantineManager.QUARANTINE_DURATION_MS
+        )
+        history = QuarantineManager.getHistory(context)
+        assertEquals(QuarantineManager.QuarantineStatus.RELEASED, history.first { it.packageName == pendingPkg }.status)
+
+        QuarantineManager.clearHistory(context)
+        assertTrue(QuarantineManager.getHistory(context).isEmpty())
+    }
 }

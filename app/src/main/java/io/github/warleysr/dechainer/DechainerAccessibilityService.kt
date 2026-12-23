@@ -907,6 +907,9 @@ class DechainerAccessibilityService : AccessibilityService() {
             if (suspend && reason != null) {
                 eligiblePackages.forEach { pkg ->
                     SuspensionLogRepository.log(context, pkg, reason, details)
+                    if (reason.isInstallationBlock) {
+                        QuarantineManager.confirmQuarantine(context, pkg)
+                    }
                 }
             }
         }

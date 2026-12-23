@@ -175,6 +175,17 @@
     <string name="block_torrents_desc">Bloqueia automaticamente novos apps de Torrent instalados</string>
     <string name="quarantine_mode">Modo quarentena</string>
     <string name="quarantine_mode_desc">Monitora novos apps elegíveis (14+) por 48h com bloqueio visual e bloqueio ativo de palavras</string>
+    <string name="quarantine_mode_enable">Ativar Modo Quarentena</string>
+    <string name="quarantine_mode_explanation">Novos apps (14+) com descritores sensíveis são monitorados por 48 horas com bloqueio visual e bloqueio ativo de palavras. Apps suspensos automaticamente são confirmados na hora; os demais saem dessas proteções se não houver bloqueios em 48 horas.</string>
+    <string name="quarantine_history">Histórico da quarentena</string>
+    <string name="quarantine_history_desc">Veja apps em quarentena, confirmados ou liberados após 48h</string>
+    <string name="quarantine_history_empty">Nenhum app no histórico da quarentena ainda.</string>
+    <string name="quarantine_status_pending">Em quarentena (48h)</string>
+    <string name="quarantine_status_confirmed">Confirmado</string>
+    <string name="quarantine_status_released">Liberado (48h)</string>
+    <string name="quarantine_remaining_time">Restante: %1$s</string>
+    <string name="quarantine_history_clear">Limpar histórico</string>
+    <string name="quarantine_history_clear_confirm">Limpar todos os registros do histórico da quarentena?</string>
     <string name="apk_update_button">Atualizar apps</string>
     <string name="apk_update_intro_title">Atualizar apps via APK</string>
     <string name="apk_update_intro_text">Escolha o arquivo APK de um app que já está instalado neste celular para atualizá-lo.\n\nSomente atualizações são permitidas: APKs de apps novos continuam bloqueados.</string>

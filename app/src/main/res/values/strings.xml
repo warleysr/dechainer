@@ -175,6 +175,17 @@
     <string name="block_torrents_desc">Automatically blocks newly installed Torrent apps</string>
     <string name="quarantine_mode">Quarantine mode</string>
     <string name="quarantine_mode_desc">Monitors eligible newly installed 14+ apps for 48h with visual and active word blocking</string>
+    <string name="quarantine_mode_enable">Enable Quarantine mode</string>
+    <string name="quarantine_mode_explanation">Newly installed 14+ apps with sensitive descriptors are monitored for 48 hours with visual and active word blocking. Automatically suspended apps are confirmed immediately; others leave these protections if no blocks occur within 48 hours.</string>
+    <string name="quarantine_history">Quarantine history</string>
+    <string name="quarantine_history_desc">View apps in quarantine, confirmed, or released after 48h</string>
+    <string name="quarantine_history_empty">No apps in quarantine history yet.</string>
+    <string name="quarantine_status_pending">In quarantine (48h)</string>
+    <string name="quarantine_status_confirmed">Confirmed</string>
+    <string name="quarantine_status_released">Released (48h)</string>
+    <string name="quarantine_remaining_time">Remaining: %1$s</string>
+    <string name="quarantine_history_clear">Clear history</string>
+    <string name="quarantine_history_clear_confirm">Clear all quarantine history records?</string>
     <string name="apk_update_button">Update apps</string>
     <string name="apk_update_intro_title">Update apps via APK</string>
     <string name="apk_update_intro_text">Pick the APK file of an app that is already installed on this phone to update it.\n\nOnly updates are allowed: APKs of new apps stay blocked.</string>

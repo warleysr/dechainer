@@ -174,6 +174,17 @@
     <string name="block_torrents_desc">Bloque automatiquement les applications Torrent nouvellement installées</string>
     <string name="quarantine_mode">Mode quarantaine</string>
     <string name="quarantine_mode_desc">Surveille les nouvelles applications éligibles (14+) pendant 48h avec le blocage visuel et le blocage actif de mots</string>
+    <string name="quarantine_mode_enable">Activer le mode quarantaine</string>
+    <string name="quarantine_mode_explanation">Les nouvelles applications (14+) avec descripteurs sensibles sont surveillées pendant 48 heures avec blocage visuel et blocage actif de mots. Les applis suspendues automatiquement sont confirmées immédiatement ; les autres quittent ces protections si aucun blocage n\'a lieu en 48 heures.</string>
+    <string name="quarantine_history">Historique de quarantaine</string>
+    <string name="quarantine_history_desc">Voir les applis en quarantaine, confirmées ou libérées après 48h</string>
+    <string name="quarantine_history_empty">Aucune appli dans l\'historique de quarantaine pour le moment.</string>
+    <string name="quarantine_status_pending">En quarantaine (48h)</string>
+    <string name="quarantine_status_confirmed">Confirmée</string>
+    <string name="quarantine_status_released">Libérée (48h)</string>
+    <string name="quarantine_remaining_time">Restant : %1$s</string>
+    <string name="quarantine_history_clear">Effacer l\'historique</string>
+    <string name="quarantine_history_clear_confirm">Effacer tout l\'historique de quarantaine ?</string>
     <string name="apk_update_button">Mettre à jour des applications</string>
     <string name="apk_update_intro_title">Mettre à jour des applications via APK</string>
     <string name="apk_update_intro_text">Choisissez le fichier APK d\'une application déjà installée sur ce téléphone pour la mettre à jour.\n\nSeules les mises à jour sont autorisées : les APK de nouvelles applications restent bloqués.</string>

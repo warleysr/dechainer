@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.data
 
+import android.app.Application
 import android.content.Context
 import android.content.IntentFilter
 import android.net.Uri
@@ -12,8 +13,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class CuratedBlockedAppsTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
@@ -28,12 +31,15 @@ class CuratedBlockedAppsTest {
     }
 
     @Test
-    fun `bundled list includes Telegram X package and Telegram deep links`() {
+    fun `bundled list includes Telegram X package and Telegram and Reddit deep links`() {
         assertTrue(CuratedBlockedApps.isBlockedPackage(context, "org.thunderdog.challegram"))
         assertFalse(CuratedBlockedApps.isBlockedPackage(context, "com.android.chrome"))
         val links = CuratedBlockedApps.getDeepLinks(context)
         assertTrue(links.any { it.startsWith("tg://") })
         assertTrue(links.any { it.contains("t.me") })
+        assertTrue(links.any { it.startsWith("reddit://") })
+        assertTrue(links.any { it.contains("reddit.com") })
+        assertTrue(links.any { it.contains("redd.it") })
     }
 
     @Test

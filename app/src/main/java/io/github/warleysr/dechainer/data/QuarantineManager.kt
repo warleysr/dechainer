@@ -24,8 +24,16 @@ object QuarantineManager {
     internal const val PREFS_NAME = "quarantine_prefs"
     private const val KEY_ENABLED = "quarantine_mode_enabled"
     private const val KEY_ENTRIES = "quarantine_entries"
+    private const val KEY_HISTORY = "quarantine_history"
 
     const val QUARANTINE_DURATION_MS = 48L * 60L * 60L * 1000L
+    private const val MAX_HISTORY_ENTRIES = 200
+
+    enum class QuarantineStatus {
+        PENDING,
+        CONFIRMED,
+        RELEASED
+    }
 
     data class QuarantineEntry(
         val packageName: String,
@@ -33,6 +41,15 @@ object QuarantineManager {
         val expiresAtMs: Long,
         val addedToVisual: Boolean,
         val addedToBlockedWords: Boolean
+    )
+
+    data class QuarantineHistoryEntry(
+        val packageName: String,
+        val appName: String,
+        val status: QuarantineStatus,
+        val startedAtMs: Long,
+        val updatedAtMs: Long,
+        val expiresAtMs: Long? = null
     )
 
     fun isEnabled(context: Context): Boolean {
@@ -126,7 +143,53 @@ object QuarantineManager {
             )
         )
         saveEntries(context, entries)
+        recordHistory(
+            context = context,
+            packageName = packageName,
+            status = QuarantineStatus.PENDING,
+            startedAtMs = nowMs,
+            updatedAtMs = nowMs,
+            expiresAtMs = nowMs + QUARANTINE_DURATION_MS
+        )
         Timber.d("Quarantine: added $packageName (visual=$addedToVisual, words=$addedToBlockedWords)")
+        return true
+    }
+
+    /**
+     * Places [packageName] directly into confirmed quarantine when Quarantine Mode is enabled
+     * (e.g., when the app is automatically suspended): adds it to Visual Blocking and Active
+     * Word Blocking without a 48-hour auto-release timer, and removes any pending quarantine
+     * entry so it will never be automatically removed from those features.
+     */
+    @Synchronized
+    fun confirmQuarantine(
+        context: Context,
+        packageName: String,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (!isEnabled(context)) return false
+        if (packageName == context.packageName) return false
+
+        val entries = getEntries(context).toMutableList()
+        val existingPending = entries.firstOrNull { it.packageName == packageName }
+        if (entries.removeAll { it.packageName == packageName }) {
+            saveEntries(context, entries)
+        }
+
+        val addedToVisual = addToVisualBlocking(context, packageName)
+        val addedToBlockedWords = addToBlockedWords(context, packageName)
+        recordHistory(
+            context = context,
+            packageName = packageName,
+            status = QuarantineStatus.CONFIRMED,
+            startedAtMs = existingPending?.startedAtMs ?: nowMs,
+            updatedAtMs = nowMs,
+            expiresAtMs = null
+        )
+        Timber.d(
+            "Quarantine: confirmed $packageName from automatic suspension " +
+                "(visual=$addedToVisual, words=$addedToBlockedWords)"
+        )
         return true
     }
 
@@ -137,12 +200,24 @@ object QuarantineManager {
      * Returns true if the app was quarantined and has now been confirmed unsafe.
      */
     @Synchronized
-    fun onBlockTriggered(context: Context, packageName: String): Boolean {
+    fun onBlockTriggered(
+        context: Context,
+        packageName: String,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean {
         val entries = getEntries(context).toMutableList()
-        val removed = entries.removeAll { it.packageName == packageName }
-        if (!removed) return false
+        val entry = entries.firstOrNull { it.packageName == packageName } ?: return false
+        entries.removeAll { it.packageName == packageName }
 
         saveEntries(context, entries)
+        recordHistory(
+            context = context,
+            packageName = packageName,
+            status = QuarantineStatus.CONFIRMED,
+            startedAtMs = entry.startedAtMs,
+            updatedAtMs = nowMs,
+            expiresAtMs = null
+        )
         Timber.d("Quarantine: $packageName confirmed unsafe, leaving quarantine and staying protected")
         return true
     }
@@ -178,7 +253,15 @@ object QuarantineManager {
             if (entry.addedToBlockedWords) {
                 removeFromBlockedWords(context, entry.packageName)
             }
-            Timber.d("Quarantine: $entry.packageName passed 48h cleanly, removed from features")
+            recordHistory(
+                context = context,
+                packageName = entry.packageName,
+                status = QuarantineStatus.RELEASED,
+                startedAtMs = entry.startedAtMs,
+                updatedAtMs = nowMs,
+                expiresAtMs = entry.expiresAtMs
+            )
+            Timber.d("Quarantine: ${entry.packageName} passed 48h cleanly, removed from features")
         }
         saveEntries(context, remaining)
         return expired.map { it.packageName }
@@ -241,6 +324,110 @@ object QuarantineManager {
         if (packageName !in current) return
         val updated = current.toMutableSet().apply { remove(packageName) }
         prefs.edit { putStringSet(BlockedWordsSettings.KEY_TARGET_PACKAGES, updated) }
+    }
+
+    fun getHistory(context: Context): List<QuarantineHistoryEntry> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_HISTORY, null)
+            ?: return emptyList()
+        return parseHistory(raw).sortedByDescending { it.updatedAtMs }
+    }
+
+    @Synchronized
+    fun clearHistory(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit { remove(KEY_HISTORY) }
+    }
+
+    private fun recordHistory(
+        context: Context,
+        packageName: String,
+        status: QuarantineStatus,
+        startedAtMs: Long,
+        updatedAtMs: Long,
+        expiresAtMs: Long?
+    ) {
+        val history = getHistory(context).toMutableList()
+        val existing = history.firstOrNull { it.packageName == packageName }
+        history.removeAll { it.packageName == packageName }
+
+        val resolvedName = resolveAppName(context, packageName) ?: existing?.appName ?: packageName
+        history.add(
+            0,
+            QuarantineHistoryEntry(
+                packageName = packageName,
+                appName = resolvedName,
+                status = status,
+                startedAtMs = existing?.startedAtMs ?: startedAtMs,
+                updatedAtMs = updatedAtMs,
+                expiresAtMs = expiresAtMs
+            )
+        )
+        val trimmed = if (history.size > MAX_HISTORY_ENTRIES) {
+            history.take(MAX_HISTORY_ENTRIES)
+        } else {
+            history
+        }
+        saveHistory(context, trimmed)
+    }
+
+    private fun resolveAppName(context: Context, packageName: String): String? {
+        return runCatching {
+            val pm = context.packageManager
+            val appInfo = pm.getApplicationInfo(packageName, 0)
+            pm.getApplicationLabel(appInfo).toString().takeIf { it.isNotBlank() }
+        }.getOrNull()
+    }
+
+    private fun saveHistory(context: Context, entries: List<QuarantineHistoryEntry>) {
+        val array = JSONArray()
+        for (entry in entries) {
+            array.put(
+                JSONObject().apply {
+                    put("packageName", entry.packageName)
+                    put("appName", entry.appName)
+                    put("status", entry.status.name)
+                    put("startedAtMs", entry.startedAtMs)
+                    put("updatedAtMs", entry.updatedAtMs)
+                    if (entry.expiresAtMs != null) {
+                        put("expiresAtMs", entry.expiresAtMs)
+                    }
+                }
+            )
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit { putString(KEY_HISTORY, array.toString()) }
+    }
+
+    private fun parseHistory(raw: String): List<QuarantineHistoryEntry> {
+        return try {
+            val array = JSONArray(raw)
+            val result = mutableListOf<QuarantineHistoryEntry>()
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val pkg = obj.optString("packageName").trim()
+                if (pkg.isEmpty()) continue
+                val statusName = obj.optString("status").trim()
+                val status = runCatching { QuarantineStatus.valueOf(statusName) }.getOrNull() ?: continue
+                val appName = obj.optString("appName").trim().ifEmpty { pkg }
+                val startedAt = obj.optLong("startedAtMs", 0L)
+                val updatedAt = obj.optLong("updatedAtMs", startedAt)
+                val expiresAt = if (obj.has("expiresAtMs")) obj.optLong("expiresAtMs", 0L).takeIf { it > 0L } else null
+                result.add(
+                    QuarantineHistoryEntry(
+                        packageName = pkg,
+                        appName = appName,
+                        status = status,
+                        startedAtMs = startedAt,
+                        updatedAtMs = updatedAt,
+                        expiresAtMs = expiresAt
+                    )
+                )
+            }
+            result
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     private fun saveEntries(context: Context, entries: List<QuarantineEntry>) {

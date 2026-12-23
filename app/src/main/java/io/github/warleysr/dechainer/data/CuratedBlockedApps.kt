@@ -38,15 +38,6 @@ object CuratedBlockedApps {
     private const val READ_TIMEOUT_MS = 15_000
     internal const val DEFAULT_SYNC_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
-    private val FALLBACK_PACKAGES = setOf(
-        "org.thunderdog.challegram"
-    )
-    private val FALLBACK_DEEP_LINKS = setOf(
-        "tg://resolve?domain=dechainer",
-        "https://t.me/dechainer",
-        "https://telegram.me/dechainer"
-    )
-
     data class PackageEntry(
         val packageName: String,
         val name: String? = null,
@@ -287,10 +278,10 @@ object CuratedBlockedApps {
         val loaded = try {
             val raw = context.assets.open(ASSET_FILE_NAME).bufferedReader().use { it.readText() }
             parseConfig(raw)?.toCuratedConfig()
-                ?: CuratedConfig(FALLBACK_PACKAGES, FALLBACK_DEEP_LINKS)
+                ?: CuratedConfig(emptySet(), emptySet())
         } catch (e: Exception) {
-            Timber.w(e, "Failed to read bundled $ASSET_FILE_NAME, using fallback list")
-            CuratedConfig(FALLBACK_PACKAGES, FALLBACK_DEEP_LINKS)
+            Timber.w(e, "Failed to read bundled $ASSET_FILE_NAME, using empty fallback list")
+            CuratedConfig(emptySet(), emptySet())
         }
         bundledConfig = loaded
         return loaded
