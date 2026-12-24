@@ -1368,7 +1368,8 @@ fun LanguageSelectionDialog(
         "es" to "Español",
         "fr" to "Français",
         "de" to "Deutsch",
-        "ar" to "العربية"
+        "ar" to "العربية",
+        "si" to "සිංහල"
     )
     
     var selectedOption by remember { 
