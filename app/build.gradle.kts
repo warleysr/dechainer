@@ -34,7 +34,7 @@ android {
 
     androidResources {
         noCompress.add("tflite")
-        localeFilters += listOf("en", "pt", "es", "fr", "de", "ar")
+        localeFilters += listOf("en", "pt", "es", "fr", "de", "ar", "si")
     }
 
     packaging {
