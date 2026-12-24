@@ -552,7 +552,7 @@
     <string name="usage_warning_stages_desc">අවවාද ලැබිය යුතු එක් එක් අවස්ථාවට අදියරක් එක් කරන්න (උදා: මිනිත්තු 15ට නිහඬ, මිනිත්තු 5ට ශබ්දය, මිනිත්තු 1ට කම්පනය)</string>
     <string name="usage_warning_add_stage">අදියරක් එක් කරන්න</string>
     <string name="usage_warning_no_stages">අදියර කිසිවක් සකසා නැත — අවවාදය නොපෙන්වයි</string>
-    <string name="usage_warning_stage_minutes_label">මිනිත්තු කීයකට පෙර</string>
+    <string name="usage_warning_stage_minutes_label">පෙර මිනිත්තු</string>
     <string name="usage_warning_stage_type_silent">නිහඬ</string>
     <string name="usage_warning_stage_type_sound">ශබ්දය</string>
     <string name="usage_warning_stage_type_vibrate">කම්පනය</string>
@@ -776,7 +776,7 @@
     <string name="stats_break_reason_critical">බරපතළ අවහිර වීමක්</string>
     <string name="stats_break_reason_recovery">Recovery සැසිය</string>
     <string name="stats_break_reason_relapse">අතින් සටහන් කළ පසුබෑම</string>
-    <string name="stats_log_relapse">පසුබෑම සටහන් කරන්න</string>
+    <string name="stats_log_relapse">පසුබෑම ලියන්න</string>
     <string name="stats_log_relapse_title">පසුබෑමක් සටහන් කරන්න</string>
     <string name="stats_log_relapse_desc">මෙය අද සිට ඔබේ වත්මන් අඛණ්ඩ පිරිසිදු දින ගණන නැවත බිංදුවට පත් කරයි.</string>
     <string name="stats_log_relapse_note_hint">සටහනක් (අත්‍යවශ්‍ය නැත; උදා: හේතුව හෝ අවස්ථාව)</string>
@@ -931,7 +931,7 @@
     <string name="appearance_settings">පෙනුම සහ තේමාව</string>
     <string name="appearance_settings_desc">Material You, Liquid Glass, අඳුරු මාදිලිය සහ අභිරුචි වර්ණ කට්ටල</string>
     <string name="theme_mode_section">වර්ණ මාදිලිය</string>
-    <string name="theme_mode_system">පද්ධතිය අනුව</string>
+    <string name="theme_mode_system">පද්ධතිය</string>
     <string name="theme_mode_light">ආලෝක</string>
     <string name="theme_mode_dark">අඳුරු</string>
     <string name="theme_material_you_section">ගතික වර්ණ</string>
@@ -939,11 +939,11 @@
     <string name="theme_material_you_desc">ඔබේ පද්ධති wallpaper අනුව වර්ණ ස්වයංක්‍රීයව හැඩගස්වයි</string>
     <string name="theme_custom_section">තේමා</string>
     <string name="theme_preset_liquid_glass">Liquid Glass</string>
-    <string name="theme_preset_liquid_glass_desc">පසුබිම් ගැඹුරක් පෙන්වන, අඩක් විනිවිද පෙනෙන මීදුම් වීදුරු වැනි පුවරු</string>
+    <string name="theme_preset_liquid_glass_desc">අඩක් විනිවිද පෙනෙන මීදුම් වීදුරු</string>
     <string name="theme_preset_default">වනාන්තර තේමාව</string>
     <string name="theme_preset_default_desc">Déchaîner හි සුවිශේෂී මරකත වර්ණ කට්ටලය</string>
     <string name="theme_preset_slate">Slate</string>
-    <string name="theme_preset_slate_desc">අවධානය අඩුවෙන් වෙනතකට යොමු කරන සන්සුන් තද අළු පැහැය</string>
+    <string name="theme_preset_slate_desc">සන්සුන් තද අළු පැහැය</string>
     <string name="theme_preset_terracotta">Terracotta</string>
     <string name="theme_preset_terracotta_desc">උණුසුම් පස්, මැටි සහ වැලිගල් වර්ණ</string>
     <string name="theme_display_section">දර්ශනය</string>
