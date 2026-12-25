@@ -20,6 +20,7 @@ class LocaleUtilsTest {
         assertEquals("es", LocaleUtils.appLocaleTag("es"))
         assertEquals("fr", LocaleUtils.appLocaleTag("fr"))
         assertEquals("de", LocaleUtils.appLocaleTag("de"))
+        assertEquals("si", LocaleUtils.appLocaleTag("si"))
     }
 
     @Test
@@ -32,6 +33,7 @@ class LocaleUtilsTest {
         assertEquals(false, LocaleUtils.needsWesternDigits("es"))
         assertEquals(false, LocaleUtils.needsWesternDigits("fr"))
         assertEquals(false, LocaleUtils.needsWesternDigits("de"))
+        assertEquals(false, LocaleUtils.needsWesternDigits("si"))
         assertEquals(false, LocaleUtils.needsWesternDigits("arc"))
     }
 

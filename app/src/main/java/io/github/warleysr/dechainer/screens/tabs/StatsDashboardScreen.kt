@@ -467,6 +467,8 @@ private fun AppUsageWeeklyCard(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                             color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.width(78.dp)
                         )
                         LinearProgressIndicator(
@@ -732,7 +734,9 @@ private fun BlockTriggersCard(
                         Text(
                             text = dayLabel(day.date),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -952,11 +956,10 @@ private fun formatShortMinutes(millis: Long): String {
     return if (mins >= 60) "${mins / 60}h" else "${mins}m"
 }
 
-private fun dayLabel(isoDate: String): String = try {
+internal fun dayLabel(isoDate: String, locale: Locale = Locale.getDefault()): String = try {
     LocalDate.parse(isoDate).dayOfWeek
-        .getDisplayName(TextStyle.SHORT, Locale.getDefault())
+        .getDisplayName(TextStyle.SHORT, locale)
         .replace(".", "")
-        .take(3)
 } catch (_: Exception) {
     isoDate.takeLast(2)
 }
