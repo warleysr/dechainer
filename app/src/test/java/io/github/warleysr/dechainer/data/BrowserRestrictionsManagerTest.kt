@@ -354,4 +354,165 @@ class BrowserRestrictionsManagerTest {
         assertFalse(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("ForceGoogleSafeSearch"))
         assertFalse(BrowserRestrictionsManager.isHiddenFromManagedConfigurations("IncognitoModeAvailability"))
     }
+
+    @Test
+    fun `applyRestrictions respects manual ExtensionInstallBlocklist disable for overridden browser only`() {
+        val vivaldiPkg = "com.vivaldi.browser"
+        val chromePkg = "com.android.chrome"
+        registerBrowser(vivaldiPkg)
+        registerBrowser(chromePkg)
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        // User disabled ExtensionInstallBlocklist on Vivaldi
+        manager.recordExtensionBlocklistUserChoice(vivaldiPkg, android.os.Bundle())
+        assertTrue(manager.isExtensionBlocklistManuallyOverridden(vivaldiPkg))
+        assertFalse(manager.isExtensionBlocklistManuallyOverridden(chromePkg))
+
+        // Saving a blocked site list triggers applyRestrictions(installed = false)
+        context.getSharedPreferences(BrowserRestrictionsManager.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("blocked_lists_json", """[{"id":"1","title":"Test","sites":["example.com"]}]""")
+            .commit()
+
+        manager.applyRestrictions(installed = false)
+
+        val vivaldiRestrictions = dpm.getApplicationRestrictions(DeviceAdmin.component, vivaldiPkg)
+        assertFalse(vivaldiRestrictions.containsKey(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY))
+        assertArrayEquals(arrayOf("example.com"), vivaldiRestrictions.getStringArray("URLBlocklist"))
+        assertEquals(
+            BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_OFF,
+            vivaldiRestrictions.getString(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY)
+        )
+
+        val chromeRestrictions = dpm.getApplicationRestrictions(DeviceAdmin.component, chromePkg)
+        assertArrayEquals(
+            arrayOf("*"),
+            chromeRestrictions.getStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
+        )
+        assertArrayEquals(arrayOf("example.com"), chromeRestrictions.getStringArray("URLBlocklist"))
+    }
+
+    @Test
+    fun `applyRestrictions preserves custom ExtensionInstallBlocklist and clears override when reset to wildcard`() {
+        val vivaldiPkg = "com.vivaldi.browser"
+        registerBrowser(vivaldiPkg)
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        val customBundle = android.os.Bundle().apply {
+            putStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("bad-ext-id"))
+        }
+        dpm.setApplicationRestrictions(DeviceAdmin.component, vivaldiPkg, customBundle)
+        manager.recordExtensionBlocklistUserChoice(vivaldiPkg, customBundle)
+        assertTrue(manager.isExtensionBlocklistManuallyOverridden(vivaldiPkg))
+
+        manager.applyRestrictions(installed = true)
+        assertArrayEquals(
+            arrayOf("bad-ext-id"),
+            dpm.getApplicationRestrictions(DeviceAdmin.component, vivaldiPkg)
+                .getStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
+        )
+
+        // User restores default wildcard policy -> override is cleared
+        val wildcardBundle = android.os.Bundle().apply {
+            putStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("*"))
+        }
+        manager.recordExtensionBlocklistUserChoice(vivaldiPkg, wildcardBundle)
+        assertFalse(manager.isExtensionBlocklistManuallyOverridden(vivaldiPkg))
+    }
+
+    @Test
+    fun `hasDefaultExtensionBlocklist detects both StringArray and JSON String wildcards`() {
+        val arrayWildcard = android.os.Bundle().apply {
+            putStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("*"))
+        }
+        val jsonWildcard = android.os.Bundle().apply {
+            putString(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY, """["*"]""")
+        }
+        val customList = android.os.Bundle().apply {
+            putStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("abc"))
+        }
+        val emptyBundle = android.os.Bundle()
+
+        assertTrue(BrowserRestrictionsManager.hasDefaultExtensionBlocklist(arrayWildcard))
+        assertTrue(BrowserRestrictionsManager.hasDefaultExtensionBlocklist(jsonWildcard))
+        assertFalse(BrowserRestrictionsManager.hasDefaultExtensionBlocklist(customList))
+        assertFalse(BrowserRestrictionsManager.hasDefaultExtensionBlocklist(emptyBundle))
+    }
+
+    @Test
+    fun `applyRestrictions on browser update does not re-enforce ExtensionInstallBlocklist or touch other browsers`() {
+        val vivaldiPkg = "com.vivaldi.browser"
+        val barePkg = "com.bare.browser"
+        registerBrowser(vivaldiPkg)
+        registerBrowser(barePkg)
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        // Pre-existing state before Dechainer update: Vivaldi has ExtensionInstallBlocklist disabled
+        // and no manual override pref recorded yet.
+        dpm.setApplicationRestrictions(
+            DeviceAdmin.component,
+            vivaldiPkg,
+            android.os.Bundle().apply {
+                putString(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY, BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_OFF)
+            }
+        )
+
+        // Simulate Vivaldi update (isUpdate = true -> installed = false, applyExtensionBlocklist = false)
+        manager.applyRestrictions(
+            installed = false,
+            packageNames = listOf(vivaldiPkg),
+            applyExtensionBlocklist = false
+        )
+
+        val vivaldiAfterUpdate = dpm.getApplicationRestrictions(DeviceAdmin.component, vivaldiPkg)
+        assertFalse(vivaldiAfterUpdate.containsKey(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY))
+        assertFalse(vivaldiAfterUpdate.containsKey("ForceGoogleSafeSearch"))
+        assertEquals(
+            BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_OFF,
+            vivaldiAfterUpdate.getString(BrowserRestrictionsManager.DNS_OVER_HTTPS_MODE_KEY)
+        )
+        // Bare browser was not the target of the update, so it remains untouched
+        assertFalse(
+            dpm.getApplicationRestrictions(DeviceAdmin.component, barePkg)
+                .containsKey(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
+        )
+    }
+
+    @Test
+    fun `applyRestrictions scoped to newly installed browser does not overwrite existing browser policies`() {
+        val vivaldiPkg = "com.vivaldi.browser"
+        val chromePkg = "com.android.chrome"
+        registerBrowser(vivaldiPkg)
+        registerBrowser(chromePkg)
+
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        shadowOf(dpm).setDeviceOwner(DeviceAdmin.component)
+
+        // Vivaldi has ForceGoogleSafeSearch and ExtensionInstallBlocklist disabled
+        dpm.setApplicationRestrictions(DeviceAdmin.component, vivaldiPkg, android.os.Bundle())
+
+        // Chrome is freshly installed
+        manager.applyRestrictions(
+            installed = true,
+            packageNames = listOf(chromePkg),
+            applyExtensionBlocklist = true
+        )
+
+        val chromeRestrictions = dpm.getApplicationRestrictions(DeviceAdmin.component, chromePkg)
+        assertArrayEquals(
+            arrayOf("*"),
+            chromeRestrictions.getStringArray(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY)
+        )
+        assertTrue(chromeRestrictions.getBoolean("ForceGoogleSafeSearch", false))
+
+        val vivaldiRestrictions = dpm.getApplicationRestrictions(DeviceAdmin.component, vivaldiPkg)
+        assertFalse(vivaldiRestrictions.containsKey(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY))
+        assertFalse(vivaldiRestrictions.containsKey("ForceGoogleSafeSearch"))
+    }
 }

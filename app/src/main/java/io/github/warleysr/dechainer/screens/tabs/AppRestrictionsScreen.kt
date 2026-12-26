@@ -443,6 +443,15 @@ fun AppRestrictionsScreen(
 
                 recoveryGate.change(isLooserRestrictions(currentRestrictions, bundle)) {
                     viewModel.setApplicationRestrictions(app.packageName, bundle, merge = false)
+                    if (availableRestrictions.any {
+                            it.key.equals(BrowserRestrictionsManager.EXTENSION_INSTALL_BLOCKLIST_KEY, ignoreCase = true)
+                        }
+                    ) {
+                        BrowserRestrictionsManager(context).recordExtensionBlocklistUserChoice(
+                            app.packageName,
+                            bundle
+                        )
+                    }
                     onBack()
                 }
             },

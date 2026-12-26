@@ -271,7 +271,11 @@ class DechainerAccessibilityService : AccessibilityService() {
             if (isBrowser || isNonCompliant) {
                 val supportsRestrictions = manager.supportsRestrictions(packageName)
                 if (supportsRestrictions) {
-                    manager.applyRestrictions(installed = true)
+                    manager.applyRestrictions(
+                        installed = !isUpdate,
+                        packageNames = listOf(packageName),
+                        applyExtensionBlocklist = !isUpdate
+                    )
                     return
                 }
 
@@ -299,7 +303,10 @@ class DechainerAccessibilityService : AccessibilityService() {
                         if (info.hasUnrestrictedInternet) {
                             val supportsRestrictions = manager.supportsRestrictions(packageName)
                             if (supportsRestrictions) {
-                                manager.applyRestrictions(installed = true)
+                                manager.applyRestrictions(
+                                    installed = true,
+                                    packageNames = listOf(packageName)
+                                )
                             } else {
                                 withContext(Dispatchers.Main) {
                                     suspendPackage(packageName, reason = SuspensionReason.UNSUPPORTED_BROWSER)
@@ -1288,7 +1295,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                             val manager = BrowserRestrictionsManager(applicationContext)
                             val supportsRestrictions = manager.supportsRestrictions(pkg)
                             if (supportsRestrictions) {
-                                manager.applyRestrictions()
+                                manager.applyRestrictions(packageNames = listOf(pkg))
                             } else {
                                 withContext(Dispatchers.Main) {
                                     suspendPackage(pkg, reason = SuspensionReason.UNSUPPORTED_BROWSER)

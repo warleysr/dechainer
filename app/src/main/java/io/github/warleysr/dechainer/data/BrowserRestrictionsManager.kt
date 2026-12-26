@@ -10,6 +10,7 @@ import android.os.Bundle
 import org.json.JSONArray
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.content.edit
 import androidx.core.net.toUri
 
 class BrowserRestrictionsManager(
@@ -24,6 +25,8 @@ class BrowserRestrictionsManager(
 ) {
 
     companion object {
+        const val PREFS_NAME = "browser_prefs"
+        const val KEY_MANUAL_EXTENSION_BLOCKLIST_PACKAGES = "manual_extension_blocklist_packages"
         const val EXTENSION_INSTALL_BLOCKLIST_KEY = "ExtensionInstallBlocklist"
         const val INCOGNITO_MODE_AVAILABILITY_KEY = "IncognitoModeAvailability"
         const val INCOGNITO_MODE_DISABLED = 1
@@ -33,6 +36,24 @@ class BrowserRestrictionsManager(
         fun isHiddenFromManagedConfigurations(key: String): Boolean {
             return key.equals("URLBlocklist", ignoreCase = true) ||
                 key.equals(DNS_OVER_HTTPS_MODE_KEY, ignoreCase = true)
+        }
+
+        fun hasDefaultExtensionBlocklist(restrictions: Bundle): Boolean {
+            val matchingKey = restrictions.keySet().firstOrNull {
+                it.equals(EXTENSION_INSTALL_BLOCKLIST_KEY, ignoreCase = true)
+            } ?: return false
+
+            restrictions.getStringArray(matchingKey)?.let { arr ->
+                return arr.size == 1 && arr[0] == "*"
+            }
+
+            val rawString = restrictions.getString(matchingKey) ?: return false
+            return try {
+                val arr = JSONArray(rawString)
+                arr.length() == 1 && arr.optString(0) == "*"
+            } catch (_: Exception) {
+                false
+            }
         }
     }
 
@@ -245,8 +266,34 @@ class BrowserRestrictionsManager(
         return applied
     }
 
-    fun applyRestrictions(installed: Boolean = false) {
-        val prefs = context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE)
+    fun isExtensionBlocklistManuallyOverridden(packageName: String): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val overridden = prefs.getStringSet(KEY_MANUAL_EXTENSION_BLOCKLIST_PACKAGES, emptySet())
+        return overridden?.contains(packageName) == true
+    }
+
+    fun setExtensionBlocklistManualOverride(packageName: String, overridden: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val updated = prefs.getStringSet(KEY_MANUAL_EXTENSION_BLOCKLIST_PACKAGES, emptySet())
+            ?.toMutableSet() ?: mutableSetOf()
+        if (overridden) {
+            updated.add(packageName)
+        } else {
+            updated.remove(packageName)
+        }
+        prefs.edit { putStringSet(KEY_MANUAL_EXTENSION_BLOCKLIST_PACKAGES, updated) }
+    }
+
+    fun recordExtensionBlocklistUserChoice(packageName: String, restrictions: Bundle) {
+        setExtensionBlocklistManualOverride(packageName, !hasDefaultExtensionBlocklist(restrictions))
+    }
+
+    fun applyRestrictions(
+        installed: Boolean = false,
+        packageNames: Collection<String>? = null,
+        applyExtensionBlocklist: Boolean = true
+    ) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val json = prefs.getString("blocked_lists_json", null)
         val disableIncognito = installed && VisualBlockingSettings.isEnabled(context)
 
@@ -265,16 +312,18 @@ class BrowserRestrictionsManager(
                 putStringArray("URLBlocklist", allSites.toTypedArray())
             }
 
-            putStringArray(EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("*"))
             putString(DNS_OVER_HTTPS_MODE_KEY, DNS_OVER_HTTPS_MODE_OFF)
 
             if (installed)
                 putBoolean("ForceGoogleSafeSearch", true)
         }
 
-        getPossibleBrowsers().forEach { info ->
-            val packageName = info.activityInfo.packageName
+        val targets = packageNames ?: getPossibleBrowsers().map { it.activityInfo.packageName }
+        targets.forEach { packageName ->
             val browserRestrictions = Bundle(baseRestrictions)
+            if (applyExtensionBlocklist && !isExtensionBlocklistManuallyOverridden(packageName)) {
+                browserRestrictions.putStringArray(EXTENSION_INSTALL_BLOCKLIST_KEY, arrayOf("*"))
+            }
             if (disableIncognito) {
                 val incognitoEntry = getIncognitoRestrictionEntry(packageName)
                 if (incognitoEntry != null) {
