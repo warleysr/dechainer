@@ -1,7 +1,12 @@
 package io.github.warleysr.dechainer.activities
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -9,6 +14,28 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ApkInstallActivityTest {
+
+    @Test
+    fun `manifest declares REQUEST_INSTALL_PACKAGES and exported APK viewer activity`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val pm = context.packageManager
+
+        val pkgInfo = pm.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        pkgInfo.requestedPermissions?.toList().orEmpty() shouldContain
+            Manifest.permission.REQUEST_INSTALL_PACKAGES
+
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(
+                Uri.parse("content://app.morphe.manager.installerfileprovider/dummy.apk"),
+                "application/vnd.android.package-archive"
+            )
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val matches = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        val activity = matches.firstOrNull { it.activityInfo.name == ApkInstallActivity::class.java.name }
+
+        activity?.activityInfo?.exported shouldBe true
+    }
 
     @Test
     fun `extractApkUri accepts VIEW intent with content uri`() {
