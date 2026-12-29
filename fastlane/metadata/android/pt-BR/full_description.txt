@@ -1,0 +1,22 @@
+O Déchaîner é uma barreira open-source e focada em privacidade para Android contra pornografia e vício digital. Combinando restrições de Device Owner, Serviço de Acessibilidade e um modelo de aprendizado de máquina 100% local, ele foi feito para que você não consiga simplesmente desativá-lo em um momento de fraqueza.
+
+Por que o Déchaîner?
+- Não pode ser desinstalado por impulso (protegido via Device Owner)
+- Bloqueia alterações de VPN e DNS privado no nível do sistema operacional
+- Bloqueio visual 100% no dispositivo — nenhuma imagem ou dado sai do seu celular
+- Protegido por um código de recuperação de 16 caracteres guardado em papel (com remoção forçada de emergência após 48h)
+
+Principais recursos:
+- Restrições de sistema (Device Owner): bloqueie VPN, DNS privado, restauração de fábrica, instalação/desinstalação de apps, depuração USB, modo de segurança e dezenas de políticas do Android.
+- Proteção de rede e navegadores: force DNS seguro para família (Cloudflare Family, AdGuard Family, CleanBrowsing ou personalizado), SafeSearch e listas de bloqueio nos navegadores compatíveis, suspendendo automaticamente navegadores sem suporte.
+- Bloqueio visual no dispositivo: detector local em TensorFlow Lite (NudeNet v3) analisa imagens e vídeos na tela nos apps escolhidos e fecha ou suspende o app sem enviar nada para servidores externos.
+- Bloqueio de palavras: apaga termos proibidos enquanto são digitados (ativo) ou fecha o app quando aparecem na tela (passivo).
+- Gestão de apps e limites de tempo: limites diários por app ou grupo, regras por dia da semana, janelas de horário permitido, tempo mínimo de espera para reabrir, avisos de uso, bloqueio automático de apps 18+ e clientes torrent, além de bloqueio de telas específicas (activities).
+- Bloqueio de impulso e desafios de acesso: botão de pânico direto na tela de bloqueio (15 min a 6 horas, resistente a troca de horário) e desafios opcionais de matemática, digitação, Tetris ou leitura reflexiva antes de abrir as configurações.
+- Modo Foco (Pomodoro): suspende apps distrativos durante os ciclos de foco e os restaura automaticamente nas pausas.
+- Modos de cor: aplica escala de cinza, luz noturna, escurecimento extra ou inversão de cores em horários agendados sem permitir desativar enquanto ativos.
+- Apps confiáveis: pausa temporariamente o Serviço de Acessibilidade para apps de banco, pagamentos ou autenticadores com janelas rígidas de retorno, mantendo o Device Owner ativo.
+
+Requisitos e segurança:
+- Requer Android 11+ e configuração única via Shizuku (sem precisar remover contas do aparelho).
+- As restrições profundas são intencionais. Anote o código de recuperação de 16 caracteres em papel durante a configuração e leia a documentação de recuperação antes de ativar bloqueios rígidos.

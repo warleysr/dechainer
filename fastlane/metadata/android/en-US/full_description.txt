@@ -1,0 +1,22 @@
+Déchaîner is an open-source, privacy-first Android barrier against pornography and digital addiction. By combining Device Owner restrictions, an Accessibility Service, and an on-device machine learning model, it is built so your future self cannot simply turn it off in a weak moment.
+
+Why Déchaîner?
+- Cannot be uninstalled on impulse (protected by Device Owner)
+- Blocks VPN and private DNS bypasses at the OS level
+- 100% on-device visual blocking — no images or personal data ever leave your phone
+- Protected by a 16-character paper recovery code (with a 48-hour forced removal fallback)
+
+Key features:
+- System restrictions (Device Owner): lock VPN, private DNS, factory reset, app installs/uninstalls, USB debugging, safe boot, and dozens of Android UserManager policies.
+- Browser and network protection: enforce family-safe private DNS (Cloudflare Family, AdGuard Family, CleanBrowsing, or custom), SafeSearch and URL blocklists on supported browsers, and automatically suspend unsupported browsers.
+- On-device visual blocking: local TensorFlow Lite detector (NudeNet v3) scans on-screen images and video across chosen apps and closes or temporarily suspends them without uploading anything.
+- Word blocking: erases forbidden words as you type (active) or closes the app when configured terms appear on screen (passive).
+- App management and time limits: daily limits per app or group, weekday schedules, allowed time windows, reopening cooldowns, usage warnings, automatic blocking of 18+ rated apps and torrent clients, and specific activity blocking.
+- Impulse lock and access challenges: panic button reachable from the lock screen (15 min to 6 hours, clock-change resistant) plus optional math, typing, Tetris, or reflective reading challenges before opening settings.
+- Focus mode (Pomodoro): suspend distracting apps during focus sessions and restore them automatically on breaks.
+- Color modes: enforce grayscale, night light, extra dim, or color inversion on a schedule that cannot be disabled while active.
+- Trusted apps: temporarily pauses the Accessibility Service for banking, payment, or authenticator apps with strict return windows and cooldowns, while keeping Device Owner restrictions active.
+
+Requirements and safety:
+- Requires Android 11+ and one-time setup via Shizuku (no need to remove user accounts).
+- Deep system-level modifications are intentional. Write down your 16-character recovery code on paper during setup and review the Recovery and Safety documentation before enabling strict policies.

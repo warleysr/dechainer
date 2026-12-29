@@ -1,0 +1,4 @@
+- Added Sinhala (si) translation and improved short weekday label formatting
+- Preserved user ExtensionInstallBlocklist choices across browser restriction updates
+- Hardened browser restriction checks to fail closed
+- Declared REQUEST_INSTALL_PACKAGES permission for APK installation handling

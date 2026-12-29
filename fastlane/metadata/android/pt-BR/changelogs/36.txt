@@ -1,0 +1,4 @@
+- Adicionada tradução para cingalês (si) e melhoria nos rótulos curtos dos dias da semana
+- Preservada a escolha do usuário em ExtensionInstallBlocklist nas atualizações de restrições de navegador
+- Reforçada a verificação de restrições de navegador para falhar de forma segura (fail closed)
+- Declarada a permissão REQUEST_INSTALL_PACKAGES para gerenciamento de instalação de APKs
