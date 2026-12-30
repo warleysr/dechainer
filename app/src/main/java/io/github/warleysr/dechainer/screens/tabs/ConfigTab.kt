@@ -886,17 +886,19 @@ fun ConfigTab(
                 )
             }
         }
-        val updateTitle = stringResource(R.string.app_update_check)
-        val updateDesc = stringResource(R.string.app_update_current_version, BuildConfig.VERSION_NAME)
-        if (matches(updateTitle, updateDesc)) {
-            add {
-                SettingsGroupItem(
-                    icon = Icons.Outlined.SystemUpdate,
-                    headline = { SettingsItemTitle(updateTitle) },
-                    supportingText = updateDesc,
-                    trailingContent = chevron,
-                    onClick = { showGitHubUpdateDialog = true }
-                )
+        if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+            val updateTitle = stringResource(R.string.app_update_check)
+            val updateDesc = stringResource(R.string.app_update_current_version, BuildConfig.VERSION_NAME)
+            if (matches(updateTitle, updateDesc)) {
+                add {
+                    SettingsGroupItem(
+                        icon = Icons.Outlined.SystemUpdate,
+                        headline = { SettingsItemTitle(updateTitle) },
+                        supportingText = updateDesc,
+                        trailingContent = chevron,
+                        onClick = { showGitHubUpdateDialog = true }
+                    )
+                }
             }
         }
     }
@@ -1145,7 +1147,7 @@ fun ConfigTab(
         )
     }
 
-    if (showGitHubUpdateDialog) {
+    if (BuildConfig.ENABLE_GITHUB_UPDATER && showGitHubUpdateDialog) {
         GitHubUpdateDialog(onDismiss = { showGitHubUpdateDialog = false })
     }
 

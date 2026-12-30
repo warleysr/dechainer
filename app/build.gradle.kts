@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.warleysr.dechainer"
         minSdk = 30
         targetSdk = 36
-        versionCode = 36
-        versionName = "1.23.0"
+        versionCode = 37
+        versionName = "1.23.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -48,6 +48,20 @@ android {
 
     dependenciesInfo {
         includeInApk = false
+        includeInBundle = false
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", "true")
+        }
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", "false")
+        }
     }
 
     signingConfigs {
@@ -118,7 +132,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.timber)
     implementation(libs.jsoup)
-    implementation(libs.json)
     implementation(libs.litert)
     testImplementation(libs.junit)
     testImplementation(libs.androidx.junit)

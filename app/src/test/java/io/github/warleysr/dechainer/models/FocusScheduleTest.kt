@@ -4,9 +4,12 @@ import io.github.warleysr.dechainer.data.FocusScheduleStorage
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.time.LocalDateTime
 import java.time.ZoneId
 
+@RunWith(RobolectricTestRunner::class)
 class FocusScheduleTest {
 
     @Test

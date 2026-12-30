@@ -3,7 +3,10 @@ package io.github.warleysr.dechainer.data
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class GitHubUpdaterTest {
 
     @Test
@@ -36,6 +39,11 @@ class GitHubUpdaterTest {
                   "name": "Dechainer-v1.15.0-debug.apk",
                   "size": 12000000,
                   "browser_download_url": "https://github.com/warleysr/dechainer/releases/download/v1.15.0/Dechainer-v1.15.0-debug.apk"
+                },
+                {
+                  "name": "Dechainer-v1.15.0-fdroid.apk",
+                  "size": 10400000,
+                  "browser_download_url": "https://github.com/warleysr/dechainer/releases/download/v1.15.0/Dechainer-v1.15.0-fdroid.apk"
                 },
                 {
                   "name": "Dechainer-v1.15.0.apk",

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.warleysr.dechainer.BuildConfig
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
@@ -297,14 +298,16 @@ fun LockScreen(onAuthenticated: () -> Unit) {
                     apkPicker.launch(arrayOf("application/vnd.android.package-archive"))
                 },
                 onDismiss = { showingApkIntro = false },
-                onCheckGitHub = {
-                    showingApkIntro = false
-                    checkingGitHubUpdate = true
-                }
+                onCheckGitHub = if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+                    {
+                        showingApkIntro = false
+                        checkingGitHubUpdate = true
+                    }
+                } else null
             )
         }
 
-        if (checkingGitHubUpdate) {
+        if (BuildConfig.ENABLE_GITHUB_UPDATER && checkingGitHubUpdate) {
             GitHubUpdateDialog(onDismiss = { checkingGitHubUpdate = false })
         }
 

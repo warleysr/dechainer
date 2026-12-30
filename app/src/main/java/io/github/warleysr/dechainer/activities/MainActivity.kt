@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.warleysr.dechainer.BuildConfig
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
@@ -125,7 +126,9 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf<GitHubUpdater.GitHubRelease?>(null)
                 }
                 LaunchedEffect(Unit) {
-                    if (!GitHubUpdater.isAutoCheckEnabled(context)) return@LaunchedEffect
+                    if (!BuildConfig.ENABLE_GITHUB_UPDATER || !GitHubUpdater.isAutoCheckEnabled(context)) {
+                        return@LaunchedEffect
+                    }
                     val result = withContext(Dispatchers.IO) { GitHubUpdater.checkForUpdate() }
                     if (result is GitHubUpdater.CheckResult.UpdateAvailable &&
                         GitHubUpdater.shouldPromptForRelease(context, result.release)
@@ -392,12 +395,14 @@ class MainActivity : ComponentActivity() {
                             }
                     }
 
-                    pendingAutoUpdateRelease?.let { release ->
-                        GitHubUpdateDialog(
-                            onDismiss = { pendingAutoUpdateRelease = null },
-                            preloadedRelease = release,
-                            isAutoPrompt = true
-                        )
+                    if (BuildConfig.ENABLE_GITHUB_UPDATER) {
+                        pendingAutoUpdateRelease?.let { release ->
+                            GitHubUpdateDialog(
+                                onDismiss = { pendingAutoUpdateRelease = null },
+                                preloadedRelease = release,
+                                isAutoPrompt = true
+                            )
+                        }
                     }
                 }
                 }

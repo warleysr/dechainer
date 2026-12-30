@@ -1,0 +1,2 @@
+- Added F-Droid build flavor with built-in GitHub updater disabled
+- Removed non-free org.json dependency in favor of Android's built-in implementation

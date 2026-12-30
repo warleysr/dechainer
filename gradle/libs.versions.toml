@@ -1,6 +1,5 @@
 [versions]
 agp = "8.13.2"
-json = "20260814"
 jsoup = "1.23.1"
 kotlin = "2.4.10"
 coreKtx = "1.17.0"
@@ -30,7 +29,6 @@ androidx-biometric-compose = { group = "androidx.biometric", name = "biometric-c
 androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }
-json = { module = "org.json:json", version.ref = "json" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

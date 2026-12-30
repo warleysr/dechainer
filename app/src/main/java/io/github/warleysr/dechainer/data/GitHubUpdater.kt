@@ -129,10 +129,14 @@ object GitHubUpdater {
                 val url = asset.optString("browser_download_url")
                 name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://")
             }
-        return candidates.firstOrNull { asset ->
+        val releaseCandidates = candidates.filter { asset ->
             val name = asset.optString("name").lowercase()
-            !name.contains("debug") && !name.contains("unsigned")
-        } ?: candidates.firstOrNull()
+            !name.contains("debug") && !name.contains("unsigned") && !name.contains("fdroid")
+        }
+        return releaseCandidates.firstOrNull { asset ->
+            asset.optString("name").lowercase().contains("github")
+        } ?: releaseCandidates.firstOrNull()
+            ?: candidates.firstOrNull()
     }
 
     internal fun normalizeVersion(version: String): String =

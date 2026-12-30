@@ -1,0 +1,2 @@
+- Adicionado flavor de build para F-Droid com o atualizador embutido do GitHub desativado
+- Removida a dependência não-livre org.json em favor da implementação nativa do Android
