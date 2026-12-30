@@ -4,7 +4,7 @@ package io.github.warleysr.dechainer.data
  * French texts for the reading challenge.
  *
  * - Bible: Louis Segond 1910 (LSG, public domain).
- * - Quran: Muhammad Hamidullah.
+ * - Quran: Faithful French renderings of the public-domain Arabic text and Pickthall (1930) passages (Apache-2.0).
  * - Quotes: Faithful French renderings (and original French for Blaise Pascal).
  */
 internal object ReadingPassagesFr {
@@ -94,83 +94,83 @@ internal object ReadingPassagesFr {
 
     val QURAN: List<ReadingPassage> = listOf(
         ReadingPassage(
-            "Le Diable vous fait craindre l'indigence et vous recommande des actions honteuses ; tandis qu'Allah vous promet pardon et faveur venant de Lui. La grâce d'Allah est immense et Il est Omniscient.",
+            "Le diable vous menace de pauvreté et vous ordonne l'indécence ; mais Allah vous promet Son pardon et Sa générosité. Allah est Immense et Omniscient.",
             "Al-Baqarah 2:268"
         ),
         ReadingPassage(
-            "On a enjolivé aux gens l'amour des choses qu'ils désirent : femmes, enfants, trésors thésaurisés d'or et d'argent, chevaux marqués, bétail et champs ; tout cela est l'objet de jouissance pour la vie présente, alors que c'est auprès d'Allah qu'il y a bon retour.",
+            "On a embelli aux hommes l'amour des plaisirs : les femmes, les enfants, les trésors amassés d'or et d'argent, les chevaux de marque, le bétail et les terres. C'est la jouissance de la vie d'ici-bas ; mais auprès d'Allah se trouve le meilleur séjour.",
             "Ali 'Imran 3:14"
         ),
         ReadingPassage(
-            "Et pour ceux qui, s'ils ont commis quelque turpitude ou causé quelque préjudice à leurs propres âmes (en désobéissant à Allah), se souviennent d'Allah et demandent pardon pour leurs péchés — et qui est-ce qui pardonne les péchés sinon Allah ? — et qui ne persistent pas sciemment dans le mal qu'ils ont fait.",
+            "Et ceux qui, ayant commis un acte mauvais ou s'étant fait tort à eux-mêmes, se souviennent d'Allah et implorent le pardon de leurs péchés — car qui pardonne les péchés sinon Allah seul ? — et ne récidivent pas sciemment dans leur faute.",
             "Ali 'Imran 3:135"
         ),
         ReadingPassage(
-            "Et Allah veut accueillir votre repentir. Mais ceux qui suivent les passions veulent que vous incliniez grandement (vers l'erreur comme ils le font). Allah veut vous alléger (les obligations), car l'homme a été créé faible.",
+            "Allah veut Se tourner vers vous avec miséricorde, tandis que ceux qui suivent les vains désirs veulent vous égarer profondément. Allah veut alléger votre fardeau, car l'homme a été créé faible.",
             "An-Nisa 4:27-28"
         ),
         ReadingPassage(
-            "Dis : « Mon Seigneur n'a interdit que les turpitudes (les grands péchés), tant apparentes que secrètes, de même que le péché, l'agression sans cause et d'associer à Allah ce dont Il n'a fait descendre aucune preuve, et de dire sur Allah ce que vous ne savez pas. »",
+            "Dis : Mon Seigneur n'a interdit que les indécences, apparentes ou cachées, le péché et l'oppression injuste, le fait d'associer à Allah ce dont aucune autorité n'a été révélée, et de dire sur Allah ce que vous ne savez pas.",
             "Al-A'raf 7:33"
         ),
         ReadingPassage(
-            "Or celle qui l'avait reçu dans sa maison essaya de le séduire. Et elle ferma bien les portes et dit : « Viens, (je suis prête pour toi !) » — Il dit : « Qu'Allah me protège ! C'est mon maître qui m'a accordé un bon asile. Vraiment les injustes ne réussissent pas. »",
+            "Et celle dans la maison de laquelle il se trouvait lui demanda une mauvaise action ; elle verrouilla les portes et dit : Viens ! Il répondit : Je cherche refuge auprès d'Allah ! Il est mon maître et m'a traité avec honneur. En vérité, les injustes ne réussissent jamais.",
             "Yusuf 12:23"
         ),
         ReadingPassage(
-            "Il dit : « Ô mon Seigneur ! La prison m'est préférable à ce à quoi elles m'invitent. Et si Tu n'écartes pas de moi leur ruse, je pencherai vers elles et serai des gens ignorants [et pécheurs]. »",
+            "Il dit : Ô mon Seigneur, la prison m'est plus chère que ce à quoi elles me poussent ; et si Tu ne détournes pas de moi leurs ruses, je pencherai vers elles et je serai parmi les insensés.",
             "Yusuf 12:33"
         ),
         ReadingPassage(
-            "Je ne m'innocente cependant pas, car l'âme est très incitatrice au mal, à moins que mon Seigneur, par miséricorde, [ne la préserve]. Mon Seigneur est certes Pardonneur et Très Miséricordieux.",
+            "Je ne m'innocente pas moi-même. En vérité, l'âme humaine pousse au mal, sauf celle dont mon Seigneur a pitié. Mon Seigneur est Pardonneur et Miséricordieux.",
             "Yusuf 12:53"
         ),
         ReadingPassage(
-            "Certes, Allah commande l'équité, la bienfaisance et l'assistance aux proches. Et Il interdit la turpitude, l'acte répréhensible et la rébellion. Il vous exhorte afin que vous vous souveniez.",
+            "En vérité, Allah ordonne la justice, la bonté et la générosité envers les proches, et Il interdit l'indécence, l'abomination et l'iniquité. Il vous exhorte afin que vous y preniez garde.",
             "An-Nahl 16:90"
         ),
         ReadingPassage(
-            "Et n'approchez point la fornication. En vérité, c'est une turpitude et quel mauvais chemin !",
+            "Et n'approchez pas de l'adultère. En vérité, c'est une abomination et un mauvais chemin.",
             "Al-Isra 17:32"
         ),
         ReadingPassage(
-            "Et ne poursuis pas ce dont tu n'as aucune connaissance. L'ouïe, la vue et le cœur : sur tout cela, en vérité, on sera interrogé.",
+            "Ne suis pas ce dont tu n'as aucune connaissance. En vérité, de l'ouïe, de la vue et du cœur — de chacun d'eux il sera demandé compte.",
             "Al-Isra 17:36"
         ),
         ReadingPassage(
-            "Ô vous qui avez cru ! Ne suivez pas les pas du Diable. Quiconque suit les pas du Diable, [sachez que] celui-ci ordonne la turpitude et le blâmable. Et n'eussent été la grâce d'Allah envers vous et Sa miséricorde, nul d'entre vous n'aurait jamais été pur. Mais Allah purifie qui Il veut. Et Allah est Audient et Omniscient.",
+            "Ô vous qui croyez, ne suivez pas les pas du diable. Quiconque suit les pas du diable, celui-ci lui ordonne la bassesse et le mal. Sans la grâce et la miséricorde d'Allah sur vous, nul d'entre vous ne se serait jamais purifié ; mais Allah purifie qui Il veut. Et Allah entend et sait tout.",
             "An-Nur 24:21"
         ),
         ReadingPassage(
-            "Dis aux croyants de baisser leurs regards et de garder leur chasteté. C'est plus pur pour eux. Allah est, certes, Parfaitement Connaisseur de ce qu'ils font.",
+            "Dis aux croyants de baisser leur regard et de garder leur pudeur. Cela est plus pur pour eux. En vérité, Allah est informé de ce qu'ils font.",
             "An-Nur 24:30"
         ),
         ReadingPassage(
-            "Récite ce qui t'est révélé du Livre et accomplis la Salât. En vérité la Salât préserve de la turpitude et du blâmable. Le rappel d'Allah est certes ce qu'il y a de plus grand. Et Allah sait ce que vous faites.",
+            "Récite ce qui t'a été inspiré de l'Écriture et accomplis la prière. En vérité, la prière préserve de l'indécence et de l'iniquité, mais le souvenir d'Allah est plus grand encore. Et Allah sait ce que vous faites.",
             "Al-'Ankabut 29:45"
         ),
         ReadingPassage(
-            "Dis : « Ô Mes serviteurs qui avez commis des excès à votre propre détriment, ne désespérez pas de la miséricorde d'Allah. Car Allah pardonne tous les péchés. Oui, c'est Lui le Pardonneur, le Très Miséricordieux. »",
+            "Dis : Ô Mes serviteurs qui avez commis des excès à votre propre détriment, ne désespérez pas de la miséricorde d'Allah, qui pardonne tous les péchés. En vérité, Il est le Pardonneur, le Miséricordieux.",
             "Az-Zumar 39:53"
         ),
         ReadingPassage(
-            "Il (Allah) connaît la trahison des yeux, tout comme ce que les poitrines cachent.",
+            "Il connaît le regard traître des yeux et ce que cachent les poitrines.",
             "Ghafir 40:19"
         ),
         ReadingPassage(
-            "Vois-tu celui qui prend sa passion pour sa propre divinité ? Et Allah l'égare sciemment et scelle son ouïe et son cœur et étend un voile sur sa vue. Qui donc peut le guider après Allah ? Ne vous rappelez-vous donc pas ?",
+            "As-tu vu celui qui prend son désir pour son dieu, qu'Allah laisse s'égarer en connaissance de cause, dont Il scelle l'ouïe et le cœur et sur la vue duquel Il pose un voile ? Qui donc le guidera après Allah ? Ne réfléchirez-vous pas ?",
             "Al-Jathiyah 45:23"
         ),
         ReadingPassage(
-            "Et pour celui qui aura redouté de comparaître devant son Seigneur, et préservé son âme de la passion, le Paradis sera alors son refuge.",
+            "Quant à celui qui a craint de comparaître devant son Seigneur et a retenu son âme de la convoitise, en vérité, le Jardin sera sa demeure.",
             "An-Nazi'at 79:40-41"
         ),
         ReadingPassage(
-            "Réussit, certes, celui qui se purifie, et se rappelle le nom de son Seigneur, puis célèbre la prière (As-Salât).",
+            "Celui-là réussit qui se purifie, se souvient du nom de son Seigneur et prie.",
             "Al-A'la 87:14-15"
         ),
         ReadingPassage(
-            "Et par l'âme et Celui qui l'a harmonieusement façonnée ; et lui a alors inspiré son immoralité, de même que sa piété ! A réussi, certes, celui qui la purifie. Et est perdu, certes, celui qui la corrompt.",
+            "Par l'âme et Celui qui l'a façonnée avec perfection, et lui a inspiré la conscience de ce qui est mal et de ce qui est droit pour elle : réussit vraiment celui qui la purifie, et échoue vraiment celui qui la corrompt.",
             "Ash-Shams 91:7-10"
         )
     )

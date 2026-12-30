@@ -31,7 +31,8 @@ class BuiltInPassage(
  * from published translations and the quotes checked against the source works.
  *
  * - Bible: King James Version (English) and João Ferreira de Almeida (Portuguese), both public domain.
- * - Quran: Saheeh International (English) and Samir El-Hayek (Portuguese).
+ * - Quran: Marmaduke Pickthall (1930, public domain) in English, original Arabic text (public domain),
+ *   and faithful Portuguese renderings of the same passages (Apache-2.0).
  * - Quotes: the English follows public-domain translations of each work (Jowett for Plato, Dakyns
  *   for Xenophon, Chase for Aristotle, Aubrey Stewart for Seneca, George Long for Epictetus,
  *   Casaubon for Marcus Aurelius, Pusey for Augustine, Trotter for Pascal, Max Müller for the
@@ -203,161 +204,161 @@ object ReadingLibrary {
 
     private val QURAN = listOf(
         BuiltInPassage(
-            "Satan threatens you with poverty and orders you to immorality, while Allah promises you forgiveness from Him and bounty. And Allah is all-Encompassing and Knowing.",
+            "The devil promiseth you destitution and enjoineth on you lewdness. But Allah promiseth you forgiveness from Himself with bounty. Allah is All-Embracing, All-knowing.",
             "Al-Baqarah 2:268",
-            "Satanás vos atemoriza com a miséria e vos induz à obscenidade; por outro lado, Deus vos promete a Sua indulgência e a Sua graça, porque é Munificente, Sapientíssimo.",
+            "O demônio vos ameaça com a pobreza e vos ordena a indecência; Deus, porém, vos promete perdão vindo d'Ele e generosidade. Deus é Abrangente e Onisciente.",
             "Al-Baqara 2:268",
             "ٱلشَّيْطَٰنُ يَعِدُكُمُ ٱلْفَقْرَ وَيَأْمُرُكُم بِٱلْفَحْشَآءِ ۖ وَٱللَّهُ يَعِدُكُم مَّغْفِرَةًۭ مِّنْهُ وَفَضْلًۭا ۗ وَٱللَّهُ وَٰسِعٌ عَلِيمٌۭ",
             "البقرة 2:268"
         ),
         BuiltInPassage(
-            "Beautified for people is the love of that which they desire - of women and sons, heaped-up sums of gold and silver, fine branded horses, and cattle and tilled land. That is the enjoyment of worldly life, but Allah has with Him the best return.",
+            "Beautified for mankind is love of the joys (that come) from women and offspring; and stored-up heaps of gold and silver, and horses branded (with their mark), and cattle and land. That is comfort of the life of the world. Allah! With Him is a more excellent abode.",
             "Ali 'Imran 3:14",
-            "Aos homens foi abrilhantado o amor à concupiscência relacionada às mulheres, aos filhos, ao entesouramento do ouro e da prata, aos cavalos de raça, ao gado e às sementeiras. Tal é o gozo da vida terrena; porém, a bem-aventurança está ao lado de Deus.",
+            "Foi embelezado aos homens o amor pelos prazeres das mulheres e dos filhos, pelas riquezas acumuladas de ouro e prata, pelos cavalos marcados, pelo gado e pelas lavouras. Esse é o gozo da vida deste mundo; junto de Deus, porém, está a melhor morada.",
             "Al Imran 3:14",
             "زُيِّنَ لِلنَّاسِ حُبُّ ٱلشَّهَوَٰتِ مِنَ ٱلنِّسَآءِ وَٱلْبَنِينَ وَٱلْقَنَٰطِيرِ ٱلْمُقَنطَرَةِ مِنَ ٱلذَّهَبِ وَٱلْفِضَّةِ وَٱلْخَيْلِ ٱلْمُسَوَّمَةِ وَٱلْأَنْعَٰمِ وَٱلْحَرْثِ ۗ ذَٰلِكَ مَتَٰعُ ٱلْحَيَوٰةِ ٱلدُّنْيَا ۖ وَٱللَّهُ عِندَهُۥ حُسْنُ ٱلْمَـَٔابِ",
             "آل عمران 3:14"
         ),
         BuiltInPassage(
-            "And those who, when they commit an immorality or wrong themselves [by transgression], remember Allah and seek forgiveness for their sins - and who can forgive sins except Allah? - and [who] do not persist in what they have done while they know.",
+            "And those who, when they do an evil thing or wrong themselves, remember Allah and implore forgiveness for their sins - Who forgiveth sins save Allah only? - and will not knowingly repeat (the wrong) they did.",
             "Ali 'Imran 3:135",
-            "Que, quando cometem uma obscenidade ou se condenam, mencionam a Deus e imploram o perdão por seus pecados - mas quem, senão Deus perdoa os pecados? - e não reincidem, com conhecimento, no que cometeram.",
+            "E aqueles que, ao cometerem um ato reprovável ou prejudicarem a si mesmos, recordam-se de Deus e pedem perdão pelos seus pecados — pois quem perdoa pecados senão Deus? — e não persistem conscientemente no mal que praticaram.",
             "Al Imran 3:135",
             "وَٱلَّذِينَ إِذَا فَعَلُوا۟ فَٰحِشَةً أَوْ ظَلَمُوٓا۟ أَنفُسَهُمْ ذَكَرُوا۟ ٱللَّهَ فَٱسْتَغْفَرُوا۟ لِذُنُوبِهِمْ وَمَن يَغْفِرُ ٱلذُّنُوبَ إِلَّا ٱللَّهُ وَلَمْ يُصِرُّوا۟ عَلَىٰ مَا فَعَلُوا۟ وَهُمْ يَعْلَمُونَ",
             "آل عمران 3:135"
         ),
         BuiltInPassage(
-            "Allah wants to accept your repentance, but those who follow [their] passions want you to digress [into] a great deviation. And Allah wants to lighten for you [your difficulties]; and mankind was created weak.",
+            "And Allah would turn to you in mercy; but those who follow vain desires would have you go tremendously astray. Allah would make the burden light for you, for man was created weak.",
             "An-Nisa 4:27-28",
-            "Deus deseja absolver-vos; porém, os que seguem os desejos vãos anseiam vos desviar profundamente. E Deus deseja aliviar-vos o fardo, porque o homem foi criado débil.",
+            "Deus deseja voltar-Se a vós com misericórdia, mas os que seguem desejos vãos querem desviar-vos grandemente. Deus deseja tornar leve o vosso fardo, pois o ser humano foi criado fraco.",
             "An-Nissá 4:27-28",
             "وَٱللَّهُ يُرِيدُ أَن يَتُوبَ عَلَيْكُمْ وَيُرِيدُ ٱلَّذِينَ يَتَّبِعُونَ ٱلشَّهَوَٰتِ أَن تَمِيلُوا۟ مَيْلًا عَظِيمًۭا يُرِيدُ ٱللَّهُ أَن يُخَفِّفَ عَنكُمْ ۚ وَخُلِقَ ٱلْإِنسَٰنُ ضَعِيفًۭا",
             "النساء 4:27-28"
         ),
         BuiltInPassage(
-            "Say, \"My Lord has only forbidden immoralities - what is apparent of them and what is concealed - and sin, and oppression without right, and that you associate with Allah that for which He has not sent down authority, and that you say about Allah that which you do not know.\"",
+            "Say: My Lord forbiddeth only indecencies, such of them as are apparent and such as are within, and sin and wrongful oppression, and that ye associate with Allah that for which no warrant hath been revealed, and that ye tell concerning Allah that which ye know not.",
             "Al-A'raf 7:33",
-            "Dize: Meu Senhor vedou as obscenidades, manifestas ou íntimas; o delito; a agressão injusta; o atribuir parceiros a Ele, porque jamais deu autoridade a que digais d'Ele o que ignorais.",
+            "Dize: Meu Senhor proibiu apenas as indecências, tanto as visíveis quanto as ocultas, o pecado e a opressão injusta, que associeis a Deus aquilo para o que não revelou autoridade, e que digais a respeito de Deus o que não sabeis.",
             "Al A'raf 7:33",
             "قُلْ إِنَّمَا حَرَّمَ رَبِّىَ ٱلْفَوَٰحِشَ مَا ظَهَرَ مِنْهَا وَمَا بَطَنَ وَٱلْإِثْمَ وَٱلْبَغْىَ بِغَيْرِ ٱلْحَقِّ وَأَن تُشْرِكُوا۟ بِٱللَّهِ مَا لَمْ يُنَزِّلْ بِهِۦ سُلْطَٰنًۭا وَأَن تَقُولُوا۟ عَلَى ٱللَّهِ مَا لَا تَعْلَمُونَ",
             "الأعراف 7:33"
         ),
         BuiltInPassage(
-            "And she, in whose house he was, sought to seduce him. She closed the doors and said, \"Come, you.\" He said, \"[I seek] the refuge of Allah. Indeed, he is my master, who has made good my residence. Indeed, wrongdoers will not succeed.\"",
+            "And she, in whose house he was, asked of him an evil act. She bolted the doors and said: Come! He said: I seek refuge in Allah! Lo! he is my lord, who hath treated me honourably. Lo! wrong-doers never prosper.",
             "Yusuf 12:23",
-            "A mulher, em cuja casa se alojara, tentou seduzi-lo; fechou as portas e lhe disse: Agora vem! Porém, ele disse: Amparo-me em Deus! Ele (o marido) é meu amo e acolheu-me condignamente. Em verdade, os iníquos jamais prosperarão.",
+            "E aquela em cuja casa ele vivia tentou levá-lo ao mal; trancou as portas e disse: Vem! Ele respondeu: Busco refúgio em Deus! Ele é meu senhor e me tratou com honra. Em verdade, os injustos jamais prosperam.",
             "Yussuf 12:23",
             "وَرَٰوَدَتْهُ ٱلَّتِى هُوَ فِى بَيْتِهَا عَن نَّفْسِهِۦ وَغَلَّقَتِ ٱلْأَبْوَٰبَ وَقَالَتْ هَيْتَ لَكَ ۚ قَالَ مَعَاذَ ٱللَّهِ ۖ إِنَّهُۥ رَبِّىٓ أَحْسَنَ مَثْوَاىَ ۖ إِنَّهُۥ لَا يُفْلِحُ ٱلظَّٰلِمُونَ",
             "يوسف 12:23"
         ),
         BuiltInPassage(
-            "He said, \"My Lord, prison is more to my liking than that to which they invite me. And if You do not avert from me their plan, I might incline toward them and [thus] be of the ignorant.\"",
+            "He said: O my Lord! Prison is more dear than that unto which they urge me, and if Thou fend not off their wiles from me I shall incline unto them and become of the foolish.",
             "Yusuf 12:33",
-            "Disse (José): Ó Senhor meu, é preferível o cárcere ao que me incitam; porém, se não afastares de mim as suas conspirações, cederei a elas e serei um dos néscios.",
+            "Ele disse: Ó meu Senhor, a prisão me é mais querida do que aquilo a que me incitam; e se não afastares de mim as suas artimanhas, inclinar-me-ei a elas e me tornarei um dos insensatos.",
             "Yussuf 12:33",
             "قَالَ رَبِّ ٱلسِّجْنُ أَحَبُّ إِلَىَّ مِمَّا يَدْعُونَنِىٓ إِلَيْهِ ۖ وَإِلَّا تَصْرِفْ عَنِّى كَيْدَهُنَّ أَصْبُ إِلَيْهِنَّ وَأَكُن مِّنَ ٱلْجَٰهِلِينَ",
             "يوسف 12:33"
         ),
         BuiltInPassage(
-            "And I do not acquit myself. Indeed, the soul is a persistent enjoiner of evil, except those upon which my Lord has mercy. Indeed, my Lord is Forgiving and Merciful.",
+            "I do not exculpate myself. Lo! the (human) soul enjoineth unto evil, save that whereon my Lord hath mercy. Lo! my Lord is Forgiving, Merciful.",
             "Yusuf 12:53",
-            "Porém, eu não me escuso, porquanto o ser é propenso ao mal, exceto aqueles de quem o meu Senhor se apiada, porque o meu Senhor é Indulgente, Misericordiosíssimo.",
+            "Não inocento a mim mesmo. Em verdade, a alma humana inclina insistentemente ao mal, exceto aquela de quem meu Senhor tem misericórdia. Meu Senhor é Perdoador e Misericordioso.",
             "Yussuf 12:53",
             "۞ وَمَآ أُبَرِّئُ نَفْسِىٓ ۚ إِنَّ ٱلنَّفْسَ لَأَمَّارَةٌۢ بِٱلسُّوٓءِ إِلَّا مَا رَحِمَ رَبِّىٓ ۚ إِنَّ رَبِّى غَفُورٌۭ رَّحِيمٌۭ",
             "يوسف 12:53"
         ),
         BuiltInPassage(
-            "Indeed, Allah orders justice and good conduct and giving to relatives and forbids immorality and bad conduct and oppression. He admonishes you that perhaps you will be reminded.",
+            "Lo! Allah enjoineth justice and kindness, and giving to kinsfolk, and forbiddeth lewdness and abomination and wickedness. He exhorteth you in order that ye may take heed.",
             "An-Nahl 16:90",
-            "Deus ordena a justiça, a caridade, o auxílio aos parentes, e veda a obscenidade, o ilícito e a iniqüidade. Ele vos exorta a que mediteis.",
+            "Em verdade, Deus ordena a justiça, a bondade e o amparo aos parentes, e proíbe a indecência, o reprovável e a opressão. Ele vos exorta para que tomeis lição.",
             "An Nahl 16:90",
             "۞ إِنَّ ٱللَّهَ يَأْمُرُ بِٱلْعَدْلِ وَٱلْإِحْسَٰنِ وَإِيتَآئِ ذِى ٱلْقُرْبَىٰ وَيَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ وَٱلْبَغْىِ ۚ يَعِظُكُمْ لَعَلَّكُمْ تَذَكَّرُونَ",
             "النحل 16:90"
         ),
         BuiltInPassage(
-            "And do not approach unlawful sexual intercourse. Indeed, it is ever an immorality and is evil as a way.",
+            "And come not near unto adultery. Lo! it is an abomination and an evil way.",
             "Al-Isra 17:32",
-            "Evitai a fornicação, porque é uma obscenidade e um péssimo exemplo!",
+            "E não vos aproximeis do adultério. Em verdade, é uma abominação e um mau caminho.",
             "Al Isrá 17:32",
             "وَلَا تَقْرَبُوا۟ ٱلزِّنَىٰٓ ۖ إِنَّهُۥ كَانَ فَٰحِشَةًۭ وَسَآءَ سَبِيلًۭا",
             "الإسراء 17:32"
         ),
         BuiltInPassage(
-            "And do not pursue that of which you have no knowledge. Indeed, the hearing, the sight and the heart - about all those [one] will be questioned.",
+            "(O man), follow not that whereof thou hast no knowledge. Lo! the hearing and the sight and the heart - of each of these it will be asked.",
             "Al-Isra 17:36",
-            "Não sigas (ó humano) o que ignoras, porque pelo teu ouvido, pela tua vista, e pelo teu coração, por tudo isto será responsável!",
+            "Não sigas aquilo de que não tens conhecimento. Em verdade, sobre a audição, a visão e o coração — sobre cada um deles se pedirão contas.",
             "Al Isrá 17:36",
             "وَلَا تَقْفُ مَا لَيْسَ لَكَ بِهِۦ عِلْمٌ ۚ إِنَّ ٱلسَّمْعَ وَٱلْبَصَرَ وَٱلْفُؤَادَ كُلُّ أُو۟لَٰٓئِكَ كَانَ عَنْهُ مَسْـُٔولًۭا",
             "الإسراء 17:36"
         ),
         BuiltInPassage(
-            "O you who have believed, do not follow the footsteps of Satan. And whoever follows the footsteps of Satan - indeed, he enjoins immorality and wrongdoing. And if not for the favor of Allah upon you and His mercy, not one of you would have been pure, ever, but Allah purifies whom He wills, and Allah is Hearing and Knowing.",
+            "O ye who believe! Follow not the footsteps of the devil. Unto whomsoever followeth the footsteps of the devil, lo! he commandeth filthiness and wrong. Had it not been for the grace of Allah and His mercy unto you, not one of you would ever have grown pure. But Allah causeth whom He will to grow. And Allah is Hearer, Knower.",
             "An-Nur 24:21",
-            "Ó fiéis, não sigais as pegadas de Satanás; e saiba, quem segue as pegadas de Satanás, que ele recomenda a obscenidade e o ilícito. E se não fosse pela graça de Deus e pela Sua misericórdia para convosco, Ele jamais teria purificado nenhum de vós; porém, Deus purifica quem Lhe apraz, porque é Oniouvinte, Sapientíssimo.",
+            "Ó vós que credes, não sigais os passos do demônio. A quem segue os passos do demônio, ele ordena a torpeza e o mal. Não fossem a graça e a misericórdia de Deus sobre vós, nenhum de vós jamais se purificaria; mas Deus purifica a quem quer. E Deus tudo ouve e tudo sabe.",
             "An Nur 24:21",
             "۞ يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ لَا تَتَّبِعُوا۟ خُطُوَٰتِ ٱلشَّيْطَٰنِ ۚ وَمَن يَتَّبِعْ خُطُوَٰتِ ٱلشَّيْطَٰنِ فَإِنَّهُۥ يَأْمُرُ بِٱلْفَحْشَآءِ وَٱلْمُنكَرِ ۚ وَلَوْلَا فَضْلُ ٱللَّهِ عَلَيْكُمْ وَرَحْمَتُهُۥ مَا زَكَىٰ مِنكُم مِّنْ أَحَدٍ أَبَدًۭا وَلَٰكِنَّ ٱللَّهَ يُزَكِّى مَن يَشَآءُ ۗ وَٱللَّهُ سَمِيعٌ عَلِيمٌۭ",
             "النور 24:21"
         ),
         BuiltInPassage(
-            "Tell the believing men to reduce [some] of their vision and guard their private parts. That is purer for them. Indeed, Allah is Acquainted with what they do.",
+            "Tell the believing men to lower their gaze and be modest. That is purer for them. Lo! Allah is aware of what they do.",
             "An-Nur 24:30",
-            "Dize aos fiéis que recatem os seus olhares e conservem seus pudores, porque isso é mais benéfico para eles; Deus está bem inteirado de tudo quanto fazem.",
+            "Dize aos homens crentes que baixem os olhos e guardem o recato. Isso é mais puro para eles. Em verdade, Deus está ciente de tudo o que fazem.",
             "An Nur 24:30",
             "قُل لِّلْمُؤْمِنِينَ يَغُضُّوا۟ مِنْ أَبْصَٰرِهِمْ وَيَحْفَظُوا۟ فُرُوجَهُمْ ۚ ذَٰلِكَ أَزْكَىٰ لَهُمْ ۗ إِنَّ ٱللَّهَ خَبِيرٌۢ بِمَا يَصْنَعُونَ",
             "النور 24:30"
         ),
         BuiltInPassage(
-            "Recite, [O Muhammad], what has been revealed to you of the Book and establish prayer. Indeed, prayer prohibits immorality and wrongdoing, and the remembrance of Allah is greater. And Allah knows that which you do.",
+            "Recite that which hath been inspired in thee of the Scripture, and establish worship. Lo! worship preserveth from lewdness and iniquity, but verily remembrance of Allah is more important. And Allah knoweth what ye do.",
             "Al-'Ankabut 29:45",
-            "Recita o que te foi revelado do Livro e observa a oração, porque a oração preserva (o homem) da obscenidade e do ilícito; mas, na verdade, a recordação de Deus é o mais importante. Sabei que Deus está ciente de tudo quanto fazeis.",
+            "Recita o que te foi inspirado do Livro e observa a oração. Em verdade, a oração preserva da indecência e da iniquidade, mas a lembrança de Deus é ainda maior. E Deus sabe o que fazeis.",
             "Al Ankabut 29:45",
             "ٱتْلُ مَآ أُوحِىَ إِلَيْكَ مِنَ ٱلْكِتَٰبِ وَأَقِمِ ٱلصَّلَوٰةَ ۖ إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ ۗ وَلَذِكْرُ ٱللَّهِ أَكْبَرُ ۗ وَٱللَّهُ يَعْلَمُ مَا تَصْنَعُونَ",
             "العنكبوت 29:45"
         ),
         BuiltInPassage(
-            "Say, \"O My servants who have transgressed against themselves [by sinning], do not despair of the mercy of Allah. Indeed, Allah forgives all sins. Indeed, it is He who is the Forgiving, the Merciful.\"",
+            "Say: O My slaves who have been prodigal to their own hurt! Despair not of the mercy of Allah, Who forgiveth all sins. Lo! He is the Forgiving, the Merciful.",
             "Az-Zumar 39:53",
-            "Dize: Ó servos meus, que se excederam contra si próprios, não desespereis da misericórdia de Deus; certamente, Ele perdoa todos os pecados, porque Ele é o Indulgente, o Misericordiosíssimo.",
+            "Dize: Ó Meus servos que se excederam contra si mesmos, não desespereis da misericórdia de Deus, que perdoa todos os pecados. Em verdade, Ele é o Perdoador, o Misericordioso.",
             "Az Zumar 39:53",
             "۞ قُلْ يَٰعِبَادِىَ ٱلَّذِينَ أَسْرَفُوا۟ عَلَىٰٓ أَنفُسِهِمْ لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا ۚ إِنَّهُۥ هُوَ ٱلْغَفُورُ ٱلرَّحِيمُ",
             "الزمر 39:53"
         ),
         BuiltInPassage(
-            "He knows that which deceives the eyes and what the breasts conceal.",
+            "He knoweth the traitor of the eyes, and that which the bosoms hide.",
             "Ghafir 40:19",
-            "Ele conhece os olhares furtivos e tudo quanto ocultam os corações.",
+            "Ele conhece a traição dos olhares e aquilo que os peitos ocultam.",
             "Ghafir 40:19",
             "يَعْلَمُ خَآئِنَةَ ٱلْأَعْيُنِ وَمَا تُخْفِى ٱلصُّدُورُ",
             "غافر 40:19"
         ),
         BuiltInPassage(
-            "Have you seen he who has taken as his god his [own] desire, and Allah has sent him astray due to knowledge and has set a seal upon his hearing and his heart and put over his vision a veil? So who will guide him after Allah? Then will you not be reminded?",
+            "Hast thou seen him who maketh his desire his god, and Allah sendeth him astray purposely, and sealeth up his hearing and his heart, and setteth on his sight a covering? Then who will lead him after Allah (hath condemned him)? Will ye not then heed?",
             "Al-Jathiyah 45:23",
-            "Não tens reparado, naquele que idolatrou a sua concupiscência! Deus extraviou-o com conhecimento, sigilando os seus ouvidos e o seu coração, e cobriu a sua visão. Quem o iluminará, depois de Deus (tê-lo desencaminhado)? Não meditais, pois?",
+            "Viste aquele que tomou o próprio desejo como seu deus, e a quem Deus deixou extraviar-se com conhecimento, selando-lhe a audição e o coração e pondo um véu sobre a sua visão? Quem, então, o guiará depois de Deus? Não refletireis?",
             "Al Jássiya 45:23",
             "أَفَرَءَيْتَ مَنِ ٱتَّخَذَ إِلَٰهَهُۥ هَوَىٰهُ وَأَضَلَّهُ ٱللَّهُ عَلَىٰ عِلْمٍۢ وَخَتَمَ عَلَىٰ سَمْعِهِۦ وَقَلْبِهِۦ وَجَعَلَ عَلَىٰ بَصَرِهِۦ غِشَٰوَةًۭ فَمَن يَهْدِيهِ مِنۢ بَعْدِ ٱللَّهِ ۚ أَفَلَا تَذَكَّرُونَ",
             "الجاثية 45:23"
         ),
         BuiltInPassage(
-            "But as for he who feared the position of his Lord and prevented the soul from [unlawful] inclination, then indeed, Paradise will be [his] refuge.",
+            "But as for him who feared to stand before his Lord and restrained his soul from lust, Lo! the Garden will be his home.",
             "An-Nazi'at 79:40-41",
-            "Ao contrário, quem tiver temido o comparecimento ante o seu Senhor e se tiver refreado em relação à luxúria, terá o Paraíso por abrigo.",
+            "Quanto àquele que temeu comparecer diante de seu Senhor e refreou a alma da cobiça, em verdade, o Jardim será a sua morada.",
             "An Názi'at 79:40-41",
             "وَأَمَّا مَنْ خَافَ مَقَامَ رَبِّهِۦ وَنَهَى ٱلنَّفْسَ عَنِ ٱلْهَوَىٰ فَإِنَّ ٱلْجَنَّةَ هِىَ ٱلْمَأْوَىٰ",
             "النازعات 79:40-41"
         ),
         BuiltInPassage(
-            "He has certainly succeeded who purifies himself and mentions the name of his Lord and prays.",
+            "He is successful who groweth, and remembereth the name of his Lord, so prayeth.",
             "Al-A'la 87:14-15",
-            "Bem-aventurado aquele que se purificar, e mencionar o nome do seu Senhor e orar!",
+            "Bem-sucedido é aquele que se purifica, recorda o nome de seu Senhor e ora.",
             "Al A'la 87:14-15",
             "قَدْ أَفْلَحَ مَن تَزَكَّىٰ وَذَكَرَ ٱسْمَ رَبِّهِۦ فَصَلَّىٰ",
             "الأعلى 87:14-15"
         ),
         BuiltInPassage(
-            "And [by] the soul and He who proportioned it and inspired it [with discernment of] its wickedness and its righteousness, he has succeeded who purifies it, and he has failed who instills it [with corruption].",
+            "And a soul and Him Who perfected it, and inspired it (with conscience of) what is wrong for it and (what is) right for it. He is indeed successful who causeth it to grow, and he is indeed a failure who stunteth it.",
             "Ash-Shams 91:7-10",
-            "Pela alma e por Quem aperfeiçoou, e lhe imprimiu o discernimento entre o que é certo e o que é errado, que será venturoso quem a purificar (a alma), e desventurado quem a corromper.",
+            "Pela alma e por Quem a aperfeiçoou, inspirando-lhe o discernimento do que é errado e do que é reto para ela: bem-sucedido é quem a purifica e fracassado é quem a corrompe.",
             "Ash Shams 91:7-10",
             "وَنَفْسٍۢ وَمَا سَوَّىٰهَا فَأَلْهَمَهَا فُجُورَهَا وَتَقْوَىٰهَا قَدْ أَفْلَحَ مَن زَكَّىٰهَا وَقَدْ خَابَ مَن دَسَّىٰهَا",
             "الشمس 91:7-10"

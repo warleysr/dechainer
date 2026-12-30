@@ -4,7 +4,7 @@ package io.github.warleysr.dechainer.data
  * German reading challenge passages.
  *
  * - Bible: Lutherbibel 1912 (public domain).
- * - Quran: Frank Bubenheim & Nadeem Elyas.
+ * - Quran: Faithful German renderings of the public-domain Arabic text and Pickthall (1930) passages (Apache-2.0).
  * - Quotes: Faithful German renderings of the source works in [ReadingLibrary].
  */
 internal object ReadingPassagesDe {
@@ -94,83 +94,83 @@ internal object ReadingPassagesDe {
 
     val QURAN = listOf(
         ReadingPassage(
-            "Der Satan verspricht euch Armut und befiehlt euch Schändliches. Allah aber verspricht euch Vergebung von Sich aus und Huld. Allah ist Allumfassend und Allwissend.",
+            "Der Teufel droht euch mit Armut und befiehlt euch Schändlichkeit. Allah aber verheißt euch Vergebung von Sich und Gnade. Und Allah ist allumfassend und allwissend.",
             "Al-Baqara 2:268"
         ),
         ReadingPassage(
-            "Ausgeschmückt ist den Menschen die Liebe zu den Begierden, nach Frauen, Söhnen, aufgehäuften Mengen von Gold und Silber, Rassepferden, Vieh und Saatfeldern. Das ist der Genuß im diesseitigen Leben. Doch bei Allah ist die schöne Heimstatt.",
+            "Den Menschen erscheint die Liebe zu den Begierden verlockend: nach Frauen und Nachkommen, aufgehäuften Schätzen aus Gold und Silber, edlen Pferden, Vieh und Ackerland. Das ist der Genuss des diesseitigen Lebens; bei Allah aber ist die schönere Heimstatt.",
             "Al Imran 3:14"
         ),
         ReadingPassage(
-            "Und diejenigen, die, wenn sie eine Abscheulichkeit begangen oder sich selbst Unrecht zugefügt haben, Allahs gedenken und dann für ihre Sünden um Vergebung bitten – und wer sollte die Sünden vergeben außer Allah? – und (die) nicht auf dem beharren, was sie getan haben, wo sie doch wissen.",
+            "Und jene, die, wenn sie etwas Schändliches tun oder sich selbst Unrecht zufügen, Allahs gedenken und um Vergebung für ihre Sünden bitten — denn wer vergibt Sünden außer Allah allein? — und nicht wissentlich im Unrecht verharren.",
             "Al Imran 3:135"
         ),
         ReadingPassage(
-            "Und Allah will eure Reue annehmen; diejenigen aber, die den Begierden folgen, wollen, daß ihr (vom rechten Weg) völlig abweicht. Allah will es euch leicht machen, denn der Mensch ist (ja) schwach erschaffen.",
+            "Allah will sich euch in Barmherzigkeit zuwenden, doch die den eitlen Begierden folgen, wollen euch weit in die Irre führen. Allah will euch die Last leicht machen, denn der Mensch wurde schwach erschaffen.",
             "An-Nisa 4:27-28"
         ),
         ReadingPassage(
-            "Sag: Mein Herr hat nur die Abscheulichkeiten verboten, was von ihnen offen und was verborgen ist; und (auch) die Sünde und die ungerechte Gewalttat, und daß ihr Allah das zur Seite stellt, wozu Er keine Ermächtigung herabsandte, und daß ihr gegen Allah aussagt, was ihr nicht wißt.",
+            "Sprich: Mein Herr hat allein die Schändlichkeiten verboten, sowohl die offenen als auch die verborgenen, die Sünde und die ungerechte Gewalt, dass ihr Allah etwas beigesellt, wofür keine Vollmacht herabgesandt wurde, und dass ihr über Allah sagt, was ihr nicht wisst.",
             "Al-A'raf 7:33"
         ),
         ReadingPassage(
-            "Und diejenige, in deren Haus er war, versuchte, ihn zu verführen. Sie schloß die Türen ab und sagte: „Da bin ich für dich!“ Er sagte: „Allah schütze mich (davor)! Er, mein Herr, hat mir einen schönen Aufenthalt bereitet. Gewiß, den Ungerechten wird es nicht wohl ergehen.“",
+            "Und jene, in deren Haus er war, verlangte von ihm eine böse Tat; sie verriegelte die Türen und sprach: Komm! Er sagte: Ich suche Zuflucht bei Allah! Er ist mein Herr, der mir einen ehrenvollen Aufenthalt gewährt hat. Wahrlich, die Ungerechten haben niemals Erfolg.",
             "Yusuf 12:23"
         ),
         ReadingPassage(
-            "Er sagte: „Mein Herr, das Gefängnis ist mir lieber als das, wozu sie mich auffordern. Und wenn Du ihre List von mir nicht abwendest, werde ich mich zu ihnen hingezogen fühlen und zu den Toren gehören.“",
+            "Er sprach: O mein Herr, das Gefängnis ist mir lieber als das, wozu sie mich drängen; und wenn Du ihre List nicht von mir abwendest, werde ich mich ihnen zuneigen und zu den Törrichten gehören.",
             "Yusuf 12:33"
         ),
         ReadingPassage(
-            "Und ich spreche mich nicht selbst frei. Die Seele gebietet fürwahr mit Nachdruck das Böse, außer daß mein Herr Sich erbarmt. Mein Herr ist Allvergebend und Barmherzig.",
+            "Ich spreche mich selbst nicht frei. Wahrlich, die menschliche Seele gebietet zum Bösen, es sei denn, mein Herr erbarmt sich ihrer. Mein Herr ist vergebend und barmherzig.",
             "Yusuf 12:53"
         ),
         ReadingPassage(
-            "Allah gebietet Gerechtigkeit, gütig zu sein und den Verwandten zu geben; Er verbietet das Schändliche, das Verwerfliche und die Gewalttätigkeit. Er ermahnt euch, auf daß ihr bedenken möget.",
+            "Wahrlich, Allah gebietet Gerechtigkeit, Güte und Freigebigkeit gegenüber den Verwandten, und Er verbietet Schändlichkeit, Abscheuliches und Frevel. Er ermahnt euch, damit ihr es beherzigt.",
             "An-Nahl 16:90"
         ),
         ReadingPassage(
-            "Und nähert euch nicht der Unzucht. Gewiß, sie ist etwas Abscheuliches und ein übler Weg.",
+            "Und kommt dem Ehebruch nicht nahe. Wahrlich, er ist eine Abscheulichkeit und ein übler Weg.",
             "Al-Isra 17:32"
         ),
         ReadingPassage(
-            "Und verfolge nicht das, wovon du kein Wissen hast. Gewiß, Gehör, Augenlicht und Herz, – all diese –, danach wird gefragt werden.",
+            "Folge nicht dem, wovon du kein Wissen hast. Wahrlich, über Gehör, Gesicht und Herz — über jedes von ihnen wird Rechenschaft gefordert werden.",
             "Al-Isra 17:36"
         ),
         ReadingPassage(
-            "O die ihr glaubt, folgt nicht den Fußstapfen des Satans, denn wer den Fußstapfen des Satans folgt, der gebietet das Schändliche und Verwerfliche. Und ohne die Huld Allahs gegen euch und Seine Barmherzigkeit würde niemand von euch jemals lauter sein. Allah aber läutert, wen Er will. Und Allah ist Allhörend und Allwissend.",
+            "O die ihr glaubt, folgt nicht den Fußstapfen des Teufels. Wer den Fußstapfen des Teufels folgt, dem gebietet er Schmutz und Unrecht. Wären nicht die Gnade und Barmherzigkeit Allahs über euch, wäre keiner von euch jemals rein geworden; doch Allah läutert, wen Er will. Und Allah ist hörend und wissend.",
             "An-Nur 24:21"
         ),
         ReadingPassage(
-            "Sag zu den gläubigen Männern, sie sollen ihre Blicke senken und ihre Scham hüten. Das ist lauterer für sie. Gewiß, Allah ist Kundig dessen, was sie machen.",
+            "Sage den gläubigen Männern, sie sollen ihre Blicke senken und ihre Keuschheit bewahren. Das ist reiner für sie. Wahrlich, Allah ist kundig dessen, was sie tun.",
             "An-Nur 24:30"
         ),
         ReadingPassage(
-            "Verlies, was dir vom Buch (als Offenbarung) eingegeben wird, und verrichte das Gebet. Gewiß, das Gebet hält davon ab, das Schändliche und das Verwerfliche (zu tun). Und das Gedenken Allahs ist wahrlich größer. Und Allah weiß, was ihr macht.",
+            "Trage vor, was dir von der Schrift offenbart wurde, und verrichte das Gebet. Wahrlich, das Gebet bewahrt vor Schändlichkeit und Unrecht, doch das Gedenken Allahs ist noch größer. Und Allah weiß, was ihr tut.",
             "Al-Ankabut 29:45"
         ),
         ReadingPassage(
-            "Sag: O Meine Diener, die ihr gegen euch selbst maßlos gewesen seid, verliert nicht die Hoffnung auf Allahs Barmherzigkeit. Gewiß, Allah vergibt die Sünden alle. Er ist ja der Allvergebende und Barmherzige.",
+            "Sprich: O Meine Diener, die ihr gegen euch selbst maßlos wart, verzweifelt nicht an der Barmherzigkeit Allahs, der alle Sünden vergibt. Wahrlich, Er ist der Vergebende, der Barmherzige.",
             "Az-Zumar 39:53"
         ),
         ReadingPassage(
-            "Er kennt den verräterischen Blick der Augen und das, was die Brüste verbergen.",
+            "Er kennt den verräterischen Blick der Augen und das, was die Herzen verbergen.",
             "Ghafir 40:19"
         ),
         ReadingPassage(
-            "Was meinst du wohl zu jemandem, der sich als seinen Gott seine Neigung genommen hat, den Allah trotz (seines) Wissens hat in die Irre gehen lassen und dem Er das Gehör und das Herz versiegelt und auf dessen Augenlicht eine Hülle gelegt hat? Wer könnte ihn nach Allah rechtleiten? Bedenkt ihr denn nicht?",
+            "Hast du den gesehen, der seine Begierde zu seinem Gott macht, sodass Allah ihn wissentlich in die Irre gehen lässt, sein Gehör und sein Herz versiegelt und einen Schleier über sein Augenlicht legt? Wer kann ihn nach Allah noch rechtleiten? Wollt ihr euch denn nicht besinnen?",
             "Al-Dschathiya 45:23"
         ),
         ReadingPassage(
-            "Was aber jemanden angeht, der den Stand seines Herrn gefürchtet und seiner Seele die (bösen) Neigungen untersagt hat, so wird der (Paradies)garten (ihm) Zufluchtsort sein.",
+            "Wer aber fürchtete, vor seinem Herrn zu stehen, und seine Seele von der Begierde zurückhielt, dem wird wahrlich der Garten zur Heimstatt sein.",
             "An-Nazi'at 79:40-41"
         ),
         ReadingPassage(
-            "Wohl ergehen wird es ja jemandem, der sich läutert und des Namens seines Herrn gedenkt und (danach) betet.",
+            "Erfolgreich ist, wer sich läutert, des Namens seines Herrn gedenkt und betet.",
             "Al-A'la 87:14-15"
         ),
         ReadingPassage(
-            "Und einer (jeden) Seele und Dem, Der sie zurechtgeformt hat, worauf Er ihr ihre Sündhaftigkeit und ihre Gottesfurcht eingegeben hat: Wohl ergehen wird es ja jemandem, der sie läutert, und enttäuscht sein wird ja, wer sie verkümmern läßt.",
+            "Bei der Seele und Dem, der sie wohlgeformt hat und ihr das Bewusstsein für ihr Unrecht und ihre Rechtschaffenheit eingab: Erfolgreich ist wahrhaftig, wer sie läutert, und gescheitert ist, wer sie verkümmern lässt.",
             "Asch-Schams 91:7-10"
         )
     )

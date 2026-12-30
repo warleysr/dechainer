@@ -4,7 +4,7 @@ package io.github.warleysr.dechainer.data
  * Spanish passages for the reading challenge.
  *
  * - Bible: Reina-Valera 1909 (public domain).
- * - Quran: Traducción al español de Muhammad Isa García (quranenc.com / quran.com).
+ * - Quran: Faithful Spanish renderings of the public-domain Arabic text and Pickthall (1930) passages (Apache-2.0).
  * - Quotes: Faithful Spanish renderings of the same classical passages.
  */
 internal object ReadingPassagesEs {
@@ -94,83 +94,83 @@ internal object ReadingPassagesEs {
 
     val QURAN: List<ReadingPassage> = listOf(
         ReadingPassage(
-            "El demonio los atemoriza con la pobreza y les ordena hacer lo que es inmoral, mientras que Dios les promete Su perdón y Su generosidad. Dios es el Más Generoso, todo lo sabe.",
+            "El demonio os amenaza con la pobreza y os ordena la indecencia; pero Dios os promete perdón de Sí mismo y generosidad. Dios es Todoabarcador y Omnisciente.",
             "Al-Báqarah 2:268"
         ),
         ReadingPassage(
-            "Se encuentra en el corazón de las personas la inclinación por los placeres: las mujeres, los hijos, la acumulación de riquezas en oro y plata, los caballos de raza, los ganados y los campos de cultivo. Ése es el breve goce de esta vida, pero lo más hermoso se encuentra junto a Dios.",
+            "Se ha embellecido a la humanidad el amor por los placeres de las mujeres y los hijos, por los montones acumulados de oro y plata, los caballos marcados, el ganado y las tierras. Ese es el disfrute de la vida de este mundo; mas junto a Dios está la morada más excelente.",
             "Al 'Imrán 3:14"
         ),
         ReadingPassage(
-            "Aquellos que al cometer una obscenidad o injusticia invocan a Dios pidiendo perdón por sus pecados, porque saben que solo Dios perdona los pecados, y no reinciden a sabiendas.",
+            "Y aquellos que, cuando hacen algo malo o se perjudican a sí mismos, recuerdan a Dios e imploran perdón por sus pecados —¿quién perdona los pecados sino Dios solamente?— y no repiten a sabiendas el mal que hicieron.",
             "Al 'Imrán 3:135"
         ),
         ReadingPassage(
-            "Dios quiere perdonarlos, mientras que quienes siguen sus pasiones solo quieren extraviarlos lejos del camino recto. Dios facilita las cosas, ya que el ser humano fue creado con una naturaleza débil.",
+            "Dios quiere volverse hacia vosotros con misericordia, mas quienes siguen deseos vanos quieren desviaros enormemente. Dios quiere aligeraros la carga, pues el ser humano fue creado débil.",
             "An-Nisá 4:27-28"
         ),
         ReadingPassage(
-            "Diles: \"Lo que realmente ha prohibido mi Señor son las obscenidades, tanto en público como en privado, la maldad, la opresión sin causa, que Le asocien en la adoración y que afirmen acerca de Él lo que ignoran\".",
+            "Di: Mi Señor solo ha prohibido las indecencias, tanto las manifiestas como las ocultas, el pecado y la opresión injusta, que asociéis a Dios aquello para lo cual no se ha revelado autoridad, y que digáis acerca de Dios lo que no sabéis.",
             "Al-A'raf 7:33"
         ),
         ReadingPassage(
-            "Y aquella en cuya casa él estaba [la esposa del gobernador] intentó seducirlo, cerró las puertas y le dijo: \"¡Ven aquí!\". Él respondió: \"¡Dios me libre! Él [tu esposo] es mi amo, me ha tratado muy bien. Ciertamente los injustos nunca prosperarán\".",
+            "Y aquella en cuya casa él estaba le pidió un acto malvado; cerró las puertas con cerrojo y dijo: ¡Ven! Él respondió: ¡Busco refugio en Dios! Él es mi señor y me ha tratado con honor. En verdad, los injustos nunca prosperan.",
             "Yúsuf 12:23"
         ),
         ReadingPassage(
-            "Dijo [José]: \"¡Señor mío! Prefiero la cárcel a caer en lo que estas mujeres me proponen; pero si no apartas de mí su acoso, cederé a sus encantos y cometeré una estupidez\".",
+            "Dijo: ¡Oh Señor mío! La prisión me es más querida que aquello a lo que me incitan; y si no apartas de mí sus artimañas, me inclinaré hacia ellas y seré de los insensatos.",
             "Yúsuf 12:33"
         ),
         ReadingPassage(
-            "No pretendo excusarme, porque el alma suele ordenar el mal, y solo están a salvo de ello aquellos a quienes mi Señor protege. Mi Señor es Absolvedor, Misericordioso.",
+            "No me declaro inocente a mí mismo. En verdad, el alma humana incita al mal, salvo aquella de la que mi Señor tiene misericordia. Mi Señor es Indulgente y Misericordioso.",
             "Yúsuf 12:53"
         ),
         ReadingPassage(
-            "Dios ordena la justicia, hacer el bien y ayudar a la familia; pero prohíbe la obscenidad, la mala conducta y la opresión. Así los exhorta para que reflexionen.",
+            "En verdad, Dios ordena la justicia, la bondad y el dar a los parientes, y prohíbe la indecencia, lo abominable y la iniquidad. Os exhorta para que prestéis atención.",
             "An-Nahl 16:90"
         ),
         ReadingPassage(
-            "No se acerquen a lo que lleve a la fornicación, pues es una inmoralidad y un mal camino.",
+            "Y no os acerquéis al adulterio. En verdad, es una abominación y un mal camino.",
             "Al-Isrá 17:32"
         ),
         ReadingPassage(
-            "No hagan ni digan nada si no tienen conocimiento. Serán interrogados acerca de [lo que hayan hecho con] su oído, vista y corazón.",
+            "No sigas aquello de lo que no tienes conocimiento. En verdad, sobre el oído, la vista y el corazón —sobre cada uno de ellos se pedirá cuenta.",
             "Al-Isrá 17:36"
         ),
         ReadingPassage(
-            "¡Oh, creyentes! No sigan los pasos del demonio, porque quien siga los pasos del demonio debe saber que él induce a cometer obscenidades y actos reprobables. Si no fuera por la gracia y la misericordia de Dios, ninguno de ustedes podría purificarse jamás de sus pecados, pero Dios purifica a quien quiere [perdonándole sus pecados]. Dios todo lo oye, todo lo sabe.",
+            "¡Oh vosotros que creéis! No sigáis los pasos del demonio. A quien sigue los pasos del demonio, él le ordena la bajeza y el mal. De no haber sido por la gracia y la misericordia de Dios sobre vosotros, ninguno de vosotros se habría purificado jamás; pero Dios purifica a quien quiere. Y Dios todo lo oye y todo lo sabe.",
             "An-Nur 24:21"
         ),
         ReadingPassage(
-            "Diles a los creyentes [¡Oh, Mujámmad!] que recaten sus miradas y se abstengan de cometer obscenidades, porque eso es más puro para ellos. Dios bien sabe todo lo que hacen.",
+            "Di a los hombres creyentes que bajen la mirada y guarden su recato. Eso es más puro para ellos. En verdad, Dios está al tanto de lo que hacen.",
             "An-Nur 24:30"
         ),
         ReadingPassage(
-            "Recita lo que se te ha revelado del Libro y cumple con la oración, porque la oración preserva de cometer actos inmorales y reprobables. Tener presente a Dios [en el corazón durante la oración] es lo más importante. Dios sabe lo que hacen.",
+            "Recita lo que te ha sido inspirado de la Escritura y observa la oración. En verdad, la oración preserva de la indecencia y la iniquidad, pero el recuerdo de Dios es aún más importante. Y Dios sabe lo que hacéis.",
             "Al-'Ankabut 29:45"
         ),
         ReadingPassage(
-            "Di: \"¡Oh, siervos míos que están sumidos en el pecado [perjudicándose a sí mismos]! No desesperen de la misericordia de Dios. Dios tiene poder para perdonar todos los pecados. Él es el Perdonador, el Misericordioso\".",
+            "Di: ¡Oh siervos Míos que os habéis excedido en perjuicio propio! No desesperéis de la misericordia de Dios, que perdona todos los pecados. En verdad, Él es el Indulgente, el Misericordioso.",
             "Az-Zúmar 39:53"
         ),
         ReadingPassage(
-            "[Dios] conoce las miradas pérfidas y lo que esconden los corazones.",
+            "Él conoce la traición de los ojos y lo que ocultan los pechos.",
             "Gáfir 40:19"
         ),
         ReadingPassage(
-            "¿Acaso no reparas en aquel que sigue sus pasiones como si estas fueran una divinidad? Dios decretó por Su conocimiento divino que se extraviaría, y por ello selló sus oídos y su corazón, y puso un velo sobre sus ojos. ¿Quién lo puede guiar fuera de Dios? ¿Acaso no recapacitan?",
+            "¿Has visto a quien toma su deseo por su dios, a quien Dios deja extraviarse a sabiendas, sellando su oído y su corazón y poniendo un velo sobre su vista? ¿Quién lo guiará entonces después de Dios? ¿No reflexionaréis?",
             "Al-Yáziyah 45:23"
         ),
         ReadingPassage(
-            "En cambio, quien haya tenido conciencia de que comparecerá ante su Señor y haya preservado al alma de seguir sus pasiones, su morada será el Paraíso.",
+            "Pero en cuanto a quien temió comparecer ante su Señor y refrenó su alma de la concupiscencia, en verdad el Jardín será su morada.",
             "An-Názi'at 79:40-41"
         ),
         ReadingPassage(
-            "¡Será de los bienaventurados quien se purifique (de la idolatría y los pecados), recuerde el nombre de su Señor y cumpla con sus oraciones!",
+            "Triunfa quien se purifica, recuerda el nombre de su Señor y ora.",
             "Al-A'lá 87:14-15"
         ),
         ReadingPassage(
-            "Por el alma y su armonía, [Dios] le enseñó [al ser humano] a distinguir entre el pecado y la conciencia de Dios. ¡Será bienaventurado quien purifique su alma [apartándola de los pecados], pero será un desventurado quien la abandone a sus pasiones!",
+            "Por el alma y por Quien la perfeccionó, inspirándole conciencia de lo que es malo y lo que es recto para ella: triunfa en verdad quien la purifica y fracasa en verdad quien la corrompe.",
             "Ash-Shams 91:7-10"
         )
     )
