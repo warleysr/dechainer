@@ -128,7 +128,7 @@ Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app
 - Optional usage warnings as notifications, in as many stages as you want, before a limit runs out.
 - A minimum cooldown before an app can be reopened.
 - Automatically suspends apps on the curated blocklist (including any app that handles `tg://` Telegram or Reddit links).
-- Optional (off by default): automatically suspends apps rated 18+ or flagged with explicit content, checked against `play.google.com` when an app is installed or first opened.
+- Configurable (can be disabled in settings): automatically suspends apps rated 18+ or flagged with explicit content, checked against `play.google.com` when an app is installed or first opened.
 - Automatically blocks torrent apps (detected by their ability to handle magnet links or `.torrent` files).
 
 </details>

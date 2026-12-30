@@ -295,6 +295,9 @@ object PermanentRestrictionsManager {
                         }
                     }
                     KEY_QUARANTINE_MODE -> {
+                        if (!io.github.warleysr.dechainer.security.SecurityManager.isPlayStoreRatingCheckEnabled(context)) {
+                            io.github.warleysr.dechainer.security.SecurityManager.setPlayStoreRatingCheckEnabled(context, true)
+                        }
                         if (!QuarantineManager.isEnabled(context)) {
                             QuarantineManager.setEnabled(context, true)
                         }

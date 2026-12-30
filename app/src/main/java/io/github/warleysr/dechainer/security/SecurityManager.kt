@@ -145,7 +145,7 @@ class SecurityManager {
 
         fun isPlayStoreRatingCheckEnabled(context: Context): Boolean {
             val prefs = context.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
-            return prefs.getBoolean("play_store_rating_check", false)
+            return prefs.getBoolean("play_store_rating_check", true)
         }
 
         fun setPlayStoreRatingCheckEnabled(context: Context, enabled: Boolean) {

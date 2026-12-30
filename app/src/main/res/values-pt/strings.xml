@@ -128,7 +128,8 @@
     <string name="disallow_grant_admin">Proibir conceder privilégios de administrador</string>
     <string name="disallow_install_apps">Proibir instalar apps</string>
     <string name="disallow_install_unknown_sources_globally">Proibir fontes desconhecidas para todos os usuários</string>
-    <string name="disallow_install_unknown_sources_fdroid_warning">Também bloqueia a instalação e atualização de apps pelo F-Droid e outras lojas de terceiros (incluindo o próprio Déchaîner).</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">Também proíbe a instalação de apps de lojas de terceiros.</string>
+    <string name="disallow_install_unknown_sources_fdroid_tooltip">Lojas de terceiros como o F-Droid não conseguirão realizar a instalação de novos apps. Há o suporte para atualização de apps já instalados através da escolha do instalador em apps que suportam (como Obtainium e Morphe Manager) e menu de contexto para atualizar a partir de arquivos APK.</string>
     <string name="disallow_microphone_toggle">Proibir alternar acesso ao microfone</string>
     <string name="disallow_mount_physical_media">Proibir montar mídia física</string>
     <string name="disallow_near_field_communication_radio">Proibir rádio NFC</string>
@@ -174,8 +175,10 @@
     <string name="browser_restrictions_desc">Gerenciar permissões de navegadores e sites bloqueados</string>
     <string name="block_torrents">Bloquear apps de Torrent</string>
     <string name="block_torrents_desc">Bloqueia automaticamente novos apps de Torrent instalados</string>
-    <string name="play_store_rating_check">Verificação de classificação 18+ (Play Store)</string>
-    <string name="play_store_rating_check_desc">Opcional: envia os nomes dos pacotes dos apps instalados ou abertos para play.google.com para bloquear automaticamente apps 18+ e navegadores não suportados</string>
+    <string name="play_store_rating_check">Verificação de classificação (Play Store)</string>
+    <string name="play_store_rating_check_desc">Consulta a classificação indicativa dos apps instalados ou abertos para bloquear automaticamente apps e navegadores que possam mostrar conteúdo explícito</string>
+    <string name="play_store_rating_check_required">Requer a Verificação de classificação (Play Store) ativada</string>
+    <string name="disable_quarantine_first">Desative o Modo Quarentena primeiro para desligar a Verificação de classificação</string>
     <string name="quarantine_mode">Modo quarentena</string>
     <string name="quarantine_mode_desc">Monitora novos apps elegíveis (14+) por 48h com bloqueio visual e bloqueio ativo de palavras</string>
     <string name="quarantine_mode_enable">Ativar Modo Quarentena</string>

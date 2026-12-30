@@ -122,6 +122,7 @@ fun ConfigTab(
     val shizukuNotRunningMsg = stringResource(R.string.shizuku_not_running)
     val ownerPrivilegesFirstMsg = stringResource(R.string.get_owner_privileges_first)
     val advancedBlockingRequiredMsg = stringResource(R.string.advanced_blocking_required)
+    val disableQuarantineFirstMsg = stringResource(R.string.disable_quarantine_first)
     val crashLogsSavedMsg = stringResource(R.string.crash_logs_saved)
     val crashLogsExportErrorMsg = stringResource(R.string.crash_logs_export_error)
     val crashLogsClearedMsg = stringResource(R.string.crash_logs_cleared)
@@ -516,6 +517,12 @@ fun ConfigTab(
                             if (checked && !advancedBlocking) {
                                 scope.launch {
                                     snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
+                                }
+                                return@Switch
+                            }
+                            if (!checked && QuarantineManager.isEnabled(context)) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(disableQuarantineFirstMsg)
                                 }
                                 return@Switch
                             }

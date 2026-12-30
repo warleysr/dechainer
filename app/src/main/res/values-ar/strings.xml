@@ -127,7 +127,8 @@
     <string name="disallow_grant_admin">منع منح صلاحيات المشرف</string>
     <string name="disallow_install_apps">منع تثبيت التطبيقات</string>
     <string name="disallow_install_unknown_sources_globally">منع المصادر غير المعروفة (Unknown sources) لجميع المستخدمين</string>
-    <string name="disallow_install_unknown_sources_fdroid_warning">يمنع أيضًا تثبيت التطبيقات وتحديثها من F-Droid والمتاجر الخارجية الأخرى (بما في ذلك Déchaîner نفسه).</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">يمنع أيضًا تثبيت التطبيقات من المتاجر الخارجية.</string>
+    <string name="disallow_install_unknown_sources_fdroid_tooltip">لن تتمكن المتاجر الخارجية مثل F-Droid من تثبيت تطبيقات جديدة. يُدعم تحديث التطبيقات المثبّتة مسبقًا من خلال اختيار المثبّت في التطبيقات التي تدعم ذلك (مثل Obtainium وMorphe Manager) وعبر قائمة السياق للتحديث من ملفات APK.</string>
     <string name="disallow_microphone_toggle">منع تشغيل الوصول إلى الميكروفون أو إيقافه</string>
     <string name="disallow_mount_physical_media">منع تركيب وسائط التخزين الخارجية</string>
     <string name="disallow_near_field_communication_radio">منع NFC</string>
@@ -173,8 +174,10 @@
     <string name="browser_restrictions_desc">إدارة أذونات المتصفحات والمواقع المحظورة</string>
     <string name="block_torrents">حظر تطبيقات التورنت</string>
     <string name="block_torrents_desc">يحظر تلقائيًا تطبيقات التورنت المثبّتة حديثًا</string>
-    <string name="play_store_rating_check">فحص تصنيف 18+ عبر Play Store</string>
-    <string name="play_store_rating_check_desc">اختياري: يرسل أسماء حزم التطبيقات المثبّتة أو المفتوحة إلى play.google.com لحظر تطبيقات 18+ والمتصفحات غير المدعومة تلقائيًا</string>
+    <string name="play_store_rating_check">التحقق من التصنيف العمري (Play Store)</string>
+    <string name="play_store_rating_check_desc">يستعلم عن التصنيف العمري للتطبيقات المثبّتة أو المفتوحة لحظر التطبيقات والمتصفحات التي قد تعرض محتوى صريحًا تلقائيًا</string>
+    <string name="play_store_rating_check_required">يتطلب تفعيل التحقق من التصنيف العمري (Play Store)</string>
+    <string name="disable_quarantine_first">عطّل وضع الحجر الصحي أولًا لإيقاف التحقق من التصنيف العمري</string>
     <string name="quarantine_mode">وضع الحجر</string>
     <string name="quarantine_mode_desc">يراقب التطبيقات المؤهلة المثبّتة حديثًا (14+) لمدة 48 ساعة عبر الحظر المرئي وحظر الكلمات النشط</string>
     <string name="quarantine_mode_enable">تفعيل وضع الحجر</string>

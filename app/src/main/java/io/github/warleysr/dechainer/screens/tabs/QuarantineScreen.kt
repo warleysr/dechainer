@@ -25,6 +25,7 @@ import io.github.warleysr.dechainer.DechainerAccessibilityService
 import io.github.warleysr.dechainer.R
 import io.github.warleysr.dechainer.data.PermanentRestrictionsManager
 import io.github.warleysr.dechainer.data.QuarantineManager
+import io.github.warleysr.dechainer.security.SecurityManager
 import io.github.warleysr.dechainer.screens.common.PermanentRestrictionBanner
 import io.github.warleysr.dechainer.screens.common.RecoveryGateDialog
 import io.github.warleysr.dechainer.screens.common.rememberRecoveryGate
@@ -41,6 +42,7 @@ fun QuarantineScreen() {
     }
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_QUARANTINE_MODE)
     val advancedBlocking = DechainerAccessibilityService.isRunning
+    val playStoreRatingCheck = SecurityManager.isPlayStoreRatingCheckEnabled(context)
 
     var enabled by remember { mutableStateOf(QuarantineManager.isEnabled(context)) }
     var history by remember { mutableStateOf(QuarantineManager.getHistory(context)) }
@@ -90,6 +92,11 @@ fun QuarantineScreen() {
                             text = stringResource(R.string.advanced_blocking_required),
                             color = MaterialTheme.colorScheme.error
                         )
+                    } else if (!playStoreRatingCheck && !enabled) {
+                        Text(
+                            text = stringResource(R.string.play_store_rating_check_required),
+                            color = MaterialTheme.colorScheme.error
+                        )
                     } else {
                         Text(stringResource(R.string.quarantine_mode_desc))
                     }
@@ -98,7 +105,7 @@ fun QuarantineScreen() {
                 trailingContent = {
                     Switch(
                         checked = enabled,
-                        enabled = enabled || advancedBlocking,
+                        enabled = enabled || (advancedBlocking && playStoreRatingCheck),
                         onCheckedChange = { checked ->
                             recoveryGate.change(loosening = !checked) {
                                 enabled = checked

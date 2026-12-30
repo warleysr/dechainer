@@ -127,7 +127,8 @@
     <string name="disallow_grant_admin">Interdire l\'octroi de privilèges d\'administrateur</string>
     <string name="disallow_install_apps">Interdire l\'installation d\'applications</string>
     <string name="disallow_install_unknown_sources_globally">Interdire les sources inconnues pour tous les utilisateurs</string>
-    <string name="disallow_install_unknown_sources_fdroid_warning">Bloque également l\'installation et la mise à jour d\'applications depuis F-Droid et d\'autres boutiques tierces (y compris Déchaîner lui-même).</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">Interdit également l\'installation d\'applications depuis des boutiques tierces.</string>
+    <string name="disallow_install_unknown_sources_fdroid_tooltip">Les boutiques tierces telles que F-Droid ne pourront pas installer de nouvelles applications. La mise à jour d\'applications déjà installées est prise en charge en choisissant l\'installateur dans les applications compatibles (comme Obtainium et Morphe Manager) et via le menu contextuel pour mettre à jour à partir de fichiers APK.</string>
     <string name="disallow_microphone_toggle">Interdire la bascule d\'accès au microphone</string>
     <string name="disallow_mount_physical_media">Interdire le montage de supports physiques</string>
     <string name="disallow_near_field_communication_radio">Interdire la radio NFC</string>
@@ -173,8 +174,10 @@
     <string name="browser_restrictions_desc">Gérer les autorisations des navigateurs et les sites bloqués</string>
     <string name="block_torrents">Bloquer les applications Torrent</string>
     <string name="block_torrents_desc">Bloque automatiquement les applications Torrent nouvellement installées</string>
-    <string name="play_store_rating_check">Vérification de classification 18+ (Play Store)</string>
-    <string name="play_store_rating_check_desc">Facultatif : envoie les noms de paquets des applications installées ou ouvertes à play.google.com pour bloquer automatiquement les applications 18+ et les navigateurs non pris en charge</string>
+    <string name="play_store_rating_check">Vérification de classification (Play Store)</string>
+    <string name="play_store_rating_check_desc">Consulte la classification de contenu des applications installées ou ouvertes pour bloquer automatiquement les applications et navigateurs susceptibles d\'afficher du contenu explicite</string>
+    <string name="play_store_rating_check_required">Nécessite l\'activation de la Vérification de classification (Play Store)</string>
+    <string name="disable_quarantine_first">Désactivez d\'abord le mode Quarantaine pour désactiver la Vérification de classification</string>
     <string name="quarantine_mode">Mode quarantaine</string>
     <string name="quarantine_mode_desc">Surveille les nouvelles applications éligibles (14+) pendant 48h avec le blocage visuel et le blocage actif de mots</string>
     <string name="quarantine_mode_enable">Activer le mode quarantaine</string>

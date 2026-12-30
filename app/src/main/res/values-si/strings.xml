@@ -127,7 +127,8 @@
     <string name="disallow_grant_admin">Admin බලතල ලබා දීම තහනම් කරන්න</string>
     <string name="disallow_install_apps">යෙදුම් ස්ථාපනය කිරීම තහනම් කරන්න</string>
     <string name="disallow_install_unknown_sources_globally">සියලු පරිශීලකයින්ට නොදන්නා මූලාශ්‍ර තහනම් කරන්න</string>
-    <string name="disallow_install_unknown_sources_fdroid_warning">F-Droid සහ වෙනත් තෙවන පාර්ශවීය වෙළඳසැල්වලින් යෙදුම් ස්ථාපනය කිරීම හා යාවත්කාලීන කිරීම (Déchaîner ඇතුළුව) ද අවහිර කරයි.</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">තෙවන පාර්ශවීය වෙළඳසැල්වලින් යෙදුම් ස්ථාපනය කිරීමද තහනම් කරයි.</string>
+    <string name="disallow_install_unknown_sources_fdroid_tooltip">F-Droid වැනි තෙවන පාර්ශවීය වෙළඳසැල්වලට නව යෙදුම් ස්ථාපනය කිරීමට නොහැකි වනු ඇත. දැනටමත් ස්ථාපිත යෙදුම් යාවත්කාලීන කිරීම සඳහා එයට සහාය දක්වන යෙදුම්වල (Obtainium සහ Morphe Manager වැනි) ස්ථාපකය තෝරා ගැනීමෙන් සහ APK ගොනු වලින් යාවත්කාලීන කිරීමට සන්දර්භ මෙනුව හරහා සහාය ලැබේ.</string>
     <string name="disallow_microphone_toggle">මයික්‍රොෆෝන ප්‍රවේශය සක්‍රිය/අක්‍රිය කිරීම තහනම් කරන්න</string>
     <string name="disallow_mount_physical_media">බාහිර ගබඩා මාධ්‍ය සම්බන්ධ කිරීම තහනම් කරන්න</string>
     <string name="disallow_near_field_communication_radio">NFC රේඩියෝ තහනම් කරන්න</string>
@@ -173,8 +174,10 @@
     <string name="browser_restrictions_desc">Browser අවසර සහ අවහිර කළ අඩවි කළමනාකරණය කරන්න</string>
     <string name="block_torrents">Torrent යෙදුම් අවහිර කරන්න</string>
     <string name="block_torrents_desc">අලුතින් ස්ථාපනය කරන Torrent යෙදුම් ස්වයංක්‍රීයව අවහිර කරයි</string>
-    <string name="play_store_rating_check">Play Store 18+ ශ්‍රේණිගත කිරීමේ පරීක්ෂාව</string>
-    <string name="play_store_rating_check_desc">විකල්ප: 18+ යෙදුම් සහ සහාය නොදක්වන බ්‍රවුසර ස්වයංක්‍රීයව අවහිර කිරීමට ස්ථාපිත හෝ විවෘත කළ යෙදුම්වල පැකේජ නාම play.google.com වෙත යවයි</string>
+    <string name="play_store_rating_check">ශ්‍රේණිගත කිරීම පරීක්ෂා කිරීම (Play Store)</string>
+    <string name="play_store_rating_check_desc">අසභ්‍ය අන්තර්ගතයන් පෙන්විය හැකි යෙදුම් සහ බ්‍රවුසර ස්වයංක්‍රීයව අවහිර කිරීමට ස්ථාපිත හෝ විවෘත කළ යෙදුම්වල අන්තර්ගත ශ්‍රේණිගත කිරීම පරීක්ෂා කරයි</string>
+    <string name="play_store_rating_check_required">ශ්‍රේණිගත කිරීම පරීක්ෂා කිරීම (Play Store) සක්‍රීය කර තිබීම අවශ්‍යයි</string>
+    <string name="disable_quarantine_first">ශ්‍රේණිගත කිරීම පරීක්ෂා කිරීම අක්‍රීය කිරීමට පළමුව නිරෝධායන ප්‍රකාරය අක්‍රීය කරන්න</string>
     <string name="quarantine_mode">Quarantine මාදිලිය</string>
     <string name="quarantine_mode_desc">අලුතින් ස්ථාපනය කළ අදාළ 14+ යෙදුම්, දෘශ්‍ය අවහිර කිරීම සහ ටයිප් කරන වචන අවහිර කිරීම මඟින් පැය 48ක් නිරීක්ෂණය කරයි</string>
     <string name="quarantine_mode_enable">Quarantine මාදිලිය සක්‍රිය කරන්න</string>

@@ -13,8 +13,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -213,11 +215,15 @@ private fun RestrictionAccordion(
 
                     filteredKeys.forEach { key ->
                         val isPermanent = key in permanentDpcKeys
-                        val warningText = if (
-                            key == UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY ||
+                        val isUnknownSources = key == UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY ||
                             key == UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES
-                        ) {
+                        val warningText = if (isUnknownSources) {
                             stringResource(R.string.disallow_install_unknown_sources_fdroid_warning)
+                        } else {
+                            null
+                        }
+                        val tooltipText = if (isUnknownSources) {
+                            stringResource(R.string.disallow_install_unknown_sources_fdroid_tooltip)
                         } else {
                             null
                         }
@@ -228,6 +234,7 @@ private fun RestrictionAccordion(
                             isApplied = viewModel.appliedRestrictions[key] == true,
                             isPermanent = isPermanent,
                             warningText = warningText,
+                            tooltipText = tooltipText,
                             onCheckedChange = { checked ->
                                 if (!checked && isPermanent) {
                                     recoveryGate.showPermanentBlockedDialog()
@@ -243,6 +250,7 @@ private fun RestrictionAccordion(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RestrictionItem(
     label: String,
@@ -251,6 +259,7 @@ fun RestrictionItem(
     isApplied: Boolean,
     isPermanent: Boolean = false,
     warningText: String? = null,
+    tooltipText: String? = null,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
@@ -275,12 +284,42 @@ fun RestrictionItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (warningText != null) {
-                Text(
-                    text = warningText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 2.dp)
-                )
+                ) {
+                    Text(
+                        text = warningText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (tooltipText != null) {
+                        val tooltipState = rememberTooltipState(isPersistent = true)
+                        val scope = rememberCoroutineScope()
+                        TooltipBox(
+                            positionProvider = TooltipDefaults.rememberRichTooltipPositionProvider(),
+                            tooltip = {
+                                RichTooltip {
+                                    Text(text = tooltipText)
+                                }
+                            },
+                            state = tooltipState
+                        ) {
+                            IconButton(
+                                onClick = { scope.launch { tooltipState.show() } },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = tooltipText,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
         if (isPermanent) {

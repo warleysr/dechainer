@@ -128,7 +128,8 @@
     <string name="disallow_grant_admin">Prohibit granting admin privileges</string>
     <string name="disallow_install_apps">Prohibit installing apps</string>
     <string name="disallow_install_unknown_sources_globally">Prohibit unknown sources for all users</string>
-    <string name="disallow_install_unknown_sources_fdroid_warning">Also blocks installing or updating apps from F-Droid and other third-party stores (including Déchaîner itself).</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">Also prohibits installing apps from third-party stores.</string>
+    <string name="disallow_install_unknown_sources_fdroid_tooltip">Third-party stores such as F-Droid will not be able to install new apps. Updating already installed apps is supported by selecting the installer in apps that support it (such as Obtainium and Morphe Manager) and via the context menu to update from APK files.</string>
     <string name="disallow_microphone_toggle">Prohibit toggling microphone access</string>
     <string name="disallow_mount_physical_media">Prohibit mounting physical media</string>
     <string name="disallow_near_field_communication_radio">Prohibit NFC radio</string>
@@ -174,8 +175,10 @@
     <string name="browser_restrictions_desc">Manage browser permissions and blocked sites</string>
     <string name="block_torrents">Block Torrent apps</string>
     <string name="block_torrents_desc">Automatically blocks newly installed Torrent apps</string>
-    <string name="play_store_rating_check">Play Store 18+ rating check</string>
-    <string name="play_store_rating_check_desc">Optional: sends installed or opened app package names to play.google.com to automatically block 18+ rated apps and unsupported browsers</string>
+    <string name="play_store_rating_check">Content rating check (Play Store)</string>
+    <string name="play_store_rating_check_desc">Queries the content rating of installed or opened apps to automatically block apps and browsers that may display explicit content</string>
+    <string name="play_store_rating_check_required">Requires Content rating check (Play Store) to be enabled</string>
+    <string name="disable_quarantine_first">Disable Quarantine mode first to turn off Content rating check</string>
     <string name="quarantine_mode">Quarantine mode</string>
     <string name="quarantine_mode_desc">Monitors eligible newly installed 14+ apps for 48h with visual and active word blocking</string>
     <string name="quarantine_mode_enable">Enable Quarantine mode</string>

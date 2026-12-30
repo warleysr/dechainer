@@ -602,6 +602,9 @@ private fun activateFeatureIfDisabled(
             }
         }
         PermanentRestrictionsManager.KEY_QUARANTINE_MODE -> {
+            if (!SecurityManager.isPlayStoreRatingCheckEnabled(context)) {
+                SecurityManager.setPlayStoreRatingCheckEnabled(context, true)
+            }
             if (!io.github.warleysr.dechainer.data.QuarantineManager.isEnabled(context)) {
                 io.github.warleysr.dechainer.data.QuarantineManager.setEnabled(context, true)
             }
