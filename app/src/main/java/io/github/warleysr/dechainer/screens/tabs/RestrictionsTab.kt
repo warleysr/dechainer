@@ -1,5 +1,6 @@
 package io.github.warleysr.dechainer.screens.tabs
 
+import android.os.UserManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -212,12 +213,21 @@ private fun RestrictionAccordion(
 
                     filteredKeys.forEach { key ->
                         val isPermanent = key in permanentDpcKeys
+                        val warningText = if (
+                            key == UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY ||
+                            key == UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES
+                        ) {
+                            stringResource(R.string.disallow_install_unknown_sources_fdroid_warning)
+                        } else {
+                            null
+                        }
                         RestrictionItem(
                             label = labelMap[key]?.let { stringResource(it) } ?: key,
                             value = key,
                             checked = viewModel.draftRestrictions[key] == true,
                             isApplied = viewModel.appliedRestrictions[key] == true,
                             isPermanent = isPermanent,
+                            warningText = warningText,
                             onCheckedChange = { checked ->
                                 if (!checked && isPermanent) {
                                     recoveryGate.showPermanentBlockedDialog()
@@ -240,6 +250,7 @@ fun RestrictionItem(
     checked: Boolean,
     isApplied: Boolean,
     isPermanent: Boolean = false,
+    warningText: String? = null,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
@@ -263,6 +274,14 @@ fun RestrictionItem(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (warningText != null) {
+                Text(
+                    text = warningText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
         }
         if (isPermanent) {
             PermanentBadge(modifier = Modifier.padding(start = 8.dp))

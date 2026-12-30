@@ -127,6 +127,7 @@
     <string name="disallow_grant_admin">منع منح صلاحيات المشرف</string>
     <string name="disallow_install_apps">منع تثبيت التطبيقات</string>
     <string name="disallow_install_unknown_sources_globally">منع المصادر غير المعروفة (Unknown sources) لجميع المستخدمين</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">يمنع أيضًا تثبيت التطبيقات وتحديثها من F-Droid والمتاجر الخارجية الأخرى (بما في ذلك Déchaîner نفسه).</string>
     <string name="disallow_microphone_toggle">منع تشغيل الوصول إلى الميكروفون أو إيقافه</string>
     <string name="disallow_mount_physical_media">منع تركيب وسائط التخزين الخارجية</string>
     <string name="disallow_near_field_communication_radio">منع NFC</string>

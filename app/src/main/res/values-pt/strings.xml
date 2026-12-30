@@ -128,6 +128,7 @@
     <string name="disallow_grant_admin">Proibir conceder privilégios de administrador</string>
     <string name="disallow_install_apps">Proibir instalar apps</string>
     <string name="disallow_install_unknown_sources_globally">Proibir fontes desconhecidas para todos os usuários</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">Também bloqueia a instalação e atualização de apps pelo F-Droid e outras lojas de terceiros (incluindo o próprio Déchaîner).</string>
     <string name="disallow_microphone_toggle">Proibir alternar acesso ao microfone</string>
     <string name="disallow_mount_physical_media">Proibir montar mídia física</string>
     <string name="disallow_near_field_communication_radio">Proibir rádio NFC</string>

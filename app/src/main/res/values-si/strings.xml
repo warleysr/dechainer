@@ -127,6 +127,7 @@
     <string name="disallow_grant_admin">Admin බලතල ලබා දීම තහනම් කරන්න</string>
     <string name="disallow_install_apps">යෙදුම් ස්ථාපනය කිරීම තහනම් කරන්න</string>
     <string name="disallow_install_unknown_sources_globally">සියලු පරිශීලකයින්ට නොදන්නා මූලාශ්‍ර තහනම් කරන්න</string>
+    <string name="disallow_install_unknown_sources_fdroid_warning">F-Droid සහ වෙනත් තෙවන පාර්ශවීය වෙළඳසැල්වලින් යෙදුම් ස්ථාපනය කිරීම හා යාවත්කාලීන කිරීම (Déchaîner ඇතුළුව) ද අවහිර කරයි.</string>
     <string name="disallow_microphone_toggle">මයික්‍රොෆෝන ප්‍රවේශය සක්‍රිය/අක්‍රිය කිරීම තහනම් කරන්න</string>
     <string name="disallow_mount_physical_media">බාහිර ගබඩා මාධ්‍ය සම්බන්ධ කිරීම තහනම් කරන්න</string>
     <string name="disallow_near_field_communication_radio">NFC රේඩියෝ තහනම් කරන්න</string>
