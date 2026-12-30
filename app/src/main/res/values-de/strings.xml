@@ -180,9 +180,9 @@
     <string name="play_store_rating_check_required">Erfordert die aktivierte Altersfreigabe-Prüfung (Play Store)</string>
     <string name="disable_quarantine_first">Deaktiviere zuerst den Quarantänemodus, um die Altersfreigabe-Prüfung auszuschalten</string>
     <string name="quarantine_mode">Quarantänemodus</string>
-    <string name="quarantine_mode_desc">Überwacht geeignete neu installierte Apps (ab 14) 48 Std. lang mit visueller Sperre und aktiver Wortsperre</string>
+    <string name="quarantine_mode_desc">Überwacht geeignete neu installierte Apps 48 Std. lang mit visueller Sperre und aktiver Wortsperre</string>
     <string name="quarantine_mode_enable">Quarantänemodus aktivieren</string>
-    <string name="quarantine_mode_explanation">Neu installierte Apps (ab 14) mit sensiblen Deskriptoren werden 48 Stunden lang mit visueller Sperre und aktiver Wortsperre überwacht. Automatisch gesperrte Apps werden sofort bestätigt; andere verlassen diesen Schutz, wenn innerhalb von 48 Stunden keine Sperre auftritt.</string>
+    <string name="quarantine_mode_explanation">Neu installierte Apps mit sensiblen Deskriptoren werden 48 Stunden lang mit visueller Sperre und aktiver Wortsperre überwacht. Automatisch gesperrte Apps werden sofort bestätigt; andere verlassen diesen Schutz, wenn innerhalb von 48 Stunden keine Sperre auftritt.</string>
     <string name="quarantine_history">Quarantäne-Verlauf</string>
     <string name="quarantine_history_desc">Apps in Quarantäne, bestätigt oder nach 48h freigegeben anzeigen</string>
     <string name="quarantine_history_empty">Noch keine Apps im Quarantäne-Verlauf.</string>

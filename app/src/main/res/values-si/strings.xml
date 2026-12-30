@@ -179,9 +179,9 @@
     <string name="play_store_rating_check_required">ශ්‍රේණිගත කිරීම පරීක්ෂා කිරීම (Play Store) සක්‍රීය කර තිබීම අවශ්‍යයි</string>
     <string name="disable_quarantine_first">ශ්‍රේණිගත කිරීම පරීක්ෂා කිරීම අක්‍රීය කිරීමට පළමුව නිරෝධායන ප්‍රකාරය අක්‍රීය කරන්න</string>
     <string name="quarantine_mode">Quarantine මාදිලිය</string>
-    <string name="quarantine_mode_desc">අලුතින් ස්ථාපනය කළ අදාළ 14+ යෙදුම්, දෘශ්‍ය අවහිර කිරීම සහ ටයිප් කරන වචන අවහිර කිරීම මඟින් පැය 48ක් නිරීක්ෂණය කරයි</string>
+    <string name="quarantine_mode_desc">අලුතින් ස්ථාපනය කළ අදාළ යෙදුම්, දෘශ්‍ය අවහිර කිරීම සහ ටයිප් කරන වචන අවහිර කිරීම මඟින් පැය 48ක් නිරීක්ෂණය කරයි</string>
     <string name="quarantine_mode_enable">Quarantine මාදිලිය සක්‍රිය කරන්න</string>
-    <string name="quarantine_mode_explanation">සංවේදී අන්තර්ගත විස්තර සහිත, අලුතින් ස්ථාපනය කළ 14+ යෙදුම් දෘශ්‍ය අවහිර කිරීම සහ ටයිප් කරන වචන අවහිර කිරීම සමඟ පැය 48ක් නිරීක්ෂණය කෙරේ. ස්වයංක්‍රීයව අත්හිටුවූ යෙදුම් වහාම තහවුරු කෙරේ; අනෙක් ඒවා පැය 48ක් තුළ කිසිදු අවහිර කිරීමක් සිදු නොවුණහොත් මෙම ආරක්ෂණවලින් ඉවත් වේ.</string>
+    <string name="quarantine_mode_explanation">සංවේදී අන්තර්ගත විස්තර සහිත, අලුතින් ස්ථාපනය කළ යෙදුම් දෘශ්‍ය අවහිර කිරීම සහ ටයිප් කරන වචන අවහිර කිරීම සමඟ පැය 48ක් නිරීක්ෂණය කෙරේ. ස්වයංක්‍රීයව අත්හිටුවූ යෙදුම් වහාම තහවුරු කෙරේ; අනෙක් ඒවා පැය 48ක් තුළ කිසිදු අවහිර කිරීමක් සිදු නොවුණහොත් මෙම ආරක්ෂණවලින් ඉවත් වේ.</string>
     <string name="quarantine_history">Quarantine ඉතිහාසය</string>
     <string name="quarantine_history_desc">Quarantine හි ඇති, තහවුරු කළ හෝ පැය 48කට පසු නිදහස් කළ යෙදුම් බලන්න</string>
     <string name="quarantine_history_empty">Quarantine ඉතිහාසයේ තවම යෙදුම් නැත.</string>

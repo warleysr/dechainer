@@ -180,9 +180,9 @@
     <string name="play_store_rating_check_required">Requer a Verificação de classificação (Play Store) ativada</string>
     <string name="disable_quarantine_first">Desative o Modo Quarentena primeiro para desligar a Verificação de classificação</string>
     <string name="quarantine_mode">Modo quarentena</string>
-    <string name="quarantine_mode_desc">Monitora novos apps elegíveis (14+) por 48h com bloqueio visual e bloqueio ativo de palavras</string>
+    <string name="quarantine_mode_desc">Monitora novos apps elegíveis por 48h com bloqueio visual e bloqueio ativo de palavras</string>
     <string name="quarantine_mode_enable">Ativar Modo Quarentena</string>
-    <string name="quarantine_mode_explanation">Novos apps (14+) com descritores sensíveis são monitorados por 48 horas com bloqueio visual e bloqueio ativo de palavras. Apps suspensos automaticamente são confirmados na hora; os demais saem dessas proteções se não houver bloqueios em 48 horas.</string>
+    <string name="quarantine_mode_explanation">Novos apps com descritores sensíveis são monitorados por 48 horas com bloqueio visual e bloqueio ativo de palavras. Apps suspensos automaticamente são confirmados na hora; os demais saem dessas proteções se não houver bloqueios em 48 horas.</string>
     <string name="quarantine_history">Histórico da quarentena</string>
     <string name="quarantine_history_desc">Veja apps em quarentena, confirmados ou liberados após 48h</string>
     <string name="quarantine_history_empty">Nenhum app no histórico da quarentena ainda.</string>

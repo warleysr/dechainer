@@ -179,9 +179,9 @@
     <string name="play_store_rating_check_required">Requiere activar la Comprobación de clasificación (Play Store)</string>
     <string name="disable_quarantine_first">Desactiva primero el Modo Cuarentena para desactivar la Comprobación de clasificación</string>
     <string name="quarantine_mode">Modo cuarentena</string>
-    <string name="quarantine_mode_desc">Supervisa apps elegibles recién instaladas (14+) durante 48h con bloqueo visual y bloqueo activo de palabras</string>
+    <string name="quarantine_mode_desc">Supervisa apps elegibles recién instaladas durante 48h con bloqueo visual y bloqueo activo de palabras</string>
     <string name="quarantine_mode_enable">Activar modo cuarentena</string>
-    <string name="quarantine_mode_explanation">Las apps nuevas (14+) con descriptores sensibles se supervisan durante 48 horas con bloqueo visual y bloqueo activo de palabras. Las apps suspendidas automáticamente se confirman de inmediato; las demás salen de estas protecciones si no hay bloqueos en 48 horas.</string>
+    <string name="quarantine_mode_explanation">Las apps nuevas con descriptores sensibles se supervisan durante 48 horas con bloqueo visual y bloqueo activo de palabras. Las apps suspendidas automáticamente se confirman de inmediato; las demás salen de estas protecciones si no hay bloqueos en 48 horas.</string>
     <string name="quarantine_history">Historial de cuarentena</string>
     <string name="quarantine_history_desc">Ver apps en cuarentena, confirmadas o liberadas tras 48h</string>
     <string name="quarantine_history_empty">Aún no hay apps en el historial de cuarentena.</string>

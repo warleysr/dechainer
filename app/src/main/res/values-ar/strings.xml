@@ -179,9 +179,9 @@
     <string name="play_store_rating_check_required">يتطلب تفعيل التحقق من التصنيف العمري (Play Store)</string>
     <string name="disable_quarantine_first">عطّل وضع الحجر الصحي أولًا لإيقاف التحقق من التصنيف العمري</string>
     <string name="quarantine_mode">وضع الحجر</string>
-    <string name="quarantine_mode_desc">يراقب التطبيقات المؤهلة المثبّتة حديثًا (14+) لمدة 48 ساعة عبر الحظر المرئي وحظر الكلمات النشط</string>
+    <string name="quarantine_mode_desc">يراقب التطبيقات المؤهلة المثبّتة حديثًا لمدة 48 ساعة عبر الحظر المرئي وحظر الكلمات النشط</string>
     <string name="quarantine_mode_enable">تفعيل وضع الحجر</string>
-    <string name="quarantine_mode_explanation">تتم مراقبة التطبيقات الجديدة (14+) ذات الأوصاف الحساسة لمدة 48 ساعة عبر الحظر المرئي وحظر الكلمات النشط. يتم تأكيد التطبيقات المعلقة تلقائيًا فورًا؛ وتغادر التطبيقات الأخرى هذه الحماية إذا لم يحدث أي حظر خلال 48 ساعة.</string>
+    <string name="quarantine_mode_explanation">تتم مراقبة التطبيقات الجديدة ذات الأوصاف الحساسة لمدة 48 ساعة عبر الحظر المرئي وحظر الكلمات النشط. يتم تأكيد التطبيقات المعلقة تلقائيًا فورًا؛ وتغادر التطبيقات الأخرى هذه الحماية إذا لم يحدث أي حظر خلال 48 ساعة.</string>
     <string name="quarantine_history">سجل الحجر</string>
     <string name="quarantine_history_desc">عرض التطبيقات في الحجر أو المؤكدة أو المفرج عنها بعد 48 ساعة</string>
     <string name="quarantine_history_empty">لا توجد تطبيقات في سجل الحجر حتى الآن.</string>

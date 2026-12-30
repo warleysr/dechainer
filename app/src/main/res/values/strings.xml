@@ -180,9 +180,9 @@
     <string name="play_store_rating_check_required">Requires Content rating check (Play Store) to be enabled</string>
     <string name="disable_quarantine_first">Disable Quarantine mode first to turn off Content rating check</string>
     <string name="quarantine_mode">Quarantine mode</string>
-    <string name="quarantine_mode_desc">Monitors eligible newly installed 14+ apps for 48h with visual and active word blocking</string>
+    <string name="quarantine_mode_desc">Monitors eligible newly installed apps for 48h with visual and active word blocking</string>
     <string name="quarantine_mode_enable">Enable Quarantine mode</string>
-    <string name="quarantine_mode_explanation">Newly installed 14+ apps with sensitive descriptors are monitored for 48 hours with visual and active word blocking. Automatically suspended apps are confirmed immediately; others leave these protections if no blocks occur within 48 hours.</string>
+    <string name="quarantine_mode_explanation">Newly installed apps with sensitive descriptors are monitored for 48 hours with visual and active word blocking. Automatically suspended apps are confirmed immediately; others leave these protections if no blocks occur within 48 hours.</string>
     <string name="quarantine_history">Quarantine history</string>
     <string name="quarantine_history_desc">View apps in quarantine, confirmed, or released after 48h</string>
     <string name="quarantine_history_empty">No apps in quarantine history yet.</string>

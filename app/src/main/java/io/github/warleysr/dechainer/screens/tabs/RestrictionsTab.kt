@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -250,7 +249,6 @@ private fun RestrictionAccordion(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RestrictionItem(
     label: String,
@@ -262,6 +260,8 @@ fun RestrictionItem(
     tooltipText: String? = null,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    var showInfoDialog by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -295,28 +295,16 @@ fun RestrictionItem(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (tooltipText != null) {
-                        val tooltipState = rememberTooltipState(isPersistent = true)
-                        val scope = rememberCoroutineScope()
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberRichTooltipPositionProvider(),
-                            tooltip = {
-                                RichTooltip {
-                                    Text(text = tooltipText)
-                                }
-                            },
-                            state = tooltipState
+                        IconButton(
+                            onClick = { showInfoDialog = true },
+                            modifier = Modifier.size(28.dp)
                         ) {
-                            IconButton(
-                                onClick = { scope.launch { tooltipState.show() } },
-                                modifier = Modifier.size(28.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Info,
-                                    contentDescription = tooltipText,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = tooltipText,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
@@ -338,5 +326,19 @@ fun RestrictionItem(
                 )
             }
         }
+    }
+
+    if (showInfoDialog && tooltipText != null) {
+        AlertDialog(
+            onDismissRequest = { showInfoDialog = false },
+            icon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+            title = { Text(label) },
+            text = { Text(tooltipText) },
+            confirmButton = {
+                TextButton(onClick = { showInfoDialog = false }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            }
+        )
     }
 }

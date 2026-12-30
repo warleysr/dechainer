@@ -179,9 +179,9 @@
     <string name="play_store_rating_check_required">Nécessite l\'activation de la Vérification de classification (Play Store)</string>
     <string name="disable_quarantine_first">Désactivez d\'abord le mode Quarantaine pour désactiver la Vérification de classification</string>
     <string name="quarantine_mode">Mode quarantaine</string>
-    <string name="quarantine_mode_desc">Surveille les nouvelles applications éligibles (14+) pendant 48h avec le blocage visuel et le blocage actif de mots</string>
+    <string name="quarantine_mode_desc">Surveille les nouvelles applications éligibles pendant 48h avec le blocage visuel et le blocage actif de mots</string>
     <string name="quarantine_mode_enable">Activer le mode quarantaine</string>
-    <string name="quarantine_mode_explanation">Les nouvelles applications (14+) avec descripteurs sensibles sont surveillées pendant 48 heures avec blocage visuel et blocage actif de mots. Les applis suspendues automatiquement sont confirmées immédiatement ; les autres quittent ces protections si aucun blocage n\'a lieu en 48 heures.</string>
+    <string name="quarantine_mode_explanation">Les nouvelles applications avec descripteurs sensibles sont surveillées pendant 48 heures avec blocage visuel et blocage actif de mots. Les applis suspendues automatiquement sont confirmées immédiatement ; les autres quittent ces protections si aucun blocage n\'a lieu en 48 heures.</string>
     <string name="quarantine_history">Historique de quarantaine</string>
     <string name="quarantine_history_desc">Voir les applis en quarantaine, confirmées ou libérées après 48h</string>
     <string name="quarantine_history_empty">Aucune appli dans l\'historique de quarantaine pour le moment.</string>
