@@ -242,6 +242,8 @@ The Config tab offers a **forced removal** option as a deliberate last resort. I
 
 ## License
 
-Released under the [Apache License 2.0](LICENSE).
+Déchaîner's source code is released under the [Apache License 2.0](LICENSE).
+
+The bundled on-device NSFW detection model ([NudeNet v3](https://github.com/notAI-tech/NudeNet) `320n`, `app/src/main/assets/models/nsfw_model.tflite`) is licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE-AGPL-3.0).
 
 **Disclaimer:** this software is provided "as is", without warranty of any kind. The developers are not liable for any data loss, system instability, or permanent device lockouts resulting from the use of Device Owner privileges.
