@@ -172,6 +172,8 @@
     <string name="browser_restrictions_desc">Browser අවසර සහ අවහිර කළ අඩවි කළමනාකරණය කරන්න</string>
     <string name="block_torrents">Torrent යෙදුම් අවහිර කරන්න</string>
     <string name="block_torrents_desc">අලුතින් ස්ථාපනය කරන Torrent යෙදුම් ස්වයංක්‍රීයව අවහිර කරයි</string>
+    <string name="play_store_rating_check">Play Store 18+ ශ්‍රේණිගත කිරීමේ පරීක්ෂාව</string>
+    <string name="play_store_rating_check_desc">විකල්ප: 18+ යෙදුම් සහ සහාය නොදක්වන බ්‍රවුසර ස්වයංක්‍රීයව අවහිර කිරීමට ස්ථාපිත හෝ විවෘත කළ යෙදුම්වල පැකේජ නාම play.google.com වෙත යවයි</string>
     <string name="quarantine_mode">Quarantine මාදිලිය</string>
     <string name="quarantine_mode_desc">අලුතින් ස්ථාපනය කළ අදාළ 14+ යෙදුම්, දෘශ්‍ය අවහිර කිරීම සහ ටයිප් කරන වචන අවහිර කිරීම මඟින් පැය 48ක් නිරීක්ෂණය කරයි</string>
     <string name="quarantine_mode_enable">Quarantine මාදිලිය සක්‍රිය කරන්න</string>

@@ -295,7 +295,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                 return
             }
 
-            if (!isUpdate) {
+            if (!isUpdate && SecurityManager.isPlayStoreRatingCheckEnabled(applicationContext)) {
                 serviceScope.launch(Dispatchers.IO) {
                     try {
                         val info = PlayStoreRatingFetcher.fetch(packageName)
@@ -333,13 +333,12 @@ class DechainerAccessibilityService : AccessibilityService() {
                         }
 
                     } catch (e: HttpStatusException) {
-                        e.printStackTrace()
+                        Timber.w(e, "Play Store HTTP error checking $packageName (status=${e.statusCode})")
                         if (e.statusCode == 404) {
                             ratingPrefs.edit { putBoolean(packageName, false) }
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
-                        ratingPrefs.edit { putBoolean(packageName, false) }
+                        Timber.w(e, "Transient error checking Play Store rating for $packageName; will retry later")
                     }
                 }
             }
@@ -1282,7 +1281,10 @@ class DechainerAccessibilityService : AccessibilityService() {
 
             checkEmbeddedBrowser(pkg)
 
-            if (!ratingPrefs.contains(pkg) && !checkingRating) {
+            if (SecurityManager.isPlayStoreRatingCheckEnabled(applicationContext) &&
+                !ratingPrefs.contains(pkg) &&
+                !checkingRating
+            ) {
                 if (AppRepository.isManuallyUnsuspended(pkg)) {
                     return
                 }
@@ -1312,13 +1314,12 @@ class DechainerAccessibilityService : AccessibilityService() {
 
                         ratingPrefs.edit { putBoolean(pkg, info.hasExplicitContent) }
                     } catch (e: HttpStatusException) {
-                        e.printStackTrace()
+                        Timber.w(e, "Play Store HTTP error checking $pkg (status=${e.statusCode})")
                         if (e.statusCode == 404) {
                             ratingPrefs.edit { putBoolean(pkg, false) }
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
-                        ratingPrefs.edit { putBoolean(pkg, false) }
+                        Timber.w(e, "Transient error checking Play Store rating for $pkg; will retry later")
                     } finally {
                         checkingRating = false
                     }

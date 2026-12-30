@@ -172,6 +172,8 @@
     <string name="browser_restrictions_desc">إدارة أذونات المتصفحات والمواقع المحظورة</string>
     <string name="block_torrents">حظر تطبيقات التورنت</string>
     <string name="block_torrents_desc">يحظر تلقائيًا تطبيقات التورنت المثبّتة حديثًا</string>
+    <string name="play_store_rating_check">فحص تصنيف 18+ عبر Play Store</string>
+    <string name="play_store_rating_check_desc">اختياري: يرسل أسماء حزم التطبيقات المثبّتة أو المفتوحة إلى play.google.com لحظر تطبيقات 18+ والمتصفحات غير المدعومة تلقائيًا</string>
     <string name="quarantine_mode">وضع الحجر</string>
     <string name="quarantine_mode_desc">يراقب التطبيقات المؤهلة المثبّتة حديثًا (14+) لمدة 48 ساعة عبر الحظر المرئي وحظر الكلمات النشط</string>
     <string name="quarantine_mode_enable">تفعيل وضع الحجر</string>

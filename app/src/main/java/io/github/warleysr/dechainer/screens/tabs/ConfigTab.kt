@@ -129,6 +129,7 @@ fun ConfigTab(
 
     var shuffleKeyboard by remember { mutableStateOf(SecurityManager.isShuffleKeyboardEnabled(context)) }
     var blockTorrents by remember { mutableStateOf(SecurityManager.isBlockTorrentsEnabled(context)) }
+    var playStoreRatingCheck by remember { mutableStateOf(SecurityManager.isPlayStoreRatingCheckEnabled(context)) }
     var calendarDisguise by remember { mutableStateOf(CalendarDisguiseManager.isEnabled(context)) }
     var batteryExempt by remember { mutableStateOf(BatteryOptimization.isExempt(context)) }
     var crashLogCount by remember { mutableIntStateOf(CrashLogRepository.getCrashLogCount(context)) }
@@ -494,6 +495,33 @@ fun ConfigTab(
                             recoveryGate.changeForFeature(PermanentRestrictionsManager.KEY_BLOCK_TORRENTS, loosening = !checked) {
                                 blockTorrents = checked
                                 SecurityManager.setBlockTorrentsEnabled(context, checked)
+                            }
+                        })
+                    }
+                )
+            }
+        }
+        val playStoreRatingTitle = stringResource(R.string.play_store_rating_check)
+        val playStoreRatingDesc = stringResource(R.string.play_store_rating_check_desc)
+        if (matches(playStoreRatingTitle, playStoreRatingDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.VerifiedUser,
+                    headline = {
+                        ConfigHeadline(playStoreRatingTitle, false)
+                    },
+                    supportingText = playStoreRatingDesc,
+                    trailingContent = {
+                        Switch(playStoreRatingCheck, onCheckedChange = { checked ->
+                            if (checked && !advancedBlocking) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(advancedBlockingRequiredMsg)
+                                }
+                                return@Switch
+                            }
+                            recoveryGate.change(loosening = !checked) {
+                                playStoreRatingCheck = checked
+                                SecurityManager.setPlayStoreRatingCheckEnabled(context, checked)
                             }
                         })
                     }

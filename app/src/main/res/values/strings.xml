@@ -173,6 +173,8 @@
     <string name="browser_restrictions_desc">Manage browser permissions and blocked sites</string>
     <string name="block_torrents">Block Torrent apps</string>
     <string name="block_torrents_desc">Automatically blocks newly installed Torrent apps</string>
+    <string name="play_store_rating_check">Play Store 18+ rating check</string>
+    <string name="play_store_rating_check_desc">Optional: sends installed or opened app package names to play.google.com to automatically block 18+ rated apps and unsupported browsers</string>
     <string name="quarantine_mode">Quarantine mode</string>
     <string name="quarantine_mode_desc">Monitors eligible newly installed 14+ apps for 48h with visual and active word blocking</string>
     <string name="quarantine_mode_enable">Enable Quarantine mode</string>

@@ -172,6 +172,8 @@
     <string name="browser_restrictions_desc">Gestiona los permisos de navegadores y sitios bloqueados</string>
     <string name="block_torrents">Bloquear apps de Torrent</string>
     <string name="block_torrents_desc">Bloquea automáticamente las apps de Torrent recién instaladas</string>
+    <string name="play_store_rating_check">Comprobación de clasificación 18+ (Play Store)</string>
+    <string name="play_store_rating_check_desc">Opcional: envía los nombres de paquete de las apps instaladas o abiertas a play.google.com para bloquear automáticamente apps 18+ y navegadores no compatibles</string>
     <string name="quarantine_mode">Modo cuarentena</string>
     <string name="quarantine_mode_desc">Supervisa apps elegibles recién instaladas (14+) durante 48h con bloqueo visual y bloqueo activo de palabras</string>
     <string name="quarantine_mode_enable">Activar modo cuarentena</string>

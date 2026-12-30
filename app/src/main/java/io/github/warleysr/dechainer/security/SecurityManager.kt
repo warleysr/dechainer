@@ -143,6 +143,16 @@ class SecurityManager {
             prefs.edit { putBoolean("block_torrents", enabled) }
         }
 
+        fun isPlayStoreRatingCheckEnabled(context: Context): Boolean {
+            val prefs = context.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
+            return prefs.getBoolean("play_store_rating_check", false)
+        }
+
+        fun setPlayStoreRatingCheckEnabled(context: Context, enabled: Boolean) {
+            val prefs = context.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
+            prefs.edit { putBoolean("play_store_rating_check", enabled) }
+        }
+
         fun getAccessChallenges(context: Context): List<ChallengeType> {
             val prefs = context.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
             val stored = prefs.getStringSet("access_challenges", null)
