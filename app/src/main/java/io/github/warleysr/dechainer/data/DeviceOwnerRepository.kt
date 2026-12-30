@@ -21,6 +21,28 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuBinderWrapper
 import timber.log.Timber
 
+/**
+ * Unsuspends every package currently suspended by this Device Owner.
+ * Android does not clear package suspensions when [DevicePolicyManager.clearDeviceOwnerApp]
+ * is called, so failing to unsuspend first leaves apps permanently blocked.
+ */
+internal fun unsuspendAllPackages(
+    dpm: DevicePolicyManager,
+    admin: ComponentName,
+    installedPackages: List<String>
+) {
+    val suspended = installedPackages.filter { pkg ->
+        runCatching { dpm.isPackageSuspended(admin, pkg) }.getOrDefault(false)
+    }
+    if (suspended.isNotEmpty()) {
+        runCatching {
+            dpm.setPackagesSuspended(admin, suspended.toTypedArray(), false)
+        }.onFailure {
+            Timber.e(it, "Failed to unsuspend packages before clearing Device Owner")
+        }
+    }
+}
+
 /** Device-owner setup/state: Shizuku shell commands plus the [DevicePolicyManager] calls they unlock. */
 object DeviceOwnerRepository {
     private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
@@ -237,6 +259,15 @@ object DeviceOwnerRepository {
     /** Removes device-owner status, or requests it via Shizuku with setup bypass — returns the command output. */
     fun processDeviceOwnerPrivileges(remove: Boolean = false): String {
         if (remove && dpm.isAdminActive(adminName)) {
+            if (dpm.isDeviceOwnerApp(packageName)) {
+                val installedPackages = runCatching {
+                    context.packageManager.getInstalledPackages(0).map { it.packageName }
+                }.getOrElse {
+                    Timber.e(it, "Failed to enumerate installed packages before clearing Device Owner")
+                    emptyList()
+                }
+                unsuspendAllPackages(dpm, adminName, installedPackages)
+            }
             dpm.clearDeviceOwnerApp(packageName)
             return ""
         }
