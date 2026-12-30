@@ -93,7 +93,7 @@ Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app
 |---|---|
 | 🛡️ **Device Owner restrictions** | Block VPNs, private DNS changes, factory reset, app installs, USB debugging and dozens more `UserManager` policies. |
 | 🧠 **On-device visual blocking** | A local TensorFlow Lite model detects explicit images and video on screen and closes the app. Nothing is uploaded. |
-| ⌨️ **Word blocking** | Erases forbidden words as they're typed, or closes the app when they appear anywhere on screen. |
+| ⌨️ **Word blocking** | Blocks forbidden words when you submit a query or close the keyboard, or closes the app when they appear anywhere on screen. |
 | 🚨 **Impulse lock** | A panic button on the lock screen that locks Déchaîner (and chosen apps) for 15 minutes to 6 hours, resistant to clock changes. |
 | 🍅 **Focus mode** | Pomodoro sessions that suspend distracting apps during each focus period and give them back on breaks. |
 | ⏱️ **Time limits and windows** | Daily limits per app or group, per weekday, allowed time windows, reopening cooldowns and usage warnings. |
@@ -127,7 +127,8 @@ Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app
 - Allowed time windows, outside of which an app can't be opened.
 - Optional usage warnings as notifications, in as many stages as you want, before a limit runs out.
 - A minimum cooldown before an app can be reopened.
-- Automatically suspends apps rated 18+ or flagged with explicit content, checked against the Play Store's content rating page when an app is installed or first opened.
+- Automatically suspends apps on the curated blocklist (including any app that handles `tg://` Telegram or Reddit links).
+- Optional (off by default): automatically suspends apps rated 18+ or flagged with explicit content, checked against `play.google.com` when an app is installed or first opened.
 - Automatically blocks torrent apps (detected by their ability to handle magnet links or `.torrent` files).
 
 </details>
@@ -135,7 +136,7 @@ Both are granted once, during setup, through [Shizuku](https://shizuku.rikka.app
 <details>
 <summary><b>Word blocking</b></summary>
 
-- **Active blocking:** erases a forbidden word as it's typed into a selected app and shows a block screen.
+- **Active blocking:** monitors typed input in selected apps and shows a block screen when a forbidden word is submitted or the keyboard/input focus closes (avoiding unintended blocks mid-typing).
 - **Passive blocking:** scans on-screen text (not just typed input) per app, useful for search results and feeds, and closes the app when a configured word appears anywhere on screen.
 
 </details>

@@ -12,7 +12,7 @@ Déchaîner provides two distinct text filtering mechanisms:
 
 | Feature | How It Works | Trigger Action | Best Use Case |
 |---------|--------------|----------------|---------------|
-| **Active Blocking** | Monitors keystrokes as you type in text input fields. | Erases the forbidden word in real time and shows a blue block screen (`BlockedWordActivity`). | Search bars, messaging inputs, browser address bars. |
+| **Active Blocking** | Monitors text typed in input fields and evaluates it when you submit, leave focus, or close the keyboard (avoiding unintended blocks mid-typing). | Blocks the app and shows a block screen (`BlockedWordActivity`). | Search bars, messaging inputs, browser address bars. |
 | **Passive Blocking** | Scans visible text elements across the whole screen (titles, feeds, comments). | Intercepts the screen and exits the app when a forbidden word is detected. | Feeds, search recommendation lists, unmoderated community boards. |
 
 ---
@@ -31,7 +31,7 @@ Active blocking monitors what you type into selected apps:
    webcam
    ```
 4. Save the list.
-5. **Testing**: Open a monitored app and type one of the words into any text box. Déchaîner will erase the characters as they appear and present the blue block screen with the detected word.
+5. **Testing**: Open a monitored app, type one of the words into a text box, and submit or close the keyboard. Déchaîner will detect the forbidden word and present the block screen with the detected word.
 
 ---
 
