@@ -22,6 +22,7 @@ import io.github.warleysr.dechainer.data.CuratedBlockedApps
 import io.github.warleysr.dechainer.data.DeviceOwnerRepository
 import io.github.warleysr.dechainer.data.FocusMode
 import io.github.warleysr.dechainer.data.NonCompliantBrowsers
+import io.github.warleysr.dechainer.data.PatchedApkEnforcer
 import io.github.warleysr.dechainer.data.QuarantineManager
 import io.github.warleysr.dechainer.data.TrustedApps
 import io.github.warleysr.dechainer.data.TrustedAppsPause
@@ -157,6 +158,10 @@ class DechainerApplication : Application() {
 
         applicationScope.launch {
             CuratedBlockedApps.syncIfNeeded(this@DechainerApplication)
+        }
+
+        applicationScope.launch {
+            PatchedApkEnforcer.syncRulesIfNeeded(this@DechainerApplication)
         }
 
         QuarantineManager.expireDueQuarantines(this)

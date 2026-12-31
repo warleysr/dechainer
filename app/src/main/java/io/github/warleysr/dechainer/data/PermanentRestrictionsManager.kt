@@ -25,6 +25,7 @@ object PermanentRestrictionsManager {
     const val KEY_BLOCKED_ACTIVITIES = "blocked_activities"
     const val KEY_BLOCK_TORRENTS = "block_torrents"
     const val KEY_QUARANTINE_MODE = "quarantine_mode"
+    const val KEY_PATCHED_APK_ENFORCER = "patched_apk_enforcer"
     const val KEY_BROWSER_RESTRICTIONS = "browser_restrictions"
     const val KEY_DNS_SETTINGS = "dns_settings"
     const val KEY_IMPULSE_LOCK = "impulse_lock"
@@ -87,6 +88,12 @@ object PermanentRestrictionsManager {
             key = KEY_QUARANTINE_MODE,
             titleRes = R.string.quarantine_mode,
             descRes = R.string.quarantine_mode_desc
+        ),
+        FeatureOption(
+            key = KEY_PATCHED_APK_ENFORCER,
+            titleRes = R.string.patched_apk_enforcer,
+            descRes = R.string.patched_apk_enforcer_desc,
+            requiresDeviceOwner = true
         ),
         FeatureOption(
             key = KEY_IMPULSE_LOCK,
@@ -300,6 +307,11 @@ object PermanentRestrictionsManager {
                         }
                         if (!QuarantineManager.isEnabled(context)) {
                             QuarantineManager.setEnabled(context, true)
+                        }
+                    }
+                    KEY_PATCHED_APK_ENFORCER -> {
+                        if (!PatchedApkEnforcer.isEnabled(context)) {
+                            PatchedApkEnforcer.setEnabled(context, true)
                         }
                     }
                     KEY_COLOR_FILTER_SETTINGS -> {

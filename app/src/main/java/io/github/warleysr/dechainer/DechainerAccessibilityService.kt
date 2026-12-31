@@ -51,6 +51,7 @@ import io.github.warleysr.dechainer.activities.TimeUpActivity
 import io.github.warleysr.dechainer.data.AccessibilityBootProtection
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
+import io.github.warleysr.dechainer.data.PatchedApkEnforcer
 import io.github.warleysr.dechainer.data.AppBackgroundMediaSettings
 import io.github.warleysr.dechainer.data.AppGroupRepository
 import io.github.warleysr.dechainer.data.AppRepository
@@ -247,16 +248,37 @@ class DechainerAccessibilityService : AccessibilityService() {
     // before executing a block, filtering out transient single-frame false alarms.
     private var pendingNsfwViolationPkg: String? = null
     private var pendingNsfwViolationTimestamp = 0L
+    private val inFlightPatchChecks = java.util.Collections.synchronizedSet(HashSet<String>())
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != Intent.ACTION_PACKAGE_ADDED) return
             val packageName = intent.data?.encodedSchemeSpecificPart ?: return
             browserRestrictionsSupportCache.remove(packageName)
+            PatchedApkEnforcer.invalidatePackageCache(packageName)
 
             val isUpdate = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
             if (!isUpdate) {
                 AppRepository.reapplyHiddenIfNeeded(packageName)
+            }
+
+            if (PatchedApkEnforcer.isEnabled(applicationContext)) {
+                serviceScope.launch(Dispatchers.IO) {
+                    val evaluations = PatchedApkEnforcer.evaluatePackage(applicationContext, packageName)
+                    val violation = evaluations.firstOrNull { !it.isCompliant }
+                    if (violation != null) {
+                        Timber.w(
+                            "PatchedApkEnforcer: suspending $packageName for rule '${violation.rule.name}' (${violation.result.status})"
+                        )
+                        withContext(Dispatchers.Main) {
+                            suspendPackage(
+                                packageName,
+                                reason = SuspensionReason.MISSING_REQUIRED_PATCH,
+                                details = "${violation.rule.name} (${violation.result.status.name})"
+                            )
+                        }
+                    }
+                }
             }
 
             if (AppRepository.isManuallyUnsuspended(packageName)) {
@@ -875,16 +897,35 @@ class DechainerAccessibilityService : AccessibilityService() {
             app.startActivity(Intent(app, AccessibilityRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
 
+        fun suspendNonCompliantPatchedApps(
+            context: Context,
+            evaluations: List<PatchedApkEnforcer.PackageEvaluation>
+        ): Int {
+            val violations = evaluations.filter { !it.isCompliant }.distinctBy { it.packageName }
+            var suspendedCount = 0
+            for (violation in violations) {
+                val count = suspendPackages(
+                    context = context,
+                    packages = arrayOf(violation.packageName),
+                    suspend = true,
+                    reason = SuspensionReason.MISSING_REQUIRED_PATCH,
+                    details = "${violation.rule.name} (${violation.result.status.name})"
+                )
+                suspendedCount += count
+            }
+            return suspendedCount
+        }
+
         private fun suspendPackages(
             context: Context,
             packages: Array<String>,
             suspend: Boolean = true,
             reason: SuspensionReason? = null,
             details: String? = null
-        ) {
-            val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return
+        ): Int {
+            val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return 0
             val admin = ComponentName(context, DechainerDeviceAdminReceiver::class.java)
-            if (!dpm.isAdminActive(admin)) return
+            if (!dpm.isAdminActive(admin)) return 0
 
             val eligiblePackages = packages.filter { pkg ->
                 if (suspend) {
@@ -903,21 +944,28 @@ class DechainerAccessibilityService : AccessibilityService() {
                 }
             }.toTypedArray()
 
-            if (eligiblePackages.isEmpty()) return
+            if (eligiblePackages.isEmpty()) return 0
 
-            dpm.setPackagesSuspended(admin, eligiblePackages, suspend)
+            val failed = dpm.setPackagesSuspended(admin, eligiblePackages, suspend).orEmpty().toSet()
+            val succeeded = eligiblePackages.filter { it !in failed }
+            if (failed.isNotEmpty()) {
+                Timber.w("setPackagesSuspended($suspend) failed for: $failed")
+            }
+            if (succeeded.isEmpty()) return 0
+
             // Suspension changed outside AppRepository, so the cached AppItem list is now stale.
             // Without this the Apps tab keeps showing the pre-suspension state (e.g. "Suspend" on an
             // app the 18+ / browser / torrent rules just suspended).
             AppRepository.invalidateCache()
             if (suspend && reason != null) {
-                eligiblePackages.forEach { pkg ->
+                succeeded.forEach { pkg ->
                     SuspensionLogRepository.log(context, pkg, reason, details)
                     if (reason.isInstallationBlock) {
                         QuarantineManager.confirmQuarantine(context, pkg)
                     }
                 }
             }
+            return succeeded.size
         }
 
         private const val SCREEN_BLOCK_DEBOUNCE_MS = 450L
@@ -1354,6 +1402,7 @@ class DechainerAccessibilityService : AccessibilityService() {
             persistUsageDelta(delta)
         }
         startTracking(newPackage)
+        checkPatchedApkOnForeground(newPackage)
         if (hasAnyBackgroundMediaTrackingEnabled() && backgroundMediaMonitor?.isStarted() == false) {
             syncBackgroundMediaMonitor()
         }
@@ -1364,6 +1413,39 @@ class DechainerAccessibilityService : AccessibilityService() {
             warmUpNsfwDetector()
         }
         syncVisualBlockingScreenshotRestriction()
+    }
+
+    private fun checkPatchedApkOnForeground(pkg: String) {
+        if (pkg == packageName || pkg == SYSTEM_UI_PACKAGE) return
+        if (!PatchedApkEnforcer.isEnabled(applicationContext)) return
+        if (PatchedApkEnforcer.isCachedCompliant(applicationContext, pkg)) return
+        if (!inFlightPatchChecks.add(pkg)) return
+
+        serviceScope.launch(Dispatchers.IO) {
+            try {
+                val evaluations = PatchedApkEnforcer.evaluatePackage(applicationContext, pkg)
+                val violation = evaluations.firstOrNull { !it.isCompliant }
+                if (violation == null) {
+                    PatchedApkEnforcer.markCachedCompliant(applicationContext, pkg)
+                } else {
+                    Timber.w(
+                        "PatchedApkEnforcer (foreground): suspending $pkg for rule '${violation.rule.name}' (${violation.result.status})"
+                    )
+                    withContext(Dispatchers.Main) {
+                        suspendPackage(
+                            pkg,
+                            reason = SuspensionReason.MISSING_REQUIRED_PATCH,
+                            details = "${violation.rule.name} (${violation.result.status.name})"
+                        )
+                        if (currentPackage == pkg) {
+                            performGlobalAction(GLOBAL_ACTION_HOME)
+                        }
+                    }
+                }
+            } finally {
+                inFlightPatchChecks.remove(pkg)
+            }
+        }
     }
 
     /**

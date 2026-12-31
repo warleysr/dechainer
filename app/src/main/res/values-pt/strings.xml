@@ -1022,6 +1022,46 @@
     <string name="session_limit_reached_description">Você atingiu o limite de %1$d min contínuos para %2$s.</string>
     <string name="session_warning_title">Sessão acabando</string>
     <string name="session_warning_message">%1$s restantes na sessão de %2$s</string>
+    <string name="suspension_reason_missing_patch">Patch Morphe obrigatório ausente</string>
+    <string name="patched_apk_enforcer">Forçar APK com patches</string>
+    <string name="patched_apk_enforcer_desc">Exige patches Morphe específicos em apps que suportam domínios configurados, independente do package name</string>
+    <string name="patched_apk_enforcer_explanation">Suspende automaticamente qualquer app instalado que suporte um domínio configurado (mesmo se patcheado com outro package name), a menos que o APK contenha o bytecode verificado e chamadas ativas do patch Morphe oficial obtido do GitHub.</string>
+    <string name="patched_apk_enforcer_enable">Ativar verificação de patches</string>
+    <string name="patched_apk_rules_header">Regras de patch</string>
+    <string name="patched_apk_rules_empty">Nenhuma regra configurada. Toque em "Adicionar regra" para exigir um patch Morphe para um domínio.</string>
+    <string name="patched_apk_add_rule">Adicionar regra de patch</string>
+    <string name="patched_apk_add_rule_short">Adicionar regra</string>
+    <string name="patched_apk_verify_now">Verificar agora</string>
+    <string name="patched_apk_advanced_options">Opções avançadas</string>
+    <string name="patched_apk_choose_patches_hint">Escolha quais patches deste pacote precisam estar ativos nos APKs compatíveis.</string>
+    <string name="patched_apk_inline_unverifiable">Patch inline (sem extensão .mpe verificável)</string>
+    <string name="patched_apk_back">Voltar</string>
+    <string name="patched_apk_choose_app">Selecione o aplicativo (v%1$s)</string>
+    <string name="patched_apk_choose_app_hint">Este pacote contém patches para vários aplicativos. Escolha um app para filtrar os patches.</string>
+    <string name="patched_apk_app_patch_count">%1$d verificáveis / %2$d patches no total</string>
+    <string name="patched_apk_last_scan_header">Resultado da última verificação</string>
+    <string name="patched_apk_status_compliant">Conforme</string>
+    <string name="patched_apk_status_non_compliant">Irregular</string>
+    <string name="patched_apk_search_patches">Pesquisar patches…</string>
+    <string name="patched_apk_search_no_results">Nenhum patch encontrado para a pesquisa</string>
+    <string name="patched_apk_sync_rule">Sincronizar versões do patch</string>
+    <string name="patched_apk_sync_success">Impressões digitais do patch atualizadas</string>
+    <string name="patched_apk_sync_failed">Não foi possível sincronizar o pacote de patch</string>
+    <string name="patched_apk_rule_domains">Domínios: %1$s</string>
+    <string name="patched_apk_rule_patch_meta">Extensão: %1$s · %2$d patch(es) · v%3$s (%4$d aceitas)</string>
+    <string name="patched_apk_field_domains">Domínios alvo (ex: reddit.com)</string>
+    <string name="patched_apk_field_source_url">Repo Morphe no GitHub ou URL .mpp</string>
+    <string name="patched_apk_field_name">Nome da regra (opcional)</string>
+    <string name="patched_apk_field_dex_markers">Marcadores DEX opcionais</string>
+    <string name="patched_apk_field_dex_markers_hint">Detecta clones que removam deep links do manifest</string>
+    <string name="patched_apk_fetch_patches">Buscar patches</string>
+    <string name="patched_apk_choose_patches">Selecione os patches obrigatórios (v%1$s):</string>
+    <string name="patched_apk_error_missing_fields">Informe ao menos um domínio (ou marcador DEX) e a URL do patch</string>
+    <string name="patched_apk_error_no_extensions">Este bundle não possui extensão .mpe verificável</string>
+    <string name="patched_apk_error_fetch_failed">Falha ao baixar o pacote de patch</string>
+    <string name="patched_apk_scan_none_matched">Nenhum app instalado correspondeu às regras</string>
+    <string name="patched_apk_scan_summary">%1$d em conformidade, %2$d sem o patch obrigatório</string>
+    <string name="patched_apk_scan_summary_suspended">%1$d em conformidade, %2$d irregulares (%3$d suspensos)</string>
 </resources>
 
 

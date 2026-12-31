@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.ImageSearch
@@ -550,6 +551,32 @@ fun ConfigTab(
                     supportingText = quarantineDesc,
                     trailingContent = chevron,
                     onClick = { navViewModel.navigateTo("quarantine_mode") }
+                )
+            }
+        }
+        val patchedApkTitle = stringResource(R.string.patched_apk_enforcer)
+        val patchedApkDesc = stringResource(R.string.patched_apk_enforcer_desc)
+        if (matches(patchedApkTitle, patchedApkDesc)) {
+            add {
+                SettingsGroupItem(
+                    icon = Icons.Outlined.Extension,
+                    headline = {
+                        ConfigHeadline(
+                            patchedApkTitle,
+                            PermanentRestrictionsManager.KEY_PATCHED_APK_ENFORCER in permanentKeys
+                        )
+                    },
+                    supportingText = patchedApkDesc,
+                    trailingContent = chevron,
+                    onClick = {
+                        if (!viewModel.isDeviceOwner()) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(ownerPrivilegesFirstMsg)
+                            }
+                            return@SettingsGroupItem
+                        }
+                        navViewModel.navigateTo("patched_apk_enforcer")
+                    }
                 )
             }
         }

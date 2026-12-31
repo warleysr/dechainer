@@ -1033,6 +1033,46 @@
     <string name="session_limit_reached_description">You reached the %1$d min continuous session limit for %2$s.</string>
     <string name="session_warning_title">Session ending soon</string>
     <string name="session_warning_message">%1$s left in your %2$s session</string>
+    <string name="suspension_reason_missing_patch">Missing required Morphe patch</string>
+    <string name="patched_apk_enforcer">Enforce patched APKs</string>
+    <string name="patched_apk_enforcer_desc">Require specific Morphe patches on apps handling configured domains, regardless of package name</string>
+    <string name="patched_apk_enforcer_explanation">Automatically suspends any installed app that handles a configured domain (even if repackaged with a different package name) unless its APK contains the verified bytecode and active call sites of the required Morphe patch fetched from GitHub.</string>
+    <string name="patched_apk_enforcer_enable">Enable patch enforcement</string>
+    <string name="patched_apk_rules_header">Patch rules</string>
+    <string name="patched_apk_rules_empty">No patch rules configured yet. Tap "Add rule" to require a Morphe patch for a domain.</string>
+    <string name="patched_apk_add_rule">Add patch rule</string>
+    <string name="patched_apk_add_rule_short">Add rule</string>
+    <string name="patched_apk_verify_now">Verify now</string>
+    <string name="patched_apk_advanced_options">Advanced options</string>
+    <string name="patched_apk_choose_patches_hint">Choose which patches from this bundle must be active in matching APKs.</string>
+    <string name="patched_apk_inline_unverifiable">Inline patch (no verifiable .mpe extension)</string>
+    <string name="patched_apk_back">Back</string>
+    <string name="patched_apk_choose_app">Select target app (v%1$s)</string>
+    <string name="patched_apk_choose_app_hint">This bundle contains patches for multiple apps. Choose which app to filter patches for.</string>
+    <string name="patched_apk_app_patch_count">%1$d verifiable / %2$d total patches</string>
+    <string name="patched_apk_last_scan_header">Last scan results</string>
+    <string name="patched_apk_status_compliant">Compliant</string>
+    <string name="patched_apk_status_non_compliant">Non-compliant</string>
+    <string name="patched_apk_search_patches">Search patches…</string>
+    <string name="patched_apk_search_no_results">No patches match your search</string>
+    <string name="patched_apk_sync_rule">Sync patch versions</string>
+    <string name="patched_apk_sync_success">Patch fingerprints updated</string>
+    <string name="patched_apk_sync_failed">Could not sync patch bundle</string>
+    <string name="patched_apk_rule_domains">Domains: %1$s</string>
+    <string name="patched_apk_rule_patch_meta">Extension: %1$s · %2$d patch(es) · v%3$s (%4$d accepted)</string>
+    <string name="patched_apk_field_domains">Target domains (e.g. reddit.com)</string>
+    <string name="patched_apk_field_source_url">Morphe GitHub repo or .mpp URL</string>
+    <string name="patched_apk_field_name">Rule name (optional)</string>
+    <string name="patched_apk_field_dex_markers">Fallback DEX markers (optional)</string>
+    <string name="patched_apk_field_dex_markers_hint">Catches clones that strip deep links from the manifest</string>
+    <string name="patched_apk_fetch_patches">Fetch patches</string>
+    <string name="patched_apk_choose_patches">Select required patches (v%1$s):</string>
+    <string name="patched_apk_error_missing_fields">Enter at least one domain (or DEX marker) and a patch source URL</string>
+    <string name="patched_apk_error_no_extensions">This bundle has no verifiable .mpe extension DEX</string>
+    <string name="patched_apk_error_fetch_failed">Failed to fetch patch bundle</string>
+    <string name="patched_apk_scan_none_matched">No installed apps matched the configured rules</string>
+    <string name="patched_apk_scan_summary">%1$d compliant, %2$d missing required patch</string>
+    <string name="patched_apk_scan_summary_suspended">%1$d compliant, %2$d non-compliant (%3$d suspended)</string>
 </resources>
 
 

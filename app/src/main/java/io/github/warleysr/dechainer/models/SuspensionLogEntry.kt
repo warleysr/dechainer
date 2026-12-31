@@ -7,6 +7,7 @@ enum class SuspensionReason(val titleResId: Int) {
     TORRENT_APP(R.string.suspension_reason_torrent),
     RATED_18_PLUS(R.string.suspension_reason_18_plus),
     CURATED_BLOCKLIST(R.string.suspension_reason_curated_blocklist),
+    MISSING_REQUIRED_PATCH(R.string.suspension_reason_missing_patch),
     VISUAL_BLOCKING(R.string.suspension_reason_visual_blocking),
     BLOCKED_WORDS(R.string.suspension_reason_blocked_words),
     IMPULSE_LOCK(R.string.suspension_reason_impulse),
