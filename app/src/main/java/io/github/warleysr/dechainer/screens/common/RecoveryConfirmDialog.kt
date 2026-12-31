@@ -90,20 +90,14 @@ fun RecoveryConfirmDialog(
 private val ALPHABET = ('A'..'Z').toList()
 
 /**
- * Builds a 4x4 grid (16 cells) where [correctChar] occupies a random position and the remaining
- * 15 cells are filled with distinct random letters (different from [correctChar]).
+ * Builds a shuffled list of all 26 uppercase letters without consulting the stored recovery code,
+ * ensuring the keypad layout cannot leak any information about the expected characters.
  */
-private fun buildGrid(correctChar: Char): List<Char> {
-    val pool = (ALPHABET - correctChar).shuffled().take(15).toMutableList()
-    pool.add(correctChar)
-    pool.shuffle()
-    return pool
-}
+private fun buildShuffledAlphabet(): List<Char> = ALPHABET.shuffled()
 
 /**
- * Recovery dialog that presents a 4x4 shuffle keyboard.
- * Only one cell per row contains the character at the current code position.
- * The entire grid reshuffles after every tap.
+ * Recovery dialog that presents a full 26-letter shuffled keyboard.
+ * The entire keyboard reshuffles after every tap without depending on the recovery code.
  */
 @Composable
 private fun ShuffleKeyboardRecoveryDialog(
@@ -112,10 +106,7 @@ private fun ShuffleKeyboardRecoveryDialog(
 ) {
     var code by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
-
-    val context = LocalContext.current
-    var recoveryCode by remember { mutableStateOf(SecurityManager.getRecoveryCode(context)) }
-    var grid by remember { mutableStateOf(buildGrid(recoveryCode?.get(code.length.coerceAtMost(15)) ?: 'X')) }
+    var keys by remember { mutableStateOf(buildShuffledAlphabet()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -143,22 +134,27 @@ private fun ShuffleKeyboardRecoveryDialog(
                     )
                 }
 
-                // 4 x 4 grid
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (row in 0 until 4) {
+                // Full 26-letter shuffled grid (4 rows of 6 + 1 centered row of 2)
+                val rows = remember(keys) { keys.chunked(6) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (rowLetters in rows) {
+                        val missing = 6 - rowLetters.size
+                        val leadingSpacers = missing / 2
+                        val trailingSpacers = missing - leadingSpacers
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            for (col in 0 until 4) {
-                                val index = row * 4 + col
-                                val letter = grid[index]
+                            repeat(leadingSpacers) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                            for (letter in rowLetters) {
                                 OutlinedButton(
                                     onClick = {
                                         if (code.length < 16) {
                                             code += letter
                                             isError = false
-                                            grid = buildGrid(recoveryCode?.get(code.length.coerceAtMost(15)) ?: 'X')
+                                            keys = buildShuffledAlphabet()
                                         }
                                     },
                                     modifier = Modifier.weight(1f).aspectRatio(1f),
@@ -170,10 +166,13 @@ private fun ShuffleKeyboardRecoveryDialog(
                                 ) {
                                     Text(
                                         text = letter.toString(),
-                                        fontSize = 16.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
+                            }
+                            repeat(trailingSpacers) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -185,7 +184,7 @@ private fun ShuffleKeyboardRecoveryDialog(
                         onClick = {
                             code = code.dropLast(1)
                             isError = false
-                            grid = buildGrid(recoveryCode?.get(code.length.coerceAtMost(15)) ?: 'X')
+                            keys = buildShuffledAlphabet()
                         }
                     ) {
                         Text(stringResource(R.string.shuffle_keyboard_backspace))
