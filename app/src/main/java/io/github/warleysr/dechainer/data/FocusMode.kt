@@ -78,6 +78,8 @@ object FocusMode {
     private const val KEY_PHASE = "phase"
     private const val KEY_PHASE_START_RTC = "phase_start_rtc"
     private const val KEY_PHASE_START_ELAPSED = "phase_start_elapsed"
+    private const val KEY_PHASE_ACCUMULATED = "phase_accumulated"
+    private const val KEY_PHASE_LAST_ELAPSED = "phase_last_elapsed"
     private const val KEY_PHASE_DURATION = "phase_duration"
     private const val KEY_PHASE_BOOT_COUNT = "phase_boot_count"
     private const val KEY_PAUSED_REMAINING = "paused_remaining"
@@ -248,13 +250,13 @@ object FocusMode {
         val p = prefs(context)
         if (!p.contains(KEY_PAUSED_REMAINING)) return
         val remaining = p.getLong(KEY_PAUSED_REMAINING, 0L)
-        val elapsedSoFar = p.getLong(KEY_PHASE_DURATION, 0L) - remaining
-        // Re-anchor the start so the phase ends `remaining` from now and the progress picks up where it was.
+        val elapsedSoFar = (p.getLong(KEY_PHASE_DURATION, 0L) - remaining).coerceAtLeast(0L)
+        // Re-anchor monotonic tracking so the phase ends `remaining` from now.
         p.edit {
             remove(KEY_PAUSED_REMAINING)
             remove(KEY_PAUSE_RELEASES)
-            putLong(KEY_PHASE_START_RTC, System.currentTimeMillis() - elapsedSoFar)
-            putLong(KEY_PHASE_START_ELAPSED, SystemClock.elapsedRealtime() - elapsedSoFar)
+            putLong(KEY_PHASE_ACCUMULATED, elapsedSoFar)
+            putLong(KEY_PHASE_LAST_ELAPSED, SystemClock.elapsedRealtime())
             putInt(KEY_PHASE_BOOT_COUNT, bootCount(context))
         }
         sync(context)
@@ -266,6 +268,8 @@ object FocusMode {
             remove(KEY_PHASE)
             remove(KEY_PHASE_START_RTC)
             remove(KEY_PHASE_START_ELAPSED)
+            remove(KEY_PHASE_ACCUMULATED)
+            remove(KEY_PHASE_LAST_ELAPSED)
             remove(KEY_PHASE_DURATION)
             remove(KEY_PHASE_BOOT_COUNT)
             remove(KEY_PAUSED_REMAINING)
@@ -340,30 +344,38 @@ object FocusMode {
             remove(KEY_PAUSED_REMAINING)
             remove(KEY_PAUSE_RELEASES)
             putString(KEY_PHASE, phase.name)
-            putLong(KEY_PHASE_START_RTC, System.currentTimeMillis())
-            putLong(KEY_PHASE_START_ELAPSED, SystemClock.elapsedRealtime())
+            putLong(KEY_PHASE_ACCUMULATED, 0L)
+            putLong(KEY_PHASE_LAST_ELAPSED, SystemClock.elapsedRealtime())
             putLong(KEY_PHASE_DURATION, minutes * 60_000L)
             putInt(KEY_PHASE_BOOT_COUNT, bootCount(context))
         }
     }
 
-    // After a reboot only the wall clock is left; re-anchoring on the new boot hands back to elapsed realtime.
+    // Accumulate monotonic uptime only; never trust the editable wall clock across reboots.
     private fun remainingMillis(context: Context): Long {
         val p = prefs(context)
         val duration = p.getLong(KEY_PHASE_DURATION, 0L)
-        val startElapsed = p.getLong(KEY_PHASE_START_ELAPSED, 0L)
         val nowElapsed = SystemClock.elapsedRealtime()
+        val currentBoot = bootCount(context)
+        val savedBoot = p.getInt(KEY_PHASE_BOOT_COUNT, -1)
 
-        if (p.getInt(KEY_PHASE_BOOT_COUNT, -1) == bootCount(context)) {
-            return startElapsed + duration - nowElapsed
+        val accumulated = p.getLong(KEY_PHASE_ACCUMULATED, 0L).coerceAtLeast(0L)
+        val lastElapsed = if (p.contains(KEY_PHASE_LAST_ELAPSED)) {
+            p.getLong(KEY_PHASE_LAST_ELAPSED, nowElapsed)
+        } else {
+            p.getLong(KEY_PHASE_START_ELAPSED, nowElapsed)
         }
 
-        val remaining = p.getLong(KEY_PHASE_START_RTC, 0L) + duration - System.currentTimeMillis()
+        val sameBoot = savedBoot == currentBoot && nowElapsed >= lastElapsed
+        val diff = if (sameBoot) nowElapsed - lastElapsed else nowElapsed
+        val updatedAccumulated = accumulated + diff
+
         p.edit {
-            putLong(KEY_PHASE_START_ELAPSED, nowElapsed + remaining - duration)
-            putInt(KEY_PHASE_BOOT_COUNT, bootCount(context))
+            putLong(KEY_PHASE_ACCUMULATED, updatedAccumulated)
+            putLong(KEY_PHASE_LAST_ELAPSED, nowElapsed)
+            putInt(KEY_PHASE_BOOT_COUNT, currentBoot)
         }
-        return remaining
+        return duration - updatedAccumulated
     }
 
     private fun bootCount(context: Context): Int =

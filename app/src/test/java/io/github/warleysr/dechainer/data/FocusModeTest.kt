@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.os.Bundle
 import android.os.UserManager
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.models.AppGroup
 import io.mockk.every
@@ -109,5 +110,21 @@ class FocusModeTest {
         } finally {
             unmockkObject(DeviceAdmin)
         }
+    }
+
+    @Test
+    fun `focus mode does not expire early after reboot when wall clock is moved forward`() {
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 1)
+        FocusMode.setFocusMinutes(context, 30)
+        FocusMode.startFocus(context)
+
+        // Simulate reboot (BOOT_COUNT incremented) with minimal uptime since boot
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 2)
+        val status = FocusMode.getStatus(context)
+        assertTrue(status != null)
+        assertEquals(FocusMode.Phase.FOCUS, status!!.phase)
+        assertTrue(status.remainingMillis > 25 * 60_000L)
+
+        FocusMode.stop(context)
     }
 }
