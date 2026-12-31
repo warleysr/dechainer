@@ -62,6 +62,7 @@ fun PatchedApkEnforcerScreen() {
     val recoveryGate = rememberRecoveryGate(PermanentRestrictionsManager.KEY_PATCHED_APK_ENFORCER)
 
     var enabled by remember { mutableStateOf(PatchedApkEnforcer.isEnabled(context)) }
+    var autoSync by remember { mutableStateOf(PatchedApkEnforcer.isAutoSyncEnabled(context)) }
     var rules by remember { mutableStateOf(PatchedApkEnforcer.getRules(context)) }
     var showAddDialog by remember { mutableStateOf(false) }
     var isScanning by remember { mutableStateOf(false) }
@@ -145,6 +146,24 @@ fun PatchedApkEnforcerScreen() {
                                         runScan(suspendViolations = true)
                                     }
                                 }
+                            }
+                        )
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.patched_apk_auto_sync)) },
+                    supportingContent = { Text(stringResource(R.string.patched_apk_auto_sync_desc)) },
+                    leadingContent = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
+                    trailingContent = {
+                        Switch(
+                            checked = autoSync,
+                            onCheckedChange = { checked ->
+                                autoSync = checked
+                                PatchedApkEnforcer.setAutoSyncEnabled(context, checked)
                             }
                         )
                     }
@@ -493,6 +512,11 @@ private fun AddPatchedApkRuleDialog(
                             placeholder = { Text("warleysr/reddit-nsfw-blocker") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = stringResource(R.string.patched_apk_network_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Row(

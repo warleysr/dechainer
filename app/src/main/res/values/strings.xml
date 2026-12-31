@@ -1055,6 +1055,9 @@
     <string name="patched_apk_status_non_compliant">Non-compliant</string>
     <string name="patched_apk_search_patches">Search patches…</string>
     <string name="patched_apk_search_no_results">No patches match your search</string>
+    <string name="patched_apk_auto_sync">Auto-sync patch versions</string>
+    <string name="patched_apk_auto_sync_desc">Periodically checks configured patch source URLs (once a day) so new releases of your patches are accepted automatically</string>
+    <string name="patched_apk_network_notice">The .mpp bundle will be downloaded in memory from the source URL above solely to read patch metadata and SHA-256 bytecode hashes. No external code is saved or executed.</string>
     <string name="patched_apk_sync_rule">Sync patch versions</string>
     <string name="patched_apk_sync_success">Patch fingerprints updated</string>
     <string name="patched_apk_sync_failed">Could not sync patch bundle</string>

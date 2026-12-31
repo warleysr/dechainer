@@ -27,6 +27,7 @@ object PatchedApkEnforcer {
 
     internal const val PREFS_NAME = "patched_apk_enforcer_prefs"
     private const val KEY_ENABLED = "patched_apk_enforcer_enabled"
+    private const val KEY_AUTO_SYNC = "patched_apk_enforcer_auto_sync"
     private const val KEY_RULES = "patched_apk_enforcer_rules"
     private const val KEY_LAST_SYNC = "patched_apk_enforcer_last_sync"
 
@@ -111,6 +112,16 @@ object PatchedApkEnforcer {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit { putBoolean(KEY_ENABLED, enabled) }
         invalidateAllCache()
+    }
+
+    fun isAutoSyncEnabled(context: Context): Boolean {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_AUTO_SYNC, true)
+    }
+
+    fun setAutoSyncEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit { putBoolean(KEY_AUTO_SYNC, enabled) }
     }
 
     fun getRules(context: Context): List<PatchedApkRule> {
@@ -239,6 +250,7 @@ object PatchedApkEnforcer {
      * previously accepted versions so already-installed patched APKs keep working.
      */
     fun syncRulesIfNeeded(context: Context, force: Boolean = false): Int {
+        if (!force && !isAutoSyncEnabled(context)) return 0
         val rules = getRules(context)
         if (rules.isEmpty()) return 0
 

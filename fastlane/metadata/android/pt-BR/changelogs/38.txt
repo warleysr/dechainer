@@ -1,0 +1,4 @@
+- Adicionado "Forçar APK com patches": exige patches Morphe verificados em apps que suportam domínios configurados (independente do package name), com inspeção automática de .mpp e verificação em tempo real ao abrir apps
+- Adicionadas notificações explicando o motivo quando um app é suspenso automaticamente
+- Melhorias no Modo Quarentena e no fluxo opt-in da verificação da Play Store
+- Traduções completas em todos os idiomas suportados

@@ -1,0 +1,4 @@
+- Added Enforce patched APKs: require verified Morphe patches on apps handling configured domains (regardless of package name), with automatic .mpp inspection and real-time foreground verification
+- Added notifications explaining why an app was automatically suspended
+- Improved Quarantine mode and Play Store rating check opt-in flow
+- Added full translations across all supported languages

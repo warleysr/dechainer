@@ -414,36 +414,6 @@ class PatchedApkEnforcerTest {
         assertTrue(redditPatches.first().verifiable)
     }
 
-    @Test
-    fun realRedditNsfwBlockerMpp_extractsExactNamesDescriptionsAndRedditApp() {
-        val mppFile = File("C:\\Users\\safe\\.gemini\\antigravity\\brain\\a00d675b-b5c1-44c2-b706-37c758a7433b\\scratch\\patches-1.3.1.mpp")
-        org.junit.Assume.assumeTrue("Local scratch .mpp not present", mppFile.isFile)
-
-        val inspected = MorphePatchFetcher.inspectMppContents(mppFile.readBytes())
-        val bundle = MorphePatchFetcher.FetchedBundle(
-            normalizedSourceUrl = "https://github.com/warleysr/reddit-nsfw-blocker",
-            bundleVersion = "1.3.1",
-            downloadUrl = "https://example.com/patches-1.3.1.mpp",
-            extensions = inspected.extensions,
-            declaredPatchClasses = inspected.declaredPatchClasses,
-            patchMetadata = inspected.patchMetadata
-        )
-
-        val apps = bundle.listTargetApps()
-        assertEquals(1, apps.size)
-        assertEquals("com.reddit.frontpage", apps.first().app.packageName)
-        assertEquals("Reddit", apps.first().app.name)
-
-        val patches = bundle.listPatchesForApp("com.reddit.frontpage")
-        assertEquals(2, patches.size)
-        val nsfw = patches.first { it.displayName == "Block NSFW content" }
-        assertTrue(nsfw.verifiable)
-        assertTrue(nsfw.description!!.contains("Hides NSFW posts"))
-        val removeDl = patches.first { it.displayName == "Remove download option" }
-        assertFalse(removeDl.verifiable)
-        assertTrue(removeDl.description!!.contains("Removes all image and video download buttons"))
-    }
-
     /**
      * Constructs a minimal DEX defining multiple classes, where each entry in [classDefs] is
      * `(definedClassStringIdx, methodClassStringIdx, methodNameStringIdx)`.

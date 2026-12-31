@@ -1044,6 +1044,9 @@
     <string name="patched_apk_status_non_compliant">Irregular</string>
     <string name="patched_apk_search_patches">Pesquisar patches…</string>
     <string name="patched_apk_search_no_results">Nenhum patch encontrado para a pesquisa</string>
+    <string name="patched_apk_auto_sync">Sincronizar versões automaticamente</string>
+    <string name="patched_apk_auto_sync_desc">Consulta periodicamente (1x ao dia) as URLs das fontes configuradas para aceitar automaticamente novas versões dos patches</string>
+    <string name="patched_apk_network_notice">O arquivo .mpp será baixado em memória a partir da URL informada apenas para ler os metadados e os hashes SHA-256 do bytecode. Nenhum código externo é salvo ou executado.</string>
     <string name="patched_apk_sync_rule">Sincronizar versões do patch</string>
     <string name="patched_apk_sync_success">Impressões digitais do patch atualizadas</string>
     <string name="patched_apk_sync_failed">Não foi possível sincronizar o pacote de patch</string>
