@@ -247,4 +247,23 @@ class ApkUpdateInstallerTest {
         io.mockk.verify(exactly = 0) { mockInstaller.createSession(any()) }
         io.mockk.verify(exactly = 0) { mockInstaller.uninstall(any<String>(), any()) }
     }
+
+    @Test
+    fun `copyStreamBounded rejects streams exceeding maxBytes and accepts streams within limit`() {
+        val payload = ByteArray(1024) { it.toByte() }
+        val okOut = java.io.ByteArrayOutputStream()
+        ApkUpdateInstaller.copyStreamBounded(
+            input = java.io.ByteArrayInputStream(payload),
+            output = okOut,
+            maxBytes = 1024L
+        ) shouldBe true
+        okOut.size() shouldBe 1024
+
+        val overflowOut = java.io.ByteArrayOutputStream()
+        ApkUpdateInstaller.copyStreamBounded(
+            input = java.io.ByteArrayInputStream(payload),
+            output = overflowOut,
+            maxBytes = 512L
+        ) shouldBe false
+    }
 }

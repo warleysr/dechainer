@@ -11,11 +11,14 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.UserManager
+import android.provider.OpenableColumns
 import androidx.core.content.edit
 import io.github.warleysr.dechainer.models.SuspensionReason
 import io.github.warleysr.dechainer.notifications.ApkUpdateResultReceiver
 import io.github.warleysr.dechainer.security.SecurityManager
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * Lets an APK picked from the lock screen replace an app that is already installed, while new apps
@@ -35,6 +38,9 @@ object ApkUpdateInstaller {
 
     private const val INSTALL_REQUEST_DOWNGRADE = 0x00000080
     private const val INSTALL_ALLOW_DOWNGRADE = 0x00100000
+
+    internal const val MAX_APK_SIZE_BYTES = 512L * 1024L * 1024L
+    internal const val MAX_COPY_DURATION_MS = 30_000L
 
     private val unknownSourcesRestrictions = listOf(
         UserManager.DISALLOW_INSTALL_APPS,
@@ -85,15 +91,52 @@ object ApkUpdateInstaller {
     }
 
     fun inspect(context: Context, uri: Uri): Inspection {
+        val reportedSize = queryUriSize(context, uri)
+        if (reportedSize != null && reportedSize > MAX_APK_SIZE_BYTES) {
+            return Inspection.Invalid
+        }
+
         val dir = File(context.cacheDir, "apk_update").apply { mkdirs() }
         val file = File.createTempFile("update", ".apk", dir)
         val copied = runCatching {
             context.contentResolver.openInputStream(uri)!!.use { input ->
-                file.outputStream().use { input.copyTo(it) }
+                file.outputStream().use { output ->
+                    copyStreamBounded(input, output)
+                }
             }
-        }.isSuccess
+        }.getOrDefault(false)
         if (!copied) return Inspection.Invalid.also { file.delete() }
         return inspectFile(context, file)
+    }
+
+    private fun queryUriSize(context: Context, uri: Uri): Long? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (idx >= 0 && cursor.moveToFirst() && !cursor.isNull(idx)) {
+                cursor.getLong(idx)
+            } else {
+                null
+            }
+        }
+    }.getOrNull()
+
+    internal fun copyStreamBounded(
+        input: InputStream,
+        output: OutputStream,
+        maxBytes: Long = MAX_APK_SIZE_BYTES,
+        maxDurationMs: Long = MAX_COPY_DURATION_MS
+    ): Boolean {
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        val deadlineNanos = System.nanoTime() + maxDurationMs * 1_000_000L
+        while (true) {
+            if (System.nanoTime() > deadlineNanos) return false
+            val read = input.read(buffer)
+            if (read < 0) return true
+            total += read
+            if (total > maxBytes) return false
+            output.write(buffer, 0, read)
+        }
     }
 
     fun inspectFile(context: Context, file: File): Inspection {
