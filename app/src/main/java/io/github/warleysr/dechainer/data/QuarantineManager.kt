@@ -3,6 +3,7 @@ package io.github.warleysr.dechainer.data
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,7 +41,9 @@ object QuarantineManager {
         val startedAtMs: Long,
         val expiresAtMs: Long,
         val addedToVisual: Boolean,
-        val addedToBlockedWords: Boolean
+        val addedToBlockedWords: Boolean,
+        val accumulatedMs: Long = 0L,
+        val lastElapsedMs: Long = -1L
     )
 
     data class QuarantineHistoryEntry(
@@ -113,19 +116,21 @@ object QuarantineManager {
         context: Context,
         packageName: String,
         info: AppRatingInfo,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        nowElapsedMs: Long = SystemClock.elapsedRealtime()
     ): Boolean {
         if (!isEnabled(context)) return false
         if (packageName == context.packageName) return false
         if (!isEligible(info, isLocalGame(context, packageName))) return false
-        return startQuarantine(context, packageName, nowMs)
+        return startQuarantine(context, packageName, nowMs, nowElapsedMs)
     }
 
     @Synchronized
     fun startQuarantine(
         context: Context,
         packageName: String,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        nowElapsedMs: Long = SystemClock.elapsedRealtime()
     ): Boolean {
         val entries = getEntries(context).toMutableList()
         if (entries.any { it.packageName == packageName }) return false
@@ -139,7 +144,9 @@ object QuarantineManager {
                 startedAtMs = nowMs,
                 expiresAtMs = nowMs + QUARANTINE_DURATION_MS,
                 addedToVisual = addedToVisual,
-                addedToBlockedWords = addedToBlockedWords
+                addedToBlockedWords = addedToBlockedWords,
+                accumulatedMs = 0L,
+                lastElapsedMs = nowElapsedMs
             )
         )
         saveEntries(context, entries)
@@ -230,21 +237,39 @@ object QuarantineManager {
     @Synchronized
     fun expireDueQuarantines(
         context: Context,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        nowElapsedMs: Long = SystemClock.elapsedRealtime()
     ): List<String> {
         val entries = getEntries(context)
         if (entries.isEmpty()) return emptyList()
 
         val remaining = mutableListOf<QuarantineEntry>()
         val expired = mutableListOf<QuarantineEntry>()
+        var progressChanged = false
         for (entry in entries) {
-            if (nowMs >= entry.expiresAtMs) {
+            val diff = when {
+                entry.lastElapsedMs < 0L -> 0L
+                nowElapsedMs >= entry.lastElapsedMs -> nowElapsedMs - entry.lastElapsedMs
+                else -> nowElapsedMs // Reboot detected: only count uptime since boot
+            }
+            val updatedAccumulated = entry.accumulatedMs + diff
+            if (updatedAccumulated >= QUARANTINE_DURATION_MS) {
                 expired.add(entry)
             } else {
-                remaining.add(entry)
+                val remainingDuration = (QUARANTINE_DURATION_MS - updatedAccumulated).coerceAtLeast(0L)
+                val updatedEntry = entry.copy(
+                    expiresAtMs = nowMs + remainingDuration,
+                    accumulatedMs = updatedAccumulated,
+                    lastElapsedMs = nowElapsedMs
+                )
+                if (updatedEntry != entry) progressChanged = true
+                remaining.add(updatedEntry)
             }
         }
-        if (expired.isEmpty()) return emptyList()
+        if (expired.isEmpty()) {
+            if (progressChanged) saveEntries(context, remaining)
+            return emptyList()
+        }
 
         for (entry in expired) {
             if (entry.addedToVisual) {
@@ -440,6 +465,8 @@ object QuarantineManager {
                     put("expiresAtMs", entry.expiresAtMs)
                     put("addedToVisual", entry.addedToVisual)
                     put("addedToBlockedWords", entry.addedToBlockedWords)
+                    put("accumulatedMs", entry.accumulatedMs)
+                    put("lastElapsedMs", entry.lastElapsedMs)
                 }
             )
         }
@@ -464,7 +491,9 @@ object QuarantineManager {
                         startedAtMs = startedAt,
                         expiresAtMs = expiresAt,
                         addedToVisual = obj.optBoolean("addedToVisual", true),
-                        addedToBlockedWords = obj.optBoolean("addedToBlockedWords", true)
+                        addedToBlockedWords = obj.optBoolean("addedToBlockedWords", true),
+                        accumulatedMs = obj.optLong("accumulatedMs", 0L).coerceAtLeast(0L),
+                        lastElapsedMs = obj.optLong("lastElapsedMs", -1L)
                     )
                 )
             }

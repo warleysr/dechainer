@@ -99,7 +99,11 @@ class QuarantineManagerTest {
         val pkg = "com.example.chat"
         val startMs = 1_000_000L
 
-        assertTrue(QuarantineManager.quarantineIfEligible(context, pkg, makeRatingInfo(pkg), nowMs = startMs))
+        assertTrue(
+            QuarantineManager.quarantineIfEligible(
+                context, pkg, makeRatingInfo(pkg), nowMs = startMs, nowElapsedMs = 1_000L
+            )
+        )
         assertTrue(QuarantineManager.isQuarantined(context, pkg))
 
         val visualPrefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
@@ -110,7 +114,8 @@ class QuarantineManagerTest {
         // Before 48h -> still quarantined
         val earlyExpired = QuarantineManager.expireDueQuarantines(
             context,
-            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS - 1_000L
+            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS - 1_000L,
+            nowElapsedMs = 1_000L + QuarantineManager.QUARANTINE_DURATION_MS - 1_000L
         )
         assertTrue(earlyExpired.isEmpty())
         assertTrue(QuarantineManager.isQuarantined(context, pkg))
@@ -118,7 +123,8 @@ class QuarantineManagerTest {
         // At 48h -> exits quarantine and is removed from both features
         val expired = QuarantineManager.expireDueQuarantines(
             context,
-            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS
+            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS,
+            nowElapsedMs = 1_000L + QuarantineManager.QUARANTINE_DURATION_MS
         )
         assertEquals(listOf(pkg), expired)
         assertFalse(QuarantineManager.isQuarantined(context, pkg))
@@ -158,11 +164,16 @@ class QuarantineManagerTest {
         visualPrefs.edit().putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, setOf(pkg)).commit()
 
         val startMs = 3_000_000L
-        assertTrue(QuarantineManager.quarantineIfEligible(context, pkg, makeRatingInfo(pkg), nowMs = startMs))
+        assertTrue(
+            QuarantineManager.quarantineIfEligible(
+                context, pkg, makeRatingInfo(pkg), nowMs = startMs, nowElapsedMs = 2_000L
+            )
+        )
 
         QuarantineManager.expireDueQuarantines(
             context,
-            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS
+            nowMs = startMs + QuarantineManager.QUARANTINE_DURATION_MS,
+            nowElapsedMs = 2_000L + QuarantineManager.QUARANTINE_DURATION_MS
         )
 
         val wordsPrefs = context.getSharedPreferences(BlockedWordsSettings.PREFS_NAME, Context.MODE_PRIVATE)
@@ -202,7 +213,9 @@ class QuarantineManagerTest {
         val confirmedByBlockPkg = "com.example.blocked"
         val confirmedAutoPkg = "com.example.autosuspended"
 
-        QuarantineManager.quarantineIfEligible(context, pendingPkg, makeRatingInfo(pendingPkg), nowMs = 1_000L)
+        QuarantineManager.quarantineIfEligible(
+            context, pendingPkg, makeRatingInfo(pendingPkg), nowMs = 1_000L, nowElapsedMs = 5_000L
+        )
         QuarantineManager.quarantineIfEligible(context, confirmedByBlockPkg, makeRatingInfo(confirmedByBlockPkg), nowMs = 2_000L)
         QuarantineManager.onBlockTriggered(context, confirmedByBlockPkg, nowMs = 3_000L)
         QuarantineManager.confirmQuarantine(context, confirmedAutoPkg, nowMs = 4_000L)
@@ -216,7 +229,8 @@ class QuarantineManagerTest {
         // Expire pendingPkg after 48h -> status transitions to RELEASED
         QuarantineManager.expireDueQuarantines(
             context,
-            nowMs = 1_000L + QuarantineManager.QUARANTINE_DURATION_MS
+            nowMs = 1_000L + QuarantineManager.QUARANTINE_DURATION_MS,
+            nowElapsedMs = 5_000L + QuarantineManager.QUARANTINE_DURATION_MS
         )
         history = QuarantineManager.getHistory(context)
         assertEquals(QuarantineManager.QuarantineStatus.RELEASED, history.first { it.packageName == pendingPkg }.status)
@@ -262,5 +276,28 @@ class QuarantineManagerTest {
         assertFalse(PlayStoreRatingFetcher.hasExplicitSexualContent("Rated 12+", sexualDescriptors))
         val info12 = makeRatingInfo(contentRating = "Rated 12+", descriptors = sexualDescriptors)
         assertFalse(QuarantineManager.isEligible(info12, isLocalGame = false))
+    }
+
+    @Test
+    fun `advancing wall clock by 48h does not release quarantined app early`() {
+        QuarantineManager.setEnabled(context, true)
+        val pkg = "com.example.clockcheat"
+        val startWall = 10_000_000L
+        val startElapsed = 50_000L
+
+        assertTrue(
+            QuarantineManager.quarantineIfEligible(
+                context, pkg, makeRatingInfo(pkg), nowMs = startWall, nowElapsedMs = startElapsed
+            )
+        )
+
+        // Move wall clock forward by 72 hours while only 10 minutes of monotonic time passed
+        val released = QuarantineManager.expireDueQuarantines(
+            context,
+            nowMs = startWall + 72L * 60L * 60L * 1000L,
+            nowElapsedMs = startElapsed + 10L * 60L * 1000L
+        )
+        assertTrue(released.isEmpty())
+        assertTrue(QuarantineManager.isQuarantined(context, pkg))
     }
 }
