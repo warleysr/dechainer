@@ -50,15 +50,25 @@ object FocusScheduleStorage {
     fun decode(json: String): List<FocusSchedule> {
         return try {
             val array = JSONArray(json)
-            (0 until array.length()).map { i ->
-                val obj = array.getJSONObject(i)
-                val daysArray = obj.getJSONArray("days")
-                val days = (0 until daysArray.length()).map { daysArray.getInt(it) }.toSet()
+            (0 until array.length()).mapNotNull { i ->
+                val obj = array.optJSONObject(i) ?: return@mapNotNull null
+                val id = obj.optString("id", "").trim()
+                if (id.isEmpty()) return@mapNotNull null
+                val daysArray = obj.optJSONArray("days") ?: return@mapNotNull null
+                val days = mutableSetOf<Int>()
+                for (j in 0 until daysArray.length()) {
+                    val day = runCatching { daysArray.getInt(j) }.getOrNull() ?: return@mapNotNull null
+                    if (day !in 1..7) return@mapNotNull null
+                    days.add(day)
+                }
+                val hour = runCatching { obj.getInt("h") }.getOrNull() ?: return@mapNotNull null
+                val minute = runCatching { obj.getInt("m") }.getOrNull() ?: return@mapNotNull null
+                if (hour !in 0..23 || minute !in 0..59) return@mapNotNull null
                 FocusSchedule(
-                    id = obj.getString("id"),
+                    id = id,
                     daysOfWeek = days,
-                    hour = obj.getInt("h"),
-                    minute = obj.getInt("m"),
+                    hour = hour,
+                    minute = minute,
                     enabled = obj.optBoolean("en", true)
                 )
             }

@@ -118,4 +118,29 @@ class FocusScheduleTest {
         val isThirdSnoozeAllowed = nextAfterSecond < 2
         isThirdSnoozeAllowed shouldBe false
     }
+
+    @Test
+    fun `decode drops schedules with out-of-range hours minutes or weekdays`() {
+        val json = """
+            [
+                {"id": "bad-hour", "days": [1], "h": 25, "m": 0, "en": true},
+                {"id": "bad-min", "days": [1], "h": 8, "m": 75, "en": true},
+                {"id": "bad-day", "days": [0, 8], "h": 8, "m": 0, "en": true},
+                {"id": "valid", "days": [1, 5], "h": 9, "m": 15, "en": true}
+            ]
+        """.trimIndent()
+
+        val decoded = FocusScheduleStorage.decode(json)
+
+        decoded.size shouldBe 1
+        decoded.first().id shouldBe "valid"
+    }
+
+    @Test
+    fun `nextTriggerMillis returns null instead of throwing on out-of-range values`() {
+        val now = LocalDateTime.of(2026, 10, 14, 7, 30)
+        FocusSchedule(daysOfWeek = setOf(1), hour = 25, minute = 0, enabled = true).nextTriggerMillis(now) shouldBe null
+        FocusSchedule(daysOfWeek = setOf(1), hour = 8, minute = 60, enabled = true).nextTriggerMillis(now) shouldBe null
+        FocusSchedule(daysOfWeek = setOf(9), hour = 8, minute = 0, enabled = true).nextTriggerMillis(now) shouldBe null
+    }
 }

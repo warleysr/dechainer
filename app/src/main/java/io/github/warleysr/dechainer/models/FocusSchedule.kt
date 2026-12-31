@@ -21,21 +21,23 @@ data class FocusSchedule(
      * given the current [now] datetime. Returns null if no days are configured or schedule is disabled.
      */
     fun nextTriggerMillis(now: LocalDateTime = LocalDateTime.now()): Long? {
-        if (!enabled || daysOfWeek.isEmpty()) return null
+        if (!enabled || daysOfWeek.isEmpty() || hour !in 0..23 || minute !in 0..59) return null
+        val validDays = daysOfWeek.filter { it in 1..7 }.toSet()
+        if (validDays.isEmpty()) return null
 
         val currentDay = now.dayOfWeek.value
         val currentTimeInMinutes = now.hour * 60 + now.minute
         val targetTimeInMinutes = hour * 60 + minute
 
         // If today is in the schedule and the target time is later today:
-        if (currentDay in daysOfWeek && targetTimeInMinutes > currentTimeInMinutes) {
+        if (currentDay in validDays && targetTimeInMinutes > currentTimeInMinutes) {
             val targetDateTime = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
             return targetDateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         }
 
         // Otherwise find the earliest day of week from tomorrow up to 7 days ahead
         var minDateTime: LocalDateTime? = null
-        for (dayVal in daysOfWeek) {
+        for (dayVal in validDays) {
             val dow = DayOfWeek.of(dayVal)
             val candidate = now.with(TemporalAdjusters.next(dow))
                 .withHour(hour).withMinute(minute).withSecond(0).withNano(0)
