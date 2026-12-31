@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.os.UserManager
 import android.provider.OpenableColumns
 import androidx.core.content.edit
@@ -32,9 +33,13 @@ object ApkUpdateInstaller {
 
     private const val PREFS_NAME = "security_prefs"
     private const val KEY_RESTORE_RESTRICTIONS = "apk_update_restore_restrictions"
+    private const val KEY_ACTIVE_UPDATE_PACKAGES = "apk_update_active_packages"
+    private const val KEY_RESTRICTION_LIFT_END_ELAPSED = "apk_update_lift_end_elapsed"
     private const val KEY_RESTORE_UNINSTALL_BLOCKED = "apk_update_restore_uninstall_blocked"
     private const val KEY_RESTORE_SUSPENDED = "apk_update_restore_suspended"
     private const val KEY_RESTORE_HIDDEN = "apk_update_restore_hidden"
+
+    private const val POST_RESTORE_GRACE_MS = 10_000L
 
     private const val INSTALL_REQUEST_DOWNGRADE = 0x00000080
     private const val INSTALL_ALLOW_DOWNGRADE = 0x00100000
@@ -234,6 +239,7 @@ object ApkUpdateInstaller {
 
             // PackageInstallerService.createSessionInternal enforces install user restrictions,
             // so they must be lifted before creating the session.
+            markActiveUpdatePackage(context, update.packageName)
             liftUnknownSourcesRestrictions(context, includeUninstall = false)
             val createdSessionId = installer.createSession(params)
             sessionId = createdSessionId
@@ -271,6 +277,7 @@ object ApkUpdateInstaller {
             true
         } catch (_: Exception) {
             sessionId?.let { runCatching { installer.abandonSession(it) } }
+            unmarkActiveUpdatePackage(context, update.packageName)
             restorePreDowngradeState(context, update.packageName)
             restoreUnknownSourcesRestrictionsIfIdle(context, sessionId)
             false
@@ -302,6 +309,7 @@ object ApkUpdateInstaller {
     /** Restores per-package policies and user restrictions once an install session finishes. */
     fun onInstallFinished(context: Context, sessionId: Int, packageName: String?) {
         if (packageName != null) {
+            unmarkActiveUpdatePackage(context, packageName)
             restorePreDowngradeState(context, packageName)
         }
         AppRepository.invalidateCache()
@@ -462,7 +470,52 @@ object ApkUpdateInstaller {
         if (dpm.isAdminActive(admin)) {
             keys.forEach { dpm.addUserRestriction(admin, it) }
         }
-        prefs.edit { remove(KEY_RESTORE_RESTRICTIONS) }
+        prefs.edit(commit = true) {
+            remove(KEY_RESTORE_RESTRICTIONS)
+            putLong(KEY_RESTRICTION_LIFT_END_ELAPSED, SystemClock.elapsedRealtime())
+        }
+    }
+
+    /**
+     * Checks whether a newly installed package arrived while Déchaîner had temporarily lifted
+     * device-wide install restrictions for its own update session. Any unrelated fresh install
+     * during that window (or immediately after restoration) is uninstalled automatically.
+     */
+    fun handlePackageAddedDuringUpdateWindow(
+        context: Context,
+        packageName: String,
+        isReplacing: Boolean
+    ): Boolean {
+        if (isReplacing || packageName == context.packageName) return false
+
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val currentlyLifted = !prefs.getStringSet(KEY_RESTORE_RESTRICTIONS, null).isNullOrEmpty()
+        val liftEnd = prefs.getLong(KEY_RESTRICTION_LIFT_END_ELAPSED, 0L)
+        val now = SystemClock.elapsedRealtime()
+        val recentlyRestored = liftEnd > 0L && now >= liftEnd && (now - liftEnd) <= POST_RESTORE_GRACE_MS
+        if (!currentlyLifted && !recentlyRestored) return false
+
+        val activePackages = prefs.getStringSet(KEY_ACTIVE_UPDATE_PACKAGES, null).orEmpty()
+        if (packageName in activePackages) return false
+
+        uninstall(context, packageName)
+        return true
+    }
+
+    private fun markActiveUpdatePackage(context: Context, packageName: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val current = prefs.getStringSet(KEY_ACTIVE_UPDATE_PACKAGES, null).orEmpty()
+        prefs.edit(commit = true) { putStringSet(KEY_ACTIVE_UPDATE_PACKAGES, current + packageName) }
+    }
+
+    private fun unmarkActiveUpdatePackage(context: Context, packageName: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val current = prefs.getStringSet(KEY_ACTIVE_UPDATE_PACKAGES, null).orEmpty()
+        val next = current - packageName
+        prefs.edit(commit = true) {
+            if (next.isEmpty()) remove(KEY_ACTIVE_UPDATE_PACKAGES)
+            else putStringSet(KEY_ACTIVE_UPDATE_PACKAGES, next)
+        }
     }
 
     /**

@@ -14,6 +14,7 @@ import android.os.UserManager
 import android.provider.Settings
 import io.github.warleysr.dechainer.data.AccessibilityBootProtection
 import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
+import io.github.warleysr.dechainer.data.ApkUpdateInstaller
 import io.github.warleysr.dechainer.data.AppRepository
 import io.github.warleysr.dechainer.data.BrowserRestrictionsManager
 import io.github.warleysr.dechainer.data.ColorFilterController
@@ -68,11 +69,23 @@ class DechainerApplication : Application() {
 
     private val packageChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_PACKAGE_FULLY_REMOVED) {
-                val packageName = intent.data?.encodedSchemeSpecificPart
-                if (packageName != null) {
-                    AppRepository.clearManualSuspension(packageName)
-                    QuarantineManager.removeQuarantine(this@DechainerApplication, packageName)
+            val packageName = intent?.data?.encodedSchemeSpecificPart
+            when (intent?.action) {
+                Intent.ACTION_PACKAGE_ADDED -> {
+                    if (packageName != null) {
+                        val replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                        ApkUpdateInstaller.handlePackageAddedDuringUpdateWindow(
+                            this@DechainerApplication,
+                            packageName,
+                            replacing
+                        )
+                    }
+                }
+                Intent.ACTION_PACKAGE_FULLY_REMOVED -> {
+                    if (packageName != null) {
+                        AppRepository.clearManualSuspension(packageName)
+                        QuarantineManager.removeQuarantine(this@DechainerApplication, packageName)
+                    }
                 }
             }
             AppRepository.invalidateCache()

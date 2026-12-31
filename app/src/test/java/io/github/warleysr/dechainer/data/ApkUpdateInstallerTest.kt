@@ -266,4 +266,42 @@ class ApkUpdateInstallerTest {
             maxBytes = 512L
         ) shouldBe false
     }
+
+    @Test
+    fun `handlePackageAddedDuringUpdateWindow uninstalls unrelated fresh installs while restrictions are lifted`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = baseContext.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putStringSet("apk_update_restore_restrictions", setOf(UserManager.DISALLOW_INSTALL_APPS))
+            .putStringSet("apk_update_active_packages", setOf("com.example.updating"))
+            .commit()
+
+        val mockInstaller = mockk<PackageInstaller>(relaxed = true)
+        val mockPm = mockk<PackageManager>(relaxed = true)
+        every { mockPm.packageInstaller } returns mockInstaller
+        val wrappedContext = object : ContextWrapper(baseContext) {
+            override fun getPackageManager(): PackageManager = mockPm
+        }
+
+        // Unrelated fresh install during the lifted window -> must be uninstalled
+        ApkUpdateInstaller.handlePackageAddedDuringUpdateWindow(
+            wrappedContext,
+            "com.evil.sneaky",
+            isReplacing = false
+        ) shouldBe true
+        io.mockk.verify(exactly = 1) { mockInstaller.uninstall("com.evil.sneaky", any()) }
+
+        // Updating package itself or a replacing install -> must NOT be uninstalled
+        ApkUpdateInstaller.handlePackageAddedDuringUpdateWindow(
+            wrappedContext,
+            "com.example.updating",
+            isReplacing = false
+        ) shouldBe false
+        ApkUpdateInstaller.handlePackageAddedDuringUpdateWindow(
+            wrappedContext,
+            "com.example.other",
+            isReplacing = true
+        ) shouldBe false
+        io.mockk.verify(exactly = 1) { mockInstaller.uninstall(any<String>(), any()) }
+    }
 }
