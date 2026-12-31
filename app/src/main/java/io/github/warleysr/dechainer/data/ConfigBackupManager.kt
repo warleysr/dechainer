@@ -765,10 +765,16 @@ object ConfigBackupManager {
         return false
     }
 
+    private fun parseVisualBlockingThreshold(obj: JSONObject, fallback: Float): Float {
+        val raw = obj.optDouble("threshold", Double.NaN)
+        if (!raw.isFinite()) return fallback
+        return raw.toFloat().coerceIn(0f, 1f)
+    }
+
     private fun visualBlockingThresholdsWouldLoosen(context: Context, obj: JSONObject): Boolean {
         val prefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
         val curThreshold = prefs.getFloat(VisualBlockingSettings.KEY_THRESHOLD, VisualBlockingSettings.DEFAULT_THRESHOLD)
-        val impThreshold = obj.optDouble("threshold", curThreshold.toDouble()).toFloat().coerceIn(0f, 1f)
+        val impThreshold = parseVisualBlockingThreshold(obj, curThreshold)
         if (impThreshold > curThreshold + 0.0001f) return true
 
         val curOverrides = VisualBlockingSettings.parseCategoryThresholds(
@@ -1698,7 +1704,7 @@ object ConfigBackupManager {
         if (newCategories != currentCategories) anyApplied = true
 
         // Threshold adjustments only require the recovery code, even when Visual Blocking is permanent.
-        val importedThreshold = obj.optDouble("threshold", currentThreshold.toDouble()).toFloat().coerceIn(0f, 1f)
+        val importedThreshold = parseVisualBlockingThreshold(obj, currentThreshold)
         val newThreshold = if (!allowLoosening && importedThreshold > currentThreshold + 0.0001f) {
             anyBlockedLoosening = true
             currentThreshold

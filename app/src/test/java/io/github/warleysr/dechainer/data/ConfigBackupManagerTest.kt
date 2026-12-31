@@ -526,4 +526,32 @@ class ConfigBackupManagerTest {
             fakeEnv
         ) shouldBe ConfigBackupManager.ImportOutcome.UnsupportedVersion(999)
     }
+
+    @Test
+    fun ignoresNonFiniteVisualBlockingThresholdInBackup() {
+        val vbPrefs = context.getSharedPreferences(VisualBlockingSettings.PREFS_NAME, Context.MODE_PRIVATE)
+        vbPrefs.edit(commit = true) {
+            putBoolean(VisualBlockingSettings.KEY_ENABLED, true)
+            putFloat(VisualBlockingSettings.KEY_THRESHOLD, 0.55f)
+            putStringSet(VisualBlockingSettings.KEY_TARGET_PACKAGES, setOf("com.example.existing"))
+        }
+
+        val json = JSONObject().apply {
+            put("app", ConfigBackupManager.APP_IDENTIFIER)
+            put("schemaVersion", ConfigBackupManager.SCHEMA_VERSION)
+            put("visualBlocking", JSONObject().apply {
+                put("enabled", true)
+                put("threshold", "NaN")
+                put("targetPackages", JSONArray(listOf("com.example.existing", "com.example.newapp")))
+            })
+        }.toString()
+
+        fakeEnv.sessionActive = false
+        ConfigBackupManager.importConfig(context, json, fakeEnv)
+            .shouldBeInstanceOf<ConfigBackupManager.ImportOutcome.Success>()
+
+        val savedThreshold = vbPrefs.getFloat(VisualBlockingSettings.KEY_THRESHOLD, -1f)
+        savedThreshold.isFinite() shouldBe true
+        savedThreshold shouldBe 0.55f
+    }
 }
