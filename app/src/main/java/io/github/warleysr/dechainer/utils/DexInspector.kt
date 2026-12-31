@@ -585,8 +585,9 @@ object DexInspector {
         val foundClasses = HashMap<String, Pair<String, Int>>()
         // Track per-class DEX indices that reference that specific class in their method_ids.
         val referencingDexesByClass = HashMap<String, MutableSet<Int>>()
-        // Keep references to DEXs that define any target class (for same-DEX call site fallback).
-        val definingDexes = HashMap<Int, DexFile>()
+        // Keep references to DEXs that define or reference any target class so we can verify
+        // real invoke-* call sites (not just unreferenced method_ids entries) in every candidate DEX.
+        val relevantDexes = HashMap<Int, DexFile>()
 
         var dexIndex = 0
         var openedAnyDex = false
@@ -607,24 +608,25 @@ object DexInspector {
                         val dex = DexFile(bytes)
                         val currentDexIdx = dexIndex++
 
-                        var definesTarget = false
+                        var keepDex = false
                         for (targetClass in allTargetClasses) {
                             if (targetClass !in foundClasses) {
                                 val classDef = dex.findClassDef(targetClass)
                                 if (classDef != null) {
                                     val fp = dex.computeCanonicalClassFingerprint(classDef)
                                     foundClasses[targetClass] = fp to currentDexIdx
-                                    definesTarget = true
+                                    keepDex = true
                                 }
                             }
                             if (dex.referencesClassInMethodIds(targetClass)) {
                                 referencingDexesByClass.getOrPut(targetClass) { HashSet() }
                                     .add(currentDexIdx)
+                                keepDex = true
                             }
                         }
 
-                        if (definesTarget) {
-                            definingDexes[currentDexIdx] = dex
+                        if (keepDex) {
+                            relevantDexes[currentDexIdx] = dex
                         }
                     }
                 }
@@ -650,18 +652,18 @@ object DexInspector {
                 continue
             }
 
-            // Verify EVERY required patch class individually has an external call site.
-            // This handles shared .mpe bundles containing multiple patches: even if Morphe merges
-            // the whole .mpe into the APK, only patches actually applied by the user have call
-            // sites in the target app's DEX files.
+            // Verify EVERY required patch class individually has an actual invoke-* call site
+            // outside the patch classes themselves (either in its defining DEX or in another DEX).
+            // Checking only method_ids in another DEX is insufficient because an APK could include
+            // unused method_ids entries without executing the patch.
             val allHaveCallSite = expectedMap.keys.all { cls ->
                 val definingIdx = foundClasses[cls]?.second ?: return@all false
-                val refDexes = referencingDexesByClass[cls].orEmpty()
-                val hasCrossDexCall = refDexes.any { it != definingIdx }
-                if (hasCrossDexCall) {
-                    true
-                } else {
-                    val dex = definingDexes[definingIdx] ?: return@all false
+                val candidateDexIndices = buildSet {
+                    add(definingIdx)
+                    addAll(referencingDexesByClass[cls].orEmpty())
+                }
+                candidateDexIndices.any { idx ->
+                    val dex = relevantDexes[idx] ?: return@any false
                     dex.hasCallSiteOutsideClasses(
                         targetClasses = setOf(cls),
                         excludedClasses = expectedMap.keys

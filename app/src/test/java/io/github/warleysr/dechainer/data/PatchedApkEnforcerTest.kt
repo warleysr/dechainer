@@ -181,8 +181,17 @@ class PatchedApkEnforcerTest {
             DexInspector.extractExtensionFingerprints(reindexedExtDex)[extClass]
         )
 
-        // Caller DEX (classes.dex) referencing extClass->getAccountOver18 in method_ids.
+        // Caller DEX (classes.dex) that actually invokes extClass->getAccountOver18 (method@0).
+        val invokeMethod0 = shortArrayOf(0x0071.toShort(), 0x0000.toShort(), 0x0000.toShort(), 0x000E.toShort())
         val callerDex = buildSyntheticDex(
+            strings = listOf("Lcom/reddit/frontpage/Main;", extClass, "V", "getAccountOver18", "oauth.reddit.com"),
+            definedClassIdx = 0,
+            methodClassIdx = 1,
+            methodNameIdx = 3,
+            insns = invokeMethod0 // invoke-static {}, method@0; return-void
+        )
+        // Unused-reference DEX: lists extClass->getAccountOver18 in method_ids but never invokes it.
+        val unusedRefCallerDex = buildSyntheticDex(
             strings = listOf("Lcom/reddit/frontpage/Main;", extClass, "V", "getAccountOver18", "oauth.reddit.com"),
             definedClassIdx = 0,
             methodClassIdx = 1,
@@ -216,6 +225,20 @@ class PatchedApkEnforcerTest {
             assertEquals(ApkVerificationStatus.NO_EXTERNAL_CALL_SITE, deadRes.status)
         } finally {
             deadCodeApk.delete()
+        }
+
+        // 2b. Unused cross-DEX method_ids reference: must NOT pass without an actual invoke-*.
+        val unusedRefApk = writeTempApk(
+            mapOf("classes.dex" to unusedRefCallerDex, "classes2.dex" to reindexedExtDex)
+        )
+        try {
+            val unusedRefRes = DexInspector.verifyApkMatchesAnyVersion(
+                listOf(unusedRefApk),
+                listOf("1.3.1" to expectedFingerprints)
+            )
+            assertEquals(ApkVerificationStatus.NO_EXTERNAL_CALL_SITE, unusedRefRes.status)
+        } finally {
+            unusedRefApk.delete()
         }
 
         // 3. Tampered APK: extension class exists & is called, but returns true (const/4 v0, 1) instead of false.
@@ -273,12 +296,13 @@ class PatchedApkEnforcerTest {
         assertEquals(2, allFp.size)
 
         // Caller DEX that ONLY hooks patchA (patchB is present in sharedMpe as dead code).
+        val invokeMethod0 = shortArrayOf(0x0071.toShort(), 0x0000.toShort(), 0x0000.toShort(), 0x000E.toShort())
         val callerOnlyA = buildSyntheticDex(
             strings = listOf("Lcom/reddit/frontpage/Main;", patchA, "V", "runA"),
             definedClassIdx = 0,
             methodClassIdx = 1,
             methodNameIdx = 3,
-            insns = shortArrayOf(0x000E.toShort())
+            insns = invokeMethod0
         )
         // Caller DEX that hooks patchB.
         val callerOnlyB = buildSyntheticDex(
@@ -286,7 +310,7 @@ class PatchedApkEnforcerTest {
             definedClassIdx = 0,
             methodClassIdx = 1,
             methodNameIdx = 3,
-            insns = shortArrayOf(0x000E.toShort())
+            insns = invokeMethod0
         )
 
         // APK has sharedMpe + callerOnlyA (patchA applied, patchB NOT applied).
