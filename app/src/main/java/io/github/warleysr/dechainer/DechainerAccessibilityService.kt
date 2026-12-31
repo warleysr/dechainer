@@ -1157,11 +1157,19 @@ class DechainerAccessibilityService : AccessibilityService() {
                 }
             }
 
+            // Require DUMP (signature|privileged|development) so adb shell can trigger debug installs
+            // while regular third-party apps cannot send this broadcast.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(receiver, filter, RECEIVER_EXPORTED)
+                registerReceiver(
+                    receiver,
+                    filter,
+                    android.Manifest.permission.DUMP,
+                    null,
+                    RECEIVER_EXPORTED
+                )
             } else {
                 @Suppress("UnspecifiedRegisterReceiverFlag")
-                registerReceiver(receiver, filter)
+                registerReceiver(receiver, filter, android.Manifest.permission.DUMP, null)
             }
         }
     }
