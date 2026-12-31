@@ -355,53 +355,57 @@ class SecurityManager {
             prefs.edit { remove("impulse_active_suspension") }
         }
 
-        fun startImpulseBlock(context: Context) {
+        fun startImpulseBlock(
+            context: Context,
+            nowElapsed: Long = SystemClock.elapsedRealtime()
+        ) {
             val prefs = context.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
             val duration = getImpulseDurationMinutes(context) * 60 * 1000L
             prefs.edit {
-                putLong("impulse_block_start_rtc", System.currentTimeMillis())
-                putLong("impulse_block_start_elapsed", SystemClock.elapsedRealtime())
+                putLong("impulse_block_accumulated", 0L)
+                putLong("impulse_block_last_elapsed", nowElapsed)
                 putLong("impulse_block_duration", duration)
                 putBoolean("impulse_block_active", true)
             }
             ImpulseLockTileService.requestUpdate(context)
         }
 
-        fun getImpulseBlockRemainingTime(context: Context): Long {
+        fun getImpulseBlockRemainingTime(
+            context: Context,
+            nowElapsed: Long = SystemClock.elapsedRealtime()
+        ): Long {
             val prefs = context.getSharedPreferences("security_prefs", Context.MODE_PRIVATE)
             if (!prefs.getBoolean("impulse_block_active", false)) return -1L
 
-            val startRtc = prefs.getLong("impulse_block_start_rtc", 0L)
-            val startElapsed = prefs.getLong("impulse_block_start_elapsed", 0L)
             val duration = prefs.getLong("impulse_block_duration", 0L)
-
-            val nowRtc = System.currentTimeMillis()
-            val nowElapsed = SystemClock.elapsedRealtime()
-
-            // Resistance logic:
-            // 1. If elapsed time says it's over, it's over.
-            // 2. If RTC says it's over, but elapsed time says it's NOT, 
-            //    it means the user moved the clock forward. Trust elapsed time.
-            // 3. If elapsed time is LESS than startElapsed, a reboot happened.
-            //    In this case, we have to trust RTC but cross-reference if possible.
-            
-            val remainingElapsed = (startElapsed + duration) - nowElapsed
-            val remainingRtc = (startRtc + duration) - nowRtc
-
-            val remaining = if (nowElapsed < startElapsed) {
-                // Reboot occurred, fallback to RTC but ensure it didn't jump forward illegally
-                // Actually, without a secure remote clock, we can only do so much.
-                // But we can at least detect if they moved it backwards.
-                remainingRtc
+            val accumulated = prefs.getLong("impulse_block_accumulated", 0L).coerceAtLeast(0L)
+            val lastElapsed = if (prefs.contains("impulse_block_last_elapsed")) {
+                prefs.getLong("impulse_block_last_elapsed", nowElapsed)
             } else {
-                // No reboot, trust elapsed time as it's resistant to clock changes
-                remainingElapsed
+                prefs.getLong("impulse_block_start_elapsed", nowElapsed)
             }
 
-            if (remaining <= 0) {
-                prefs.edit { putBoolean("impulse_block_active", false) }
+            // Monotonic uptime accumulation:
+            // - Within the same boot (nowElapsed >= lastElapsed), add elapsed delta.
+            // - Across a reboot (nowElapsed < lastElapsed), add only uptime since boot.
+            // Never trust the editable wall clock (System.currentTimeMillis()).
+            val diff = if (nowElapsed >= lastElapsed) nowElapsed - lastElapsed else nowElapsed
+            val updatedAccumulated = accumulated + diff
+            val remaining = duration - updatedAccumulated
+
+            if (remaining <= 0L) {
+                prefs.edit {
+                    putBoolean("impulse_block_active", false)
+                    remove("impulse_block_accumulated")
+                    remove("impulse_block_last_elapsed")
+                }
                 ImpulseLockTileService.requestUpdate(context)
                 return -1L
+            }
+
+            prefs.edit {
+                putLong("impulse_block_accumulated", updatedAccumulated)
+                putLong("impulse_block_last_elapsed", nowElapsed)
             }
             return remaining
         }
