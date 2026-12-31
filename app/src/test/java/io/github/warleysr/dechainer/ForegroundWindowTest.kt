@@ -6,8 +6,10 @@ import android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION
 import android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
 import android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
 import android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM
+import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.SYSTEM_UI_PACKAGE
 import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.isAppSwitchWindow
 import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.isColorFilterSwitchWindow
+import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.isPassiveWordEvent
 import io.github.warleysr.dechainer.DechainerAccessibilityService.Companion.isPrivateDisplay
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -139,5 +141,58 @@ class ForegroundWindowTest {
     fun `colour filter ignores private virtual displays`() {
         assertFalse(colorFilterSwitch(onPrivateDisplay = true, windowType = TYPE_APPLICATION, isFullScreen = true))
         assertFalse(colorFilterSwitch(onPrivateDisplay = true, windowType = null, isFullScreen = true))
+    }
+
+    private fun passiveEvent(
+        targetPackage: String = "com.discord",
+        eventPackage: String? = "com.discord",
+        onPrivateDisplay: Boolean = false,
+        windowType: Int? = TYPE_APPLICATION,
+        isInputMethodPackage: Boolean = false
+    ) = isPassiveWordEvent(targetPackage, eventPackage, onPrivateDisplay, windowType, isInputMethodPackage)
+
+    @Test
+    fun `passive word blocking scans events from the target app's own windows`() {
+        assertTrue(passiveEvent(windowType = TYPE_APPLICATION))
+        assertTrue(passiveEvent(windowType = -1))
+        assertTrue(passiveEvent(windowType = null))
+        assertTrue(passiveEvent(windowType = TYPE_SYSTEM))
+    }
+
+    @Test
+    fun `passive word blocking ignores keyboard events and IME windows`() {
+        assertFalse(
+            passiveEvent(
+                eventPackage = "com.google.android.inputmethod.latin",
+                windowType = TYPE_INPUT_METHOD,
+                isInputMethodPackage = true
+            )
+        )
+        assertFalse(
+            passiveEvent(
+                eventPackage = "com.google.android.inputmethod.latin",
+                windowType = null,
+                isInputMethodPackage = true
+            )
+        )
+        assertFalse(passiveEvent(windowType = TYPE_INPUT_METHOD))
+    }
+
+    @Test
+    fun `passive word blocking ignores IME overlays even when targeting a keyboard app, but allows its app window`() {
+        val imePkg = "com.google.android.inputmethod.latin"
+        assertFalse(passiveEvent(targetPackage = imePkg, eventPackage = imePkg, windowType = TYPE_INPUT_METHOD, isInputMethodPackage = true))
+        assertFalse(passiveEvent(targetPackage = imePkg, eventPackage = imePkg, windowType = null, isInputMethodPackage = true))
+        assertTrue(passiveEvent(targetPackage = imePkg, eventPackage = imePkg, windowType = TYPE_APPLICATION, isInputMethodPackage = true))
+    }
+
+    @Test
+    fun `passive word blocking ignores SystemUI, other apps, overlays and private displays`() {
+        assertFalse(passiveEvent(eventPackage = SYSTEM_UI_PACKAGE, windowType = TYPE_SYSTEM))
+        assertFalse(passiveEvent(eventPackage = "com.android.chrome", windowType = TYPE_APPLICATION))
+        assertFalse(passiveEvent(eventPackage = null, windowType = TYPE_APPLICATION))
+        assertFalse(passiveEvent(windowType = TYPE_ACCESSIBILITY_OVERLAY))
+        assertFalse(passiveEvent(windowType = TYPE_SPLIT_SCREEN_DIVIDER))
+        assertFalse(passiveEvent(onPrivateDisplay = true))
     }
 }
