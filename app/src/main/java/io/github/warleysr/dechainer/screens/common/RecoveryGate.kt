@@ -150,7 +150,7 @@ fun rememberRecoveryGate(permanentKey: String? = null): RecoveryGate {
     LaunchedEffect(gate, SecurityManager.sessionEndTime) {
         gate.updateSessionActive()
         while (gate.isSessionActive) {
-            val remaining = SecurityManager.sessionEndTime - System.currentTimeMillis()
+            val remaining = SecurityManager.getSessionRemainingMillis()
             if (remaining <= 0) {
                 gate.updateSessionActive()
                 break

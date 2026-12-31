@@ -65,10 +65,29 @@ class SecurityManager {
         var sessionEndTime by mutableLongStateOf(0L)
             private set
 
-        fun isSessionActive(): Boolean = System.currentTimeMillis() < sessionEndTime
+        fun isSessionActive(): Boolean {
+            val end = sessionEndTime
+            if (end <= 0L) return false
+            if (SystemClock.elapsedRealtime() >= end) {
+                sessionEndTime = 0L
+                return false
+            }
+            return true
+        }
+
+        fun getSessionRemainingMillis(): Long {
+            val end = sessionEndTime
+            if (end <= 0L) return 0L
+            val remaining = end - SystemClock.elapsedRealtime()
+            if (remaining <= 0L) {
+                sessionEndTime = 0L
+                return 0L
+            }
+            return remaining
+        }
 
         fun startSession() {
-            sessionEndTime = System.currentTimeMillis() + (10 * 60 * 1000) // 10 minutes
+            sessionEndTime = SystemClock.elapsedRealtime() + (10 * 60 * 1000L) // 10 minutes
         }
 
         /** Restarts the 10-minute countdown of a session that is still active; an expired one needs the code again. */

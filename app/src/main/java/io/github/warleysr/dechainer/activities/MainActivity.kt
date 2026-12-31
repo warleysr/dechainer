@@ -116,10 +116,10 @@ class MainActivity : ComponentActivity() {
                     navViewModel.goBack()
                 }
 
-                var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                var currentTime by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
                 LaunchedEffect(Unit) {
                     while (true) {
-                        currentTime = System.currentTimeMillis()
+                        currentTime = android.os.SystemClock.elapsedRealtime()
                         delay(1000)
                     }
                 }
