@@ -75,4 +75,30 @@ class BlockedWordMatcherTest {
         assertTrue(regex.containsMatchIn("f0t0s 1nt1m4s"))
         assertTrue(regex.containsMatchIn("f o t o s   i n t i m a s"))
     }
+
+    @Test
+    fun `matches words with doubled letters and overlapping character classes without false positives`() {
+        val regexAss = BlockedWordMatcher.buildRegex("ass")
+        assertTrue(regexAss.containsMatchIn("ass"))
+        assertTrue(regexAss.containsMatchIn("assss"))
+        assertTrue(regexAss.containsMatchIn("a s s"))
+        assertFalse(regexAss.containsMatchIn("as"))
+
+        val regexFuck = BlockedWordMatcher.buildRegex("fuck")
+        assertTrue(regexFuck.containsMatchIn("fuck"))
+        assertTrue(regexFuck.containsMatchIn("f u c k"))
+    }
+
+    @Test
+    fun `does not suffer from catastrophic backtracking on repeated or overlapping patterns`() {
+        val repeatedRegex = BlockedWordMatcher.buildRegex("aaaaaaaaaaaab")
+        val overlappingRegex = BlockedWordMatcher.buildRegex("ililililililililililb")
+
+        val startNanos = System.nanoTime()
+        assertFalse(repeatedRegex.containsMatchIn("a".repeat(200)))
+        assertFalse(overlappingRegex.containsMatchIn("i".repeat(200)))
+        val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
+
+        assertTrue("Expected fast regex matching without ReDoS, took ${elapsedMs}ms", elapsedMs < 500L)
+    }
 }
