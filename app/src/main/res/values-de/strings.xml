@@ -449,7 +449,7 @@
     <string name="reading_source_bible">Bibel</string>
     <string name="reading_source_bible_desc">Verse über Begierde und Ehebruch — Lutherbibel 1912</string>
     <string name="reading_source_quran">Koran</string>
-    <string name="reading_source_quran_desc">Verse über Begierde und Keuschheit — Übersetzung von Frank Bubenheim &amp; Nadeem Elyas</string>
+    <string name="reading_source_quran_desc">Verse über Begierde und Keuschheit</string>
     <string name="reading_source_quotes">Zitate</string>
     <string name="reading_source_quotes_desc">Philosophen und große Schriftsteller über Verlangen und Selbstbeherrschung</string>
     <string name="reading_source_custom">Meine Sätze</string>

@@ -196,16 +196,27 @@ object AppRepository {
     }
 
     fun reapplyHiddenIfNeeded(packageName: String) {
+        if (!DeviceOwnerRepository.isDeviceOwner()) return
         val wasBlocked = isAppBlocked(packageName)
         val shouldQuickHide = !wasBlocked && HiddenAppsManager.shouldRemainHidden(context, packageName)
         Log.d("DechainerPolicyUpdate", "reapplyHiddenIfNeeded: package=$packageName wasBlocked=$wasBlocked shouldQuickHide=$shouldQuickHide")
         if (!wasBlocked && !shouldQuickHide) return
 
-        var success = dpm.setApplicationHidden(adminName, packageName, true)
+        var success = try {
+            dpm.setApplicationHidden(adminName, packageName, true)
+        } catch (_: SecurityException) {
+            invalidateCache()
+            return
+        }
         if (!success) {
             Log.d("DechainerPolicyUpdate", "reapplyHiddenIfNeeded: retrying with DPC reset false -> true for $packageName")
-            dpm.setApplicationHidden(adminName, packageName, false)
-            success = dpm.setApplicationHidden(adminName, packageName, true)
+            success = try {
+                dpm.setApplicationHidden(adminName, packageName, false)
+                dpm.setApplicationHidden(adminName, packageName, true)
+            } catch (_: SecurityException) {
+                invalidateCache()
+                return
+            }
         }
         Log.d("DechainerPolicyUpdate", "reapplyHiddenIfNeeded request: package=$packageName accepted=$success")
         if (success) {

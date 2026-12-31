@@ -3,7 +3,7 @@ O Déchaîner é uma barreira open-source e focada em privacidade para Android c
 Por que o Déchaîner?
 - Não pode ser desinstalado por impulso (protegido via Device Owner)
 - Bloqueia alterações de VPN e DNS privado no nível do sistema operacional
-- Bloqueio visual 100% no dispositivo — nenhuma imagem ou dado sai do seu celular
+- Bloqueio visual 100% no dispositivo — nenhuma imagem ou conteúdo da tela sai do seu celular
 - Protegido por um código de recuperação de 16 caracteres guardado em papel (com remoção forçada de emergência após 48h)
 
 Principais recursos:
@@ -11,7 +11,7 @@ Principais recursos:
 - Proteção de rede e navegadores: force DNS seguro para família (Cloudflare Family, AdGuard Family, CleanBrowsing ou personalizado), SafeSearch e listas de bloqueio nos navegadores compatíveis, suspendendo automaticamente navegadores sem suporte.
 - Bloqueio visual no dispositivo: detector local em TensorFlow Lite (NudeNet v3) analisa imagens e vídeos na tela nos apps escolhidos e fecha ou suspende o app sem enviar nada para servidores externos.
 - Bloqueio de palavras: bloqueia termos proibidos ao confirmar a busca ou fechar o teclado (ativo, para evitar bloqueios indesejados durante a digitação) ou fecha o app quando aparecem na tela (passivo).
-- Gestão de apps e limites de tempo: limites diários por app ou grupo, regras por dia da semana, janelas de horário permitido, tempo mínimo de espera para reabrir, avisos de uso, suspensão automática de apps da lista curada (incluindo apps que tratam links tg:// do Telegram ou do Reddit) e clientes torrent, verificação configurável de classificação indicativa na Play Store, além de bloqueio de telas específicas (activities).
+- Gestão de apps e limites de tempo: limites diários por app ou grupo, regras por dia da semana, janelas de horário permitido, tempo mínimo de espera para reabrir, avisos de uso, suspensão automática de apps da lista curada (incluindo apps que tratam links tg:// do Telegram ou do Reddit) e clientes torrent, verificação de classificação indicativa na Play Store (ativa por padrão com o bloqueio avançado: consulta o nome de pacote dos apps abertos em play.google.com; pode ser desativada nas configurações), além de bloqueio de telas específicas (activities).
 - Bloqueio de impulso e desafios de acesso: botão de pânico direto na tela de bloqueio (15 min a 6 horas, resistente a troca de horário) e desafios opcionais de matemática, digitação, Tetris ou leitura reflexiva antes de abrir as configurações.
 - Modo Foco (Pomodoro): suspende apps distrativos durante os ciclos de foco e os restaura automaticamente nas pausas.
 - Modos de cor: aplica escala de cinza, luz noturna, escurecimento extra ou inversão de cores em horários agendados sem permitir desativar enquanto ativos.

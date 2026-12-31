@@ -448,7 +448,7 @@
     <string name="reading_source_bible">Bible</string>
     <string name="reading_source_bible_desc">Versets sur la convoitise et l\'adultère — Bible Louis Segond 1910</string>
     <string name="reading_source_quran">Coran</string>
-    <string name="reading_source_quran_desc">Versets sur la convoitise et la chasteté — traduction Muhammad Hamidullah</string>
+    <string name="reading_source_quran_desc">Versets sur la convoitise et la chasteté</string>
     <string name="reading_source_quotes">Citations</string>
     <string name="reading_source_quotes_desc">Philosophes et grands écrivains sur le désir et la maîtrise de soi</string>
     <string name="reading_source_custom">Mes phrases</string>

@@ -10,7 +10,7 @@ import io.github.warleysr.dechainer.data.AccessibilityBootProtection
 /**
  * Direct-boot-aware receiver that:
  * - Suspends controlled packages on `LOCKED_BOOT_COMPLETED` (before user unlock, covering hard
- *   reboots) and on `ACTION_SHUTDOWN` / OEM quick-boot poweroff.
+ *   reboots) and on `ACTION_SHUTDOWN`.
  * - Verifies Accessibility state on `BOOT_COMPLETED` and auto-reenables or applies the disable
  *   penalty if it was turned off during the boot window.
  */
@@ -22,9 +22,7 @@ class AccessibilityBootReceiver : BroadcastReceiver() {
                     AccessibilityBootProtection.suspendControlledForBoot(context)
                 }
             }
-            Intent.ACTION_SHUTDOWN,
-            ACTION_QUICKBOOT_POWEROFF,
-            ACTION_HTC_QUICKBOOT_POWEROFF -> {
+            Intent.ACTION_SHUTDOWN -> {
                 AccessibilityBootProtection.suspendControlledForBoot(context)
             }
             Intent.ACTION_BOOT_COMPLETED -> {
@@ -32,10 +30,5 @@ class AccessibilityBootReceiver : BroadcastReceiver() {
                 AccessibilityBootProtection.enforceIfUnexpectedlyDisabled(context)
             }
         }
-    }
-
-    companion object {
-        const val ACTION_QUICKBOOT_POWEROFF = "android.intent.action.QUICKBOOT_POWEROFF"
-        const val ACTION_HTC_QUICKBOOT_POWEROFF = "com.htc.intent.action.QUICKBOOT_POWEROFF"
     }
 }

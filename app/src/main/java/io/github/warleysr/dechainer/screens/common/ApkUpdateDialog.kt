@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -89,6 +91,7 @@ fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
     if (current !is Inspection.Update) {
         val message = when (current) {
             is Inspection.UpdateBlocked -> stringResource(R.string.apk_update_blocked, current.label)
+            Inspection.SignatureMismatch -> stringResource(R.string.apk_update_signature_mismatch)
             Inspection.NewApp -> stringResource(R.string.apk_update_new_app)
             else -> stringResource(R.string.apk_update_invalid)
         }
@@ -119,7 +122,18 @@ fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
         } else null,
         title = { Text(stringResource(R.string.apk_update_confirm_title, current.label)) },
         text = {
+            // Prevent tapjacking overlays from hijacking confirmation of a Device Owner install.
+            val dialogRootView = LocalView.current.rootView
+            SideEffect {
+                dialogRootView.filterTouchesWhenObscured = true
+            }
             Column {
+                Text(
+                    text = current.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.apk_update_installed_version, current.installedVersion))
                 Text(stringResource(R.string.apk_update_new_version, current.newVersion))
             }

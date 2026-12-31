@@ -449,7 +449,7 @@
     <string name="reading_source_bible">Bíblia</string>
     <string name="reading_source_bible_desc">Versículos sobre luxúria e adultério — tradução de João Ferreira de Almeida</string>
     <string name="reading_source_quran">Alcorão</string>
-    <string name="reading_source_quran_desc">Versículos sobre luxúria e castidade — tradução de Samir El-Hayek</string>
+    <string name="reading_source_quran_desc">Versículos sobre luxúria e castidade</string>
     <string name="reading_source_quotes">Citações</string>
     <string name="reading_source_quotes_desc">Filósofos e grandes escritores sobre desejo e domínio de si</string>
     <string name="reading_source_custom">Minhas frases</string>

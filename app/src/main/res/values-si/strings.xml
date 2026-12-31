@@ -448,7 +448,7 @@
     <string name="reading_source_bible">බයිබලය</string>
     <string name="reading_source_bible_desc">කාමාශාව සහ කාමමිථ්‍යාචාරය ගැන පද — King James Version</string>
     <string name="reading_source_quran">කුරානය</string>
-    <string name="reading_source_quran_desc">කාමාශාව සහ පිරිසිදුකම ගැන පද — Saheeh International පරිවර්තනය</string>
+    <string name="reading_source_quran_desc">කාමාශාව සහ පිරිසිදුකම ගැන පද</string>
     <string name="reading_source_quotes">උපුටා ගන්නා ලද පාඨ</string>
     <string name="reading_source_quotes_desc">ආශාව සහ ආත්ම පාලනය ගැන දාර්ශනිකයින් සහ ශ්‍රේෂ්ඨ ලේඛකයින්ගේ අදහස්</string>
     <string name="reading_source_custom">මගේ වාක්‍ය</string>

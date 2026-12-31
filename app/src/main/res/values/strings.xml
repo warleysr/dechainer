@@ -455,7 +455,7 @@
     <string name="reading_source_bible">Bible</string>
     <string name="reading_source_bible_desc">Verses about lust and adultery — King James Version</string>
     <string name="reading_source_quran">Quran</string>
-    <string name="reading_source_quran_desc">Verses about lust and chastity — Saheeh International translation</string>
+    <string name="reading_source_quran_desc">Verses about lust and chastity — Pickthall translation (public domain)</string>
     <string name="reading_source_quotes">Quotes</string>
     <string name="reading_source_quotes_desc">Philosophers and great writers on desire and self-mastery</string>
     <string name="reading_source_custom">My phrases</string>

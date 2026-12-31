@@ -3,25 +3,24 @@ package io.github.warleysr.dechainer.activities
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.lifecycle.lifecycleScope
-import io.github.warleysr.dechainer.R
+import androidx.activity.compose.setContent
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
-import io.github.warleysr.dechainer.data.ApkUpdateInstaller.Inspection
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import io.github.warleysr.dechainer.screens.common.ApkUpdateDialog
+import io.github.warleysr.dechainer.ui.theme.DechainerTheme
 
 /**
  * Handles APK VIEW intents from external apps (such as Obtainium or file managers) using the same
- * update-only installer as the lock screen's "Update apps" button, without a confirmation dialog
- * so updates run silently in the background.
+ * update-only installer and confirmation dialog as the lock screen's "Update apps" button.
+ *
+ * Always requires explicit user confirmation (with tapjacking protection) so a third-party app
+ * cannot silently invoke Device Owner package installation or replacement.
  */
 class ApkInstallActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.decorView.filterTouchesWhenObscured = true
         ApkUpdateInstaller.restoreUnknownSourcesRestrictionsIfIdle(this)
 
         val uri = extractApkUri(intent)
@@ -30,23 +29,13 @@ class ApkInstallActivity : ComponentActivity() {
             return
         }
 
-        val appContext = applicationContext
-        lifecycleScope.launch {
-            val errorMessage = withContext(Dispatchers.IO) {
-                when (val inspection = ApkUpdateInstaller.inspect(appContext, uri)) {
-                    is Inspection.Update -> {
-                        if (ApkUpdateInstaller.install(appContext, inspection)) null
-                        else appContext.getString(R.string.apk_update_failed)
-                    }
-                    is Inspection.UpdateBlocked -> appContext.getString(R.string.apk_update_blocked, inspection.label)
-                    Inspection.NewApp -> appContext.getString(R.string.apk_update_new_app)
-                    Inspection.Invalid -> appContext.getString(R.string.apk_update_invalid)
-                }
+        setContent {
+            DechainerTheme {
+                ApkUpdateDialog(
+                    uri = uri,
+                    onFinish = { finish() }
+                )
             }
-            if (errorMessage != null) {
-                Toast.makeText(appContext, errorMessage, Toast.LENGTH_LONG).show()
-            }
-            finish()
         }
     }
 

@@ -60,6 +60,7 @@ object ApkUpdateInstaller {
             val label: String
         ) : Inspection
 
+        data object SignatureMismatch : Inspection
         data object NewApp : Inspection
         data object Invalid : Inspection
     }
@@ -110,6 +111,11 @@ object ApkUpdateInstaller {
             )
         }
 
+        if (!hasMatchingSignature(context, archive.packageName, file)) {
+            file.delete()
+            return Inspection.SignatureMismatch
+        }
+
         val isDowngrade = archive.longVersionCode < installed.longVersionCode ||
             (archive.longVersionCode == installed.longVersionCode &&
                 archive.baseRevisionCode < installed.baseRevisionCode)
@@ -125,10 +131,13 @@ object ApkUpdateInstaller {
         )
     }
 
-    fun hasMatchingSignature(context: Context, apkFile: File): Boolean {
+    fun hasMatchingSignature(context: Context, apkFile: File): Boolean =
+        hasMatchingSignature(context, context.packageName, apkFile)
+
+    fun hasMatchingSignature(context: Context, packageName: String, apkFile: File): Boolean {
         val pm = context.packageManager
         val flags = PackageManager.GET_SIGNING_CERTIFICATES
-        val installed = runCatching { pm.getPackageInfo(context.packageName, flags) }.getOrNull()
+        val installed = runCatching { pm.getPackageInfo(packageName, flags) }.getOrNull()
             ?: return false
         val archive = pm.getPackageArchiveInfo(apkFile.path, flags) ?: return false
 
@@ -153,6 +162,12 @@ object ApkUpdateInstaller {
 
             val uninstallFirst = update.isDowngrade &&
                 needsUninstallForDowngrade(context, update.file, update.packageName)
+
+            // Uninstalling before installing bypasses Android's own same-signature update check;
+            // verify the archive is signed by the same certificate as the installed app first.
+            if (uninstallFirst && !hasMatchingSignature(context, update.packageName, update.file)) {
+                return false
+            }
 
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                 .apply {

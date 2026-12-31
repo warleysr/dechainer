@@ -448,7 +448,7 @@
     <string name="reading_source_bible">Biblia</string>
     <string name="reading_source_bible_desc">Versículos sobre la lujuria y el adulterio — Reina-Valera 1909</string>
     <string name="reading_source_quran">Corán</string>
-    <string name="reading_source_quran_desc">Versículos sobre la lujuria y la castidad — Traducción de Muhammad Isa García</string>
+    <string name="reading_source_quran_desc">Versículos sobre la lujuria y la castidad</string>
     <string name="reading_source_quotes">Citas</string>
     <string name="reading_source_quotes_desc">Filósofos y grandes escritores sobre el deseo y el dominio de sí</string>
     <string name="reading_source_custom">Mis frases</string>
