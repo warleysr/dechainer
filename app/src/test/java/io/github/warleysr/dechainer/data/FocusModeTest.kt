@@ -1,9 +1,17 @@
 package io.github.warleysr.dechainer.data
 
+import android.app.admin.DevicePolicyManager
 import android.content.Context
+import android.os.Bundle
+import android.os.UserManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.models.AppGroup
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,5 +66,48 @@ class FocusModeTest {
         assertTrue(targetsWithoutGroup1.contains("com.instagram.android")) // still in individual apps
         assertTrue(targetsWithoutGroup1.contains("com.reddit.frontpage"))
         assertTrue(targetsWithoutGroup1.contains("com.supercell.clashroyale"))
+    }
+
+    @Test
+    fun `ending focus mode does not clear restrictions marked permanent while focus is active`() {
+        val activeRestrictions = mutableSetOf<String>()
+        val dpm = mockk<DevicePolicyManager>(relaxed = true)
+        every { dpm.isDeviceOwnerApp(any()) } returns true
+        every { dpm.isAdminActive(any()) } returns true
+        every { dpm.getUserRestrictions(any()) } answers {
+            Bundle().apply { activeRestrictions.forEach { putBoolean(it, true) } }
+        }
+        every { dpm.addUserRestriction(any(), any()) } answers {
+            activeRestrictions.add(secondArg())
+        }
+        every { dpm.clearUserRestriction(any(), any()) } answers {
+            activeRestrictions.remove(secondArg())
+        }
+
+        val permanentKey = UserManager.DISALLOW_CONFIG_VPN
+        val temporaryKey = UserManager.DISALLOW_DEBUGGING_FEATURES
+        FocusMode.setFocusRestrictions(context, setOf(permanentKey, temporaryKey))
+
+        mockkObject(DeviceAdmin)
+        try {
+            every { DeviceAdmin.policyManager } returns dpm
+
+            FocusMode.startFocus(context)
+            assertTrue(permanentKey in activeRestrictions)
+            assertTrue(temporaryKey in activeRestrictions)
+
+            PermanentRestrictionsManager.setPermanent(
+                context,
+                PermanentRestrictionsManager.dpcKey(permanentKey),
+                true
+            )
+
+            FocusMode.stop(context)
+
+            assertTrue(permanentKey in activeRestrictions)
+            assertFalse(temporaryKey in activeRestrictions)
+        } finally {
+            unmockkObject(DeviceAdmin)
+        }
     }
 }

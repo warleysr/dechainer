@@ -422,11 +422,14 @@ object FocusMode {
         val configured = getFocusRestrictions(context)
         val claimed = getActiveRestrictions(context)
 
-        // Clear restrictions that were deselected while the session was running
+        // Clear restrictions that were deselected while the session was running,
+        // unless they have since been marked permanent.
         val dropped = claimed - configured
         if (dropped.isNotEmpty()) {
             dropped.forEach { key ->
-                runCatching { dpm.clearUserRestriction(admin, key) }
+                if (!PermanentRestrictionsManager.isDpcPermanent(context, key)) {
+                    runCatching { dpm.clearUserRestriction(admin, key) }
+                }
             }
         }
 
@@ -461,8 +464,18 @@ object FocusMode {
         if (!dpm.isDeviceOwnerApp(admin.packageName)) return
 
         claimed.forEach { key ->
-            runCatching { dpm.clearUserRestriction(admin, key) }
-                .onFailure { Timber.w(it, "Focus mode: could not clear user restriction $key") }
+            if (!PermanentRestrictionsManager.isDpcPermanent(context, key)) {
+                runCatching { dpm.clearUserRestriction(admin, key) }
+                    .onFailure { Timber.w(it, "Focus mode: could not clear user restriction $key") }
+            }
+        }
+    }
+
+    /** Removes [restrictionKey] from Focus Mode's claimed set so ending focus will not clear it. */
+    fun releaseClaimedRestriction(context: Context, restrictionKey: String) {
+        val claimed = getActiveRestrictions(context)
+        if (restrictionKey in claimed) {
+            prefs(context).edit { putStringSet(KEY_ACTIVE_RESTRICTIONS, claimed - restrictionKey) }
         }
     }
 

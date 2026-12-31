@@ -140,6 +140,9 @@ object PermanentRestrictionsManager {
         prefs.edit {
             putStringSet(KEY_PERMANENT_SET, updated)
         }
+        if (permanent && key.startsWith("dpc:")) {
+            FocusMode.releaseClaimedRestriction(context, key.removePrefix("dpc:"))
+        }
     }
 
     fun startEditTimer(context: Context) {
