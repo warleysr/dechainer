@@ -94,6 +94,7 @@ import io.github.warleysr.dechainer.notifications.BackgroundMediaDeadlineReceive
 import io.github.warleysr.dechainer.notifications.BackgroundMediaMonitor
 import io.github.warleysr.dechainer.notifications.FocusService
 import io.github.warleysr.dechainer.notifications.MediaSessionMonitorService
+import io.github.warleysr.dechainer.notifications.SuspensionNotifier
 import io.github.warleysr.dechainer.notifications.UsageWarningNotifier
 import io.github.warleysr.dechainer.security.SecurityManager
 import io.github.warleysr.dechainer.utils.HomeScreenDetector
@@ -810,6 +811,32 @@ class DechainerAccessibilityService : AccessibilityService() {
         )
 
         /**
+         * Whether an accessibility event's content belongs to [targetPackage] and may be scanned
+         * for passive word blocking. Rejects keyboard (IME) windows (e.g. autocomplete/suggestion
+         * bars), SystemUI, private virtual displays, accessibility overlays, split-screen dividers,
+         * and events emitted by any package other than [targetPackage].
+         */
+        internal fun isPassiveWordEvent(
+            targetPackage: String,
+            eventPackage: String?,
+            onPrivateDisplay: Boolean,
+            windowType: Int?,
+            isInputMethodPackage: Boolean
+        ): Boolean {
+            if (onPrivateDisplay) return false
+            if (windowType == AccessibilityWindowInfo.TYPE_INPUT_METHOD) return false
+            if (windowType == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
+                windowType == AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
+            ) return false
+            if (eventPackage == null || eventPackage == SYSTEM_UI_PACKAGE) return false
+            if (eventPackage != targetPackage) return false
+            // Unlisted windows from an enabled keyboard are treated as IME overlays; its listed
+            // app windows (e.g. keyboard settings) still have TYPE_APPLICATION.
+            if (isInputMethodPackage && windowType == null) return false
+            return true
+        }
+
+        /**
          * Whether [displayId] is a private display, given its [Display.getFlags] ([flags] is only asked
          * for other displays). The main display and events without a display are public. Android hides
          * other apps' private displays from this app, so a display it won't describe (null) is private.
@@ -921,7 +948,8 @@ class DechainerAccessibilityService : AccessibilityService() {
             packages: Array<String>,
             suspend: Boolean = true,
             reason: SuspensionReason? = null,
-            details: String? = null
+            details: String? = null,
+            notify: Boolean = true
         ): Int {
             val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return 0
             val admin = ComponentName(context, DechainerDeviceAdminReceiver::class.java)
@@ -960,6 +988,9 @@ class DechainerAccessibilityService : AccessibilityService() {
             if (suspend && reason != null) {
                 succeeded.forEach { pkg ->
                     SuspensionLogRepository.log(context, pkg, reason, details)
+                    if (notify && reason.shouldNotifyUser) {
+                        SuspensionNotifier.notify(context, pkg, reason, details)
+                    }
                     if (reason.isInstallationBlock) {
                         QuarantineManager.confirmQuarantine(context, pkg)
                     }
@@ -1378,7 +1409,7 @@ class DechainerAccessibilityService : AccessibilityService() {
                 it.rule.mode == ScreenBlockMode.PASSIVE_WORDS &&
                     (it.rule.packageName == pkg || it.rule.isLegacyClassOnly)
             }
-            if (hasPassiveForPkg) {
+            if (hasPassiveForPkg && isPassiveContentEventForPackage(event, pkg)) {
                 val currentPath = windowHierarchyTracker.onWindowContentChanged(
                     packageName = pkg,
                     windowId = event.windowId,
@@ -1600,11 +1631,28 @@ class DechainerAccessibilityService : AccessibilityService() {
         return result
     }
 
+    private fun isPassiveContentEventForPackage(event: AccessibilityEvent, targetPackage: String): Boolean {
+        val eventPackage = event.packageName?.toString()
+        val displayId = eventDisplayId(event)
+        val onPrivateDisplay = isPrivateDisplay(displayId)
+        val window = if (onPrivateDisplay) null else windowOnDisplay(displayId, event.windowId)
+        val isKeyboard = eventPackage != null && eventPackage in enabledInputMethodPackages()
+        return isPassiveWordEvent(
+            targetPackage = targetPackage,
+            eventPackage = eventPackage,
+            onPrivateDisplay = onPrivateDisplay,
+            windowType = window?.type,
+            isInputMethodPackage = isKeyboard
+        )
+    }
+
     private fun checkPassiveScreenRules(
         pkg: String,
         currentPath: List<String>,
         event: AccessibilityEvent
     ) {
+        if (!isPassiveContentEventForPackage(event, pkg)) return
+
         val matchingRules = compiledScreenRules.filter {
             it.rule.mode == ScreenBlockMode.PASSIVE_WORDS &&
                 it.wordPatterns.isNotEmpty() &&
@@ -1612,7 +1660,7 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
         if (matchingRules.isEmpty()) return
 
-        val screenText = buildScreenText(event) ?: return
+        val screenText = buildScreenText(event, pkg) ?: return
 
         for (compiled in matchingRules) {
             for ((word, regex) in compiled.wordPatterns) {
@@ -1629,21 +1677,45 @@ class DechainerAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun buildScreenText(event: AccessibilityEvent): String? {
+    private fun buildScreenText(event: AccessibilityEvent, expectedPackage: String): String? {
         val sb = StringBuilder()
 
         event.text.forEach { sb.append(it).append(' ') }
 
         val rootNode = event.source ?: rootInActiveWindow
         rootNode?.also { root ->
-            fun traverse(node: AccessibilityNodeInfo?) {
-                node ?: return
-                node.text?.let { sb.append(it).append(' ') }
-                node.contentDescription?.let { sb.append(it).append(' ') }
-                for (i in 0 until node.childCount) traverse(node.getChild(i))
+            try {
+                val nodePkg = root.packageName?.toString()
+                val nodeWindowType = runCatching {
+                    val w = root.window
+                    try {
+                        w?.type
+                    } finally {
+                        w?.recycle()
+                    }
+                }.getOrNull()
+                val validNode = nodeWindowType != AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
+                    nodeWindowType != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY &&
+                    nodeWindowType != AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER &&
+                    (nodePkg == null || nodePkg == expectedPackage)
+                if (validNode) {
+                    fun traverse(node: AccessibilityNodeInfo) {
+                        node.text?.let { sb.append(it).append(' ') }
+                        node.contentDescription?.let { sb.append(it).append(' ') }
+                        for (i in 0 until node.childCount) {
+                            val child = node.getChild(i) ?: continue
+                            try {
+                                traverse(child)
+                            } finally {
+                                child.recycle()
+                            }
+                        }
+                    }
+                    traverse(root)
+                }
+            } finally {
+                root.recycle()
             }
-            traverse(root)
-            root.recycle()
         }
 
         return sb.toString().trim().takeIf { it.isNotBlank() }
@@ -1783,7 +1855,12 @@ class DechainerAccessibilityService : AccessibilityService() {
         Timber.d(
             "Embedded browser detected in $pkg (signal=${result.signal}, host=${result.detectedHost})"
         )
-        suspendPackage(pkg, reason = SuspensionReason.UNSUPPORTED_BROWSER, details = result.detectedHost)
+        suspendPackage(
+            pkg,
+            reason = SuspensionReason.UNSUPPORTED_BROWSER,
+            details = result.detectedHost,
+            notify = false
+        )
         showEmbeddedBrowserBlockedActivity(result.detectedHost)
     }
 
@@ -2585,16 +2662,18 @@ class DechainerAccessibilityService : AccessibilityService() {
         packages: Array<String>,
         suspend: Boolean = true,
         reason: SuspensionReason? = null,
-        details: String? = null
-    ) = suspendPackages(applicationContext, packages, suspend, reason, details)
+        details: String? = null,
+        notify: Boolean = true
+    ) = suspendPackages(applicationContext, packages, suspend, reason, details, notify)
 
     private fun suspendPackage(
         packageName: String,
         suspend: Boolean = true,
         reason: SuspensionReason? = null,
-        details: String? = null
+        details: String? = null,
+        notify: Boolean = true
     ) = suspendPackages(
-        arrayOf(packageName), suspend, reason, details
+        arrayOf(packageName), suspend, reason, details, notify
     )
 
     /**

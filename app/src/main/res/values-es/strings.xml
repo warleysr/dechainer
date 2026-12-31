@@ -1018,4 +1018,13 @@
     <string name="session_limit_reached_description">Alcanzaste el límite de %1$d min continuos para %2$s.</string>
     <string name="session_warning_title">Sesión por terminar</string>
     <string name="session_warning_message">%1$s restantes en tu sesión de %2$s</string>
+    <string name="suspension_notif_channel_name">Suspensiones de apps</string>
+    <string name="suspension_notif_channel_desc">Notificaciones que explican por qué una app fue suspendida automáticamente</string>
+    <string name="suspension_notif_title">App suspendida</string>
+    <string name="suspension_notif_unsupported_browser">La app %1$s fue suspendida por no ser un navegador compatible</string>
+    <string name="suspension_notif_torrent">La app %1$s fue suspendida por ser una app de torrent / P2P</string>
+    <string name="suspension_notif_18_plus">La app %1$s fue suspendida por contener contenido explícito</string>
+    <string name="suspension_notif_curated_blocklist">La app %1$s fue suspendida por estar en la lista de bloqueo</string>
+    <string name="suspension_notif_missing_patch">La app %1$s fue suspendida por no tener el parche %2$s</string>
+    <string name="suspension_notif_missing_patch_generic">La app %1$s fue suspendida por no tener un parche Morphe obligatorio</string>
 </resources>

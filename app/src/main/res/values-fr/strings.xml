@@ -1018,4 +1018,13 @@
     <string name="session_limit_reached_description">Vous avez atteint la limite continue de %1$d min pour %2$s.</string>
     <string name="session_warning_title">Fin de session proche</string>
     <string name="session_warning_message">%1$s restantes pour votre session %2$s</string>
+    <string name="suspension_notif_channel_name">Suspensions d\'applications</string>
+    <string name="suspension_notif_channel_desc">Notifications expliquant pourquoi une application a été suspendue automatiquement</string>
+    <string name="suspension_notif_title">Application suspendue</string>
+    <string name="suspension_notif_unsupported_browser">L\'application %1$s a été suspendue car ce n\'est pas un navigateur pris en charge</string>
+    <string name="suspension_notif_torrent">L\'application %1$s a été suspendue car c\'est une application torrent / P2P</string>
+    <string name="suspension_notif_18_plus">L\'application %1$s a été suspendue car elle contient du contenu explicite</string>
+    <string name="suspension_notif_curated_blocklist">L\'application %1$s a été suspendue car elle figure sur la liste de blocage</string>
+    <string name="suspension_notif_missing_patch">L\'application %1$s a été suspendue car le patch %2$s est manquant</string>
+    <string name="suspension_notif_missing_patch_generic">L\'application %1$s a été suspendue car un patch Morphe requis est manquant</string>
 </resources>

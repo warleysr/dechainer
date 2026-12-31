@@ -20,6 +20,13 @@ enum class SuspensionReason(val titleResId: Int) {
             this == TORRENT_APP ||
             this == RATED_18_PLUS ||
             this == CURATED_BLOCKLIST
+
+    /**
+     * Reasons that suspend an app silently in the background without presenting a dedicated
+     * blocking Activity, and therefore post a user-facing notification explaining why.
+     */
+    val shouldNotifyUser: Boolean
+        get() = isInstallationBlock || this == MISSING_REQUIRED_PATCH
 }
 
 data class SuspensionLogEntry(

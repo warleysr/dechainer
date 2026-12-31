@@ -1019,4 +1019,13 @@
     <string name="session_limit_reached_description">Du hast das Sitzungslimit von %1$d Min. für %2$s erreicht.</string>
     <string name="session_warning_title">Sitzung endet bald</string>
     <string name="session_warning_message">Noch %1$s in deiner %2$s-Sitzung</string>
+    <string name="suspension_notif_channel_name">App-Pausierungen</string>
+    <string name="suspension_notif_channel_desc">Benachrichtigungen, die erklären, warum eine App automatisch pausiert wurde</string>
+    <string name="suspension_notif_title">App pausiert</string>
+    <string name="suspension_notif_unsupported_browser">Die App %1$s wurde pausiert, da sie kein unterstützter Browser ist</string>
+    <string name="suspension_notif_torrent">Die App %1$s wurde pausiert, da sie eine Torrent- / P2P-App ist</string>
+    <string name="suspension_notif_18_plus">Die App %1$s wurde pausiert, da sie explizite Inhalte enthält</string>
+    <string name="suspension_notif_curated_blocklist">Die App %1$s wurde pausiert, da sie auf der Sperrliste steht</string>
+    <string name="suspension_notif_missing_patch">Die App %1$s wurde pausiert, da der Patch %2$s fehlt</string>
+    <string name="suspension_notif_missing_patch_generic">Die App %1$s wurde pausiert, da ein erforderlicher Morphe-Patch fehlt</string>
 </resources>

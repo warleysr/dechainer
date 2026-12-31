@@ -2,6 +2,7 @@ package io.github.warleysr.dechainer.activities
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -49,11 +50,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.warleysr.dechainer.BuildConfig
 import io.github.warleysr.dechainer.R
-import io.github.warleysr.dechainer.data.AccessibilityKeepAliveSettings
 import io.github.warleysr.dechainer.data.ApkUpdateInstaller
 import io.github.warleysr.dechainer.data.CalendarDisguiseManager
 import io.github.warleysr.dechainer.data.GitHubUpdater
-import io.github.warleysr.dechainer.data.UsageWarningSettings
 import io.github.warleysr.dechainer.screens.common.GitHubUpdateDialog
 import io.github.warleysr.dechainer.screens.common.PendingChange
 import io.github.warleysr.dechainer.screens.setup.SetupDeviceOwnerPrivileges
@@ -77,10 +76,14 @@ class MainActivity : ComponentActivity() {
     private val lockViewModel: LockViewModel by viewModels()
     private val authenticated get() = lockViewModel.authenticated
     private val disguiseUnlocked = mutableStateOf(false)
+    private val pendingScreen = mutableStateOf<String?>(null)
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            pendingScreen.value = intent?.getStringExtra(EXTRA_INITIAL_SCREEN)
+        }
         disguiseUnlocked.value = savedInstanceState?.getBoolean(KEY_DISGUISE_UNLOCKED)
             ?: !CalendarDisguiseManager.isEnabled(this)
         if (SecurityManager.consumeDebugAutoStartSession(this)) {
@@ -139,16 +142,18 @@ class MainActivity : ComponentActivity() {
                 val notificationPermissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) {}
+                LaunchedEffect(authenticated.value, pendingScreen.value) {
+                    if (!authenticated.value) return@LaunchedEffect
+                    val target = pendingScreen.value ?: return@LaunchedEffect
+                    pendingScreen.value = null
+                    if (target == "suspension_logs") {
+                        navViewModel.navigateTo("config")
+                        navViewModel.navigateTo("suspension_logs")
+                    }
+                }
                 LaunchedEffect(authenticated.value) {
                     if (!authenticated.value) return@LaunchedEffect
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
-
-                    val warningPrefs = context.getSharedPreferences(UsageWarningSettings.PREFS_NAME, Context.MODE_PRIVATE)
-                    val warningEnabled = warningPrefs.getBoolean(
-                        UsageWarningSettings.KEY_ENABLED, UsageWarningSettings.DEFAULT_ENABLED
-                    )
-                    val keepAliveEnabled = AccessibilityKeepAliveSettings.isEnabled(context)
-                    if (!warningEnabled && !keepAliveEnabled) return@LaunchedEffect
 
                     val granted = ContextCompat.checkSelfPermission(
                         context, Manifest.permission.POST_NOTIFICATIONS
@@ -411,6 +416,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_INITIAL_SCREEN)?.let { screen ->
+            pendingScreen.value = screen
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_DISGUISE_UNLOCKED, disguiseUnlocked.value)
@@ -423,6 +436,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val KEY_DISGUISE_UNLOCKED = "disguise_unlocked"
+        const val EXTRA_INITIAL_SCREEN = "extra_initial_screen"
     }
 }
 

@@ -1073,6 +1073,15 @@
     <string name="patched_apk_scan_none_matched">No installed apps matched the configured rules</string>
     <string name="patched_apk_scan_summary">%1$d compliant, %2$d missing required patch</string>
     <string name="patched_apk_scan_summary_suspended">%1$d compliant, %2$d non-compliant (%3$d suspended)</string>
+    <string name="suspension_notif_channel_name">App suspensions</string>
+    <string name="suspension_notif_channel_desc">Notifications explaining why an app was automatically suspended</string>
+    <string name="suspension_notif_title">App suspended</string>
+    <string name="suspension_notif_unsupported_browser">The app %1$s was suspended because it is not a supported browser</string>
+    <string name="suspension_notif_torrent">The app %1$s was suspended because it is a torrent / P2P app</string>
+    <string name="suspension_notif_18_plus">The app %1$s was suspended for containing explicit content</string>
+    <string name="suspension_notif_curated_blocklist">The app %1$s was suspended because it is on the blocklist</string>
+    <string name="suspension_notif_missing_patch">The app %1$s was suspended because it is missing the %2$s patch</string>
+    <string name="suspension_notif_missing_patch_generic">The app %1$s was suspended because it is missing a required Morphe patch</string>
 </resources>
 
 

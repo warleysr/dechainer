@@ -1020,4 +1020,13 @@
     <string name="session_limit_reached_description">ඔබ %2$s සඳහා වූ මිනිත්තු %1$dක අඛණ්ඩ සැසි සීමාවට ළඟා වී ඇත.</string>
     <string name="session_warning_title">සැසිය අවසන් වීමට ආසන්නයි</string>
     <string name="session_warning_message">ඔබේ %2$s සැසියේ තව %1$s ඉතිරියි</string>
+    <string name="suspension_notif_channel_name">යෙදුම් අත්හිටුවීම්</string>
+    <string name="suspension_notif_channel_desc">යෙදුමක් ස්වයංක්‍රීයව අත්හිටුවූ හේතුව පැහැදිලි කරන දැනුම්දීම්</string>
+    <string name="suspension_notif_title">යෙදුම අත්හිටුවන ලදී</string>
+    <string name="suspension_notif_unsupported_browser">%1$s යෙදුම සහාය දක්වන බ්‍රවුසරයක් නොවන බැවින් අත්හිටුවන ලදී</string>
+    <string name="suspension_notif_torrent">%1$s යෙදුම ටොරන්ට් / P2P යෙදුමක් වන බැවින් අත්හිටුවන ලදී</string>
+    <string name="suspension_notif_18_plus">%1$s යෙදුම අසභ්‍ය අන්තර්ගතය අඩංගු වන බැවින් අත්හිටුවන ලදී</string>
+    <string name="suspension_notif_curated_blocklist">%1$s යෙදුම අවහිර ලැයිස්තුවේ ඇති බැවින් අත්හිටුවන ලදී</string>
+    <string name="suspension_notif_missing_patch">%1$s යෙදුමෙහි %2$s පැච් එක නොමැති බැවින් අත්හිටුවන ලදී</string>
+    <string name="suspension_notif_missing_patch_generic">%1$s යෙදුමෙහි අවශ්‍ය Morphe පැච් එකක් නොමැති බැවින් අත්හිටුවන ලදී</string>
 </resources>

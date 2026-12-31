@@ -1023,4 +1023,13 @@
     <string name="session_limit_reached_description">لقد وصلت إلى حد الجلسة المستمرة البالغ %1$d دقيقة لتطبيق %2$s.</string>
     <string name="session_warning_title">الجلسة على وشك الانتهاء</string>
     <string name="session_warning_message">تبقى %1$s في جلسة %2$s</string>
+    <string name="suspension_notif_channel_name">تعليق التطبيقات</string>
+    <string name="suspension_notif_channel_desc">إشعارات توضح سبب تعليق أحد التطبيقات تلقائيًا</string>
+    <string name="suspension_notif_title">تم تعليق التطبيق</string>
+    <string name="suspension_notif_unsupported_browser">تم تعليق التطبيق %1$s لأنه ليس متصفحًا مدعومًا</string>
+    <string name="suspension_notif_torrent">تم تعليق التطبيق %1$s لأنه تطبيق تورنت / P2P</string>
+    <string name="suspension_notif_18_plus">تم تعليق التطبيق %1$s لاحتوائه على محتوى فاضح</string>
+    <string name="suspension_notif_curated_blocklist">تم تعليق التطبيق %1$s لوجوده في قائمة الحظر</string>
+    <string name="suspension_notif_missing_patch">تم تعليق التطبيق %1$s لعدم توفر التعديل %2$s</string>
+    <string name="suspension_notif_missing_patch_generic">تم تعليق التطبيق %1$s لعدم توفر تعديل Morphe مطلوب</string>
 </resources>
