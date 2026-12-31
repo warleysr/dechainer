@@ -14,6 +14,7 @@ import android.os.UserManager
 import androidx.core.content.edit
 import io.github.warleysr.dechainer.models.SuspensionReason
 import io.github.warleysr.dechainer.notifications.ApkUpdateResultReceiver
+import io.github.warleysr.dechainer.security.SecurityManager
 import java.io.File
 
 /**
@@ -52,7 +53,8 @@ object ApkUpdateInstaller {
             val icon: Drawable?,
             val installedVersion: String,
             val newVersion: String,
-            val isDowngrade: Boolean = false
+            val isDowngrade: Boolean = false,
+            val requiresUninstall: Boolean = false
         ) : Inspection
 
         data class UpdateBlocked(
@@ -119,6 +121,8 @@ object ApkUpdateInstaller {
         val isDowngrade = archive.longVersionCode < installed.longVersionCode ||
             (archive.longVersionCode == installed.longVersionCode &&
                 archive.baseRevisionCode < installed.baseRevisionCode)
+        val requiresUninstall = isDowngrade &&
+            needsUninstallForDowngrade(context, file, archive.packageName)
 
         return Inspection.Update(
             file = file,
@@ -127,7 +131,8 @@ object ApkUpdateInstaller {
             icon = appInfo?.loadIcon(pm),
             installedVersion = installed.versionName ?: installed.longVersionCode.toString(),
             newVersion = archive.versionName ?: archive.longVersionCode.toString(),
-            isDowngrade = isDowngrade
+            isDowngrade = isDowngrade,
+            requiresUninstall = requiresUninstall
         )
     }
 
@@ -162,6 +167,15 @@ object ApkUpdateInstaller {
 
             val uninstallFirst = update.isDowngrade &&
                 needsUninstallForDowngrade(context, update.file, update.packageName)
+
+            // Downgrading via uninstall deletes the app's private data and temporarily lifts
+            // uninstall protection, so require an authenticated recovery session when configured.
+            if (uninstallFirst &&
+                SecurityManager.getRecoveryCode(context) != null &&
+                !SecurityManager.isSessionActive()
+            ) {
+                return false
+            }
 
             // Uninstalling before installing bypasses Android's own same-signature update check;
             // verify the archive is signed by the same certificate as the installed app first.

@@ -200,9 +200,12 @@
     <string name="apk_update_checking">Checking APK…</string>
     <string name="apk_update_installing">Installing…</string>
     <string name="apk_update_confirm_title">Update %1$s?</string>
+    <string name="apk_downgrade_confirm_title">Downgrade %1$s?</string>
     <string name="apk_update_installed_version">Installed version: %1$s</string>
     <string name="apk_update_new_version">New version: %1$s</string>
     <string name="apk_update_confirm">Update</string>
+    <string name="apk_downgrade_confirm">Downgrade</string>
+    <string name="apk_downgrade_data_loss_warning">Downgrading this app requires uninstalling the current version first, which will erase all of its data.</string>
     <string name="apk_update_new_app">This APK installs a new app. Only updates of installed apps are allowed.</string>
     <string name="apk_update_blocked">Updates for %1$s are blocked. Disable this block in Déchaîner to update it.</string>
     <string name="apk_update_invalid">Could not read the APK.</string>

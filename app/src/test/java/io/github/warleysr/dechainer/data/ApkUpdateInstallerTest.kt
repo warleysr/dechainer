@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.UserManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.warleysr.dechainer.models.SuspensionReason
+import io.github.warleysr.dechainer.security.SecurityManager
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -194,6 +195,49 @@ class ApkUpdateInstallerTest {
             installedVersion = "2.0",
             newVersion = "1.0",
             isDowngrade = true
+        )
+
+        val result = ApkUpdateInstaller.install(wrappedContext, update)
+
+        result shouldBe false
+        tempApk.exists() shouldBe false
+        io.mockk.verify(exactly = 0) { mockInstaller.createSession(any()) }
+        io.mockk.verify(exactly = 0) { mockInstaller.uninstall(any<String>(), any()) }
+    }
+
+    @Test
+    fun `install refuses downgrade uninstall without active recovery session when recovery code is set`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        SecurityManager.saveRecoveryCode(baseContext, "ABCDEFGHIJKLMNOP")
+        SecurityManager.endSession()
+
+        val pkg = "com.example.target"
+        val installedInfo = PackageInfo().apply {
+            packageName = pkg
+            versionCode = 20
+        }
+
+        val mockInstaller = mockk<PackageInstaller>(relaxed = true)
+        val mockPm = mockk<PackageManager>(relaxed = true)
+        every { mockPm.packageInstaller } returns mockInstaller
+        every { mockPm.getPackageInfo(pkg, 0) } returns installedInfo
+
+        val wrappedContext = object : ContextWrapper(baseContext) {
+            override fun getPackageManager(): PackageManager = mockPm
+        }
+
+        val tempApk = File.createTempFile("test-downgrade-auth", ".apk", baseContext.cacheDir).apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+        }
+        val update = ApkUpdateInstaller.Inspection.Update(
+            file = tempApk,
+            packageName = pkg,
+            label = "Target",
+            icon = null,
+            installedVersion = "2.0",
+            newVersion = "1.0",
+            isDowngrade = true,
+            requiresUninstall = true
         )
 
         val result = ApkUpdateInstaller.install(wrappedContext, update)

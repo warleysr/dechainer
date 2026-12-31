@@ -62,6 +62,7 @@ import kotlinx.coroutines.withContext
 fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val recoveryGate = rememberRecoveryGate()
     var inspection by remember { mutableStateOf<Inspection?>(null) }
     var installing by remember { mutableStateOf(false) }
 
@@ -106,6 +107,19 @@ fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
         return
     }
 
+    val startInstall = {
+        installing = true
+        scope.launch {
+            val started = withContext(Dispatchers.IO) {
+                ApkUpdateInstaller.install(context.applicationContext, current)
+            }
+            if (!started) {
+                Toast.makeText(context, R.string.apk_update_failed, Toast.LENGTH_LONG).show()
+            }
+            onFinish()
+        }
+    }
+
     AlertDialog(
         onDismissRequest = {
             current.file.delete()
@@ -120,7 +134,15 @@ fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
                 )
             }
         } else null,
-        title = { Text(stringResource(R.string.apk_update_confirm_title, current.label)) },
+        title = {
+            Text(
+                stringResource(
+                    if (current.isDowngrade) R.string.apk_downgrade_confirm_title
+                    else R.string.apk_update_confirm_title,
+                    current.label
+                )
+            )
+        },
         text = {
             // Prevent tapjacking overlays from hijacking confirmation of a Device Owner install.
             val dialogRootView = LocalView.current.rootView
@@ -136,22 +158,30 @@ fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.apk_update_installed_version, current.installedVersion))
                 Text(stringResource(R.string.apk_update_new_version, current.newVersion))
+                if (current.isDowngrade && current.requiresUninstall) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.apk_downgrade_data_loss_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                installing = true
-                scope.launch {
-                    val started = withContext(Dispatchers.IO) {
-                        ApkUpdateInstaller.install(context.applicationContext, current)
-                    }
-                    if (!started) {
-                        Toast.makeText(context, R.string.apk_update_failed, Toast.LENGTH_LONG).show()
-                    }
-                    onFinish()
+                if (current.isDowngrade && current.requiresUninstall) {
+                    recoveryGate.run { startInstall() }
+                } else {
+                    startInstall()
                 }
             }) {
-                Text(stringResource(R.string.apk_update_confirm))
+                Text(
+                    stringResource(
+                        if (current.isDowngrade) R.string.apk_downgrade_confirm
+                        else R.string.apk_update_confirm
+                    )
+                )
             }
         },
         dismissButton = {
@@ -163,6 +193,8 @@ fun ApkUpdateDialog(uri: Uri, onFinish: () -> Unit) {
             }
         }
     )
+
+    RecoveryGateDialog(recoveryGate)
 }
 
 /** Explains what updating through an APK does before the file picker opens. */
