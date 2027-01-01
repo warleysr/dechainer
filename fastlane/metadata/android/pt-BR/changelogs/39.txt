@@ -1,0 +1,5 @@
+- Reforços de segurança na autenticação de recuperação, sessões e temporizadores (Modo Foco, Bloqueio de Impulso e Modo Quarentena)
+- Melhorias de segurança no atualizador de APK, incluindo avisos mais claros para downgrades e verificações mais rígidas
+- Melhorias na validação de backups de configuração, no desempenho do bloqueio de palavras e na verificação de patches Morphe
+- Corrigido problema em que encerrar o Modo Foco podia desfazer restrições marcadas como permanentes durante a sessão
+- Ajustes solicitados na revisão do F-Droid e melhorias gerais de estabilidade

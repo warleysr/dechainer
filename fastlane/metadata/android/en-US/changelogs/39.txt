@@ -1,0 +1,5 @@
+- Security hardening across recovery authentication, session timers, Focus Mode, Impulse Lock, and Quarantine Mode
+- Hardened the APK updater with clearer downgrade warnings and stricter verification
+- Improved configuration backup validation, blocked word matching reliability, and Morphe patch verification
+- Fixed an issue where ending Focus Mode could revert restrictions marked as permanent during an active session
+- Addressed F-Droid review items and general stability improvements
